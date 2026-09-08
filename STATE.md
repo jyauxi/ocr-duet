@@ -20,6 +20,8 @@
 
 <!-- Last 10 entries only, one line each, newest first. -->
 
+- 2026-09-08 — Gate consolidated to one command: `ocrdemo <pdf> --check` with no --model
+  runs BOTH packs, exit 0 only if both match. Verified: single invocation, both PASS.
 - 2026-09-08 — Plan step 5 Verified + plan closed: app launched with sample PDF;
   screenshots (design/two-pane/) show DeepSeek mid-stream + complete and Unlimited
   complete in the right pane. Drop gesture itself not machine-driven (launch-arg seam

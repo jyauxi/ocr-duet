@@ -21,8 +21,10 @@ struct OCRDemoCommand: AsyncParsableCommand {
     @Argument(help: "Path to the PDF to transcribe.")
     var pdf: String
 
-    @Option(help: "Model pack: deepseek | unlimited.")
-    var model: OCRModelKind = .deepseek
+    @Option(
+        help: "Model pack: deepseek | unlimited. Default: deepseek — except with --check, where omitting it runs BOTH models (the canary gate)."
+    )
+    var model: OCRModelKind?
 
     @Option(help: "Crop mode: gundam | base.")
     var mode: OCRMode = .gundam
@@ -38,15 +40,31 @@ struct OCRDemoCommand: AsyncParsableCommand {
     @Option(help: "Expected-output file for --check (overrides the default location).")
     var expected: String?
 
+    func validate() throws {
+        if expected != nil && model == nil {
+            throw ValidationError("--expected needs an explicit --model.")
+        }
+    }
+
     mutating func run() async throws {
         let pdfURL = URL(fileURLWithPath: pdf)
+
+        // The gate this repo exists for: --check with no explicit --model runs both
+        // packs, and only both matching their expected outputs exits 0.
+        let kinds: [OCRModelKind] = model.map { [$0] } ?? (check ? OCRModelKind.allCases : [.deepseek])
+        for kind in kinds {
+            try await runOne(kind, pdfURL: pdfURL)
+        }
+    }
+
+    private func runOne(_ kind: OCRModelKind, pdfURL: URL) async throws {
         let stderr = FileHandle.standardError
 
         let loadStart = Date()
-        let pipeline = try await OCRPipeline.load(model)
+        let pipeline = try await OCRPipeline.load(kind)
         stderr.write(
             Data(
-                "[ocrdemo] loaded \(model.displayName) in \(String(format: "%.1f", -loadStart.timeIntervalSinceNow))s\n"
+                "[ocrdemo] loaded \(kind.displayName) in \(String(format: "%.1f", -loadStart.timeIntervalSinceNow))s\n"
                     .utf8))
 
         let generateStart = Date()
@@ -63,11 +81,11 @@ struct OCRDemoCommand: AsyncParsableCommand {
                     .utf8))
 
         if check {
-            try runCheck(output: output, pdfURL: pdfURL)
+            try runCheck(model: kind, output: output, pdfURL: pdfURL)
         }
     }
 
-    private func runCheck(output: String, pdfURL: URL) throws {
+    private func runCheck(model: OCRModelKind, output: String, pdfURL: URL) throws {
         let expectedURL =
             expected.map { URL(fileURLWithPath: $0) }
             ?? pdfURL
