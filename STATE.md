@@ -22,6 +22,8 @@
 
 <!-- Last 10 entries only, one line each, newest first. -->
 
+- 2026-09-08 — Plan step 1 verified: `swift build` exit 0 on the scaffold; dependency
+  resolves branch head `7ee04c6`, MLXVLM builds, MLXFoundationModels not in the graph.
 - 2026-09-08 — Repo scaffolded: conventions files, plan, Package.swift pinned to the local
   PR-473 branch (12-commit fixed head `7ee04c6`).
 
