@@ -22,6 +22,11 @@
 
 <!-- Last 10 entries only, one line each, newest first. -->
 
+- 2026-09-08 — Plan step 3 Verified: `ocrdemo` CLI + self-made `Fixtures/sample.pdf`
+  (committed generator script); `--check` exit 0 captured for BOTH models. DeepSeek: clean
+  plain-text transcription (390 chars, 3.3s). Unlimited: correct `<|det|>`-structured
+  transcription; deterministically hallucinates one untagged leading "header" line on a
+  headerless page (same shape as the PR-473 invoice golden) — model quirk, not regression.
 - 2026-09-08 — Plan step 2: OCRCore pipeline (pack load via directory URL +
   swift-transformers tokenizer bridge, PDFKit page render, per-page ChatSession streaming
   as `AsyncThrowingStream<String>`); compiles exit 0. Tensor path verified in step 3.

@@ -1,0 +1,113 @@
+// OCRDemoCommand.swift
+// deepseek-ocr-demo
+//
+// CLI front end of OCRCore — proves the pipeline before the app does (CLI-logic-first).
+// Streamed text goes to stdout; diagnostics go to stderr so captured output stays clean.
+
+import ArgumentParser
+import Foundation
+import OCRCore
+
+extension OCRModelKind: ExpressibleByArgument {}
+extension OCRMode: ExpressibleByArgument {}
+
+@main
+struct OCRDemoCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "ocrdemo",
+        abstract: "Stream VLM-OCR text from a PDF using a local DeepSeek/Unlimited-OCR pack."
+    )
+
+    @Argument(help: "Path to the PDF to transcribe.")
+    var pdf: String
+
+    @Option(help: "Model pack: deepseek | unlimited.")
+    var model: OCRModelKind = .deepseek
+
+    @Option(help: "Crop mode: gundam | base.")
+    var mode: OCRMode = .gundam
+
+    @Option(help: "Prompt (a mode selector for these models).")
+    var prompt: String = OCRPipeline.defaultPrompt
+
+    @Flag(
+        help: "Diff full output against Fixtures/expected/<pdf-stem>.<model>.txt; exit 0 on match."
+    )
+    var check = false
+
+    @Option(help: "Expected-output file for --check (overrides the default location).")
+    var expected: String?
+
+    mutating func run() async throws {
+        let pdfURL = URL(fileURLWithPath: pdf)
+        let stderr = FileHandle.standardError
+
+        let loadStart = Date()
+        let pipeline = try await OCRPipeline.load(model)
+        stderr.write(
+            Data(
+                "[ocrdemo] loaded \(model.displayName) in \(String(format: "%.1f", -loadStart.timeIntervalSinceNow))s\n"
+                    .utf8))
+
+        let generateStart = Date()
+        var output = ""
+        let stream = pipeline.transcribe(pdfAt: pdfURL, mode: mode, prompt: prompt)
+        for try await chunk in stream {
+            output += chunk
+            FileHandle.standardOutput.write(Data(chunk.utf8))
+        }
+        FileHandle.standardOutput.write(Data("\n".utf8))
+        stderr.write(
+            Data(
+                "[ocrdemo] generated \(output.count) characters in \(String(format: "%.1f", -generateStart.timeIntervalSinceNow))s\n"
+                    .utf8))
+
+        if check {
+            try runCheck(output: output, pdfURL: pdfURL)
+        }
+    }
+
+    private func runCheck(output: String, pdfURL: URL) throws {
+        let expectedURL =
+            expected.map { URL(fileURLWithPath: $0) }
+            ?? pdfURL
+                .deletingLastPathComponent()
+                .appending(path: "expected")
+                .appending(path: pdfURL.deletingPathExtension().lastPathComponent)
+                .appendingPathExtension("\(model.rawValue).txt")
+        let expectedText = try String(contentsOf: expectedURL, encoding: .utf8)
+
+        // Trailing-newline-insensitive: the capture redirection appends one.
+        let got = output.trimmingTrailingNewlines()
+        let want = expectedText.trimmingTrailingNewlines()
+        if got == want {
+            FileHandle.standardError.write(
+                Data("[ocrdemo] check PASS against \(expectedURL.path)\n".utf8))
+        } else {
+            FileHandle.standardError.write(
+                Data(
+                    """
+                    [ocrdemo] check FAIL against \(expectedURL.path)
+                    [ocrdemo] expected \(want.count) characters, got \(got.count)
+                    [ocrdemo] first divergence at character \(got.firstDivergence(from: want))
+
+                    """.utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+extension String {
+    fileprivate func trimmingTrailingNewlines() -> String {
+        var s = Substring(self)
+        while s.last == "\n" || s.last == "\r" { s.removeLast() }
+        return String(s)
+    }
+
+    fileprivate func firstDivergence(from other: String) -> Int {
+        for (offset, pair) in zip(self, other).enumerated() where pair.0 != pair.1 {
+            return offset
+        }
+        return Swift.min(count, other.count)
+    }
+}
