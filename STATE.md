@@ -1,0 +1,33 @@
+# STATE — deepseek-ocr-demo
+
+<!-- Single source of truth for this project. Hard cap: 120 lines total.
+     Agents: read this file before proposing or implementing ANYTHING.
+     Update in the same commit as the work it describes. -->
+
+## Now
+
+- Active plan: [two-pane-demo](plans/two-pane-demo.md) (`active`) — scaffolded, build not started.
+- Focus: CLI pipeline first (load pack → OCR one PDF page → stream tokens to stdout), then
+  the two-pane SwiftUI app.
+
+## Next
+
+- Build per the plan (spawned session).
+- After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
+  delete the hard-invariant section in CLAUDE.md.
+- Decide publishing to github/jyauxi (public demo + canary was the motivation) — needs
+  fixture/PDF licensing check first.
+
+## Done
+
+<!-- Last 10 entries only, one line each, newest first. -->
+
+- 2026-09-08 — Repo scaffolded: conventions files, plan, Package.swift pinned to the local
+  PR-473 branch (12-commit fixed head `7ee04c6`).
+
+## Dropped
+
+<!-- Abandoned directions: one line + why. THE ZOMBIE-KILLER. -->
+
+- Reusing mullev as the PR-branch canary — mullev pins an older fork revision by design
+  (its STATE: "rebase the fork when newer VLMs matter — not in v1").
