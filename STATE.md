@@ -22,6 +22,11 @@
 
 <!-- Last 10 entries only, one line each, newest first. -->
 
+- 2026-09-08 — Plan step 4: two-pane SwiftUI app over OCRCore (drop target + PDFKit
+  preview left, monospaced auto-scrolling stream right; model/mode pickers, Run, Cancel;
+  per-kind pipeline cache). Launch-arg seam (`OCRDemoApp <pdf> [--model …]`) reuses the
+  drop handler's `open(_:)` for screenshot verification. Builds exit 0; live evidence in
+  step 5.
 - 2026-09-08 — Plan step 3 Verified: `ocrdemo` CLI + self-made `Fixtures/sample.pdf`
   (committed generator script); `--check` exit 0 captured for BOTH models. DeepSeek: clean
   plain-text transcription (390 chars, 3.3s). Unlimited: correct `<|det|>`-structured

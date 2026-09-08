@@ -18,6 +18,23 @@ struct ContentView: View {
                 .frame(minWidth: 300)
         }
         .toolbar { toolbarContent }
+        .onAppear { openLaunchArgumentIfAny() }
+    }
+
+    /// Verification seam: `swift run OCRDemoApp <path.pdf> [--model deepseek|unlimited]`
+    /// routes through the same `open(_:)` the drop handler calls, so screenshot-driven
+    /// verification exercises everything downstream of the drop gesture.
+    private func openLaunchArgumentIfAny() {
+        let arguments = CommandLine.arguments.dropFirst()
+        if let index = arguments.firstIndex(of: "--model"),
+            arguments.indices.contains(index + 1),
+            let kind = OCRModelKind(rawValue: arguments[index + 1])
+        {
+            viewModel.model = kind
+        }
+        if let path = arguments.first(where: { $0.lowercased().hasSuffix(".pdf") }) {
+            viewModel.open(URL(fileURLWithPath: path))
+        }
     }
 
     // MARK: - Left: PDF drop target + preview
