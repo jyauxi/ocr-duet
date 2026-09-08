@@ -1,5 +1,13 @@
 ---
-status: active
+status: done
+outcome: Both Goal gates Verified 2026-09-08 at branch head 7ee04c6. CLI — `swift run
+  ocrdemo Fixtures/sample.pdf --check` exit 0 for both models (expected outputs committed;
+  DeepSeek plain-text transcription is character-perfect, Unlimited emits correct
+  det-box-structured text plus one deterministic untagged header line). App — launched with
+  the sample PDF, screenshots in design/two-pane/ show mid-stream and complete states for
+  DeepSeek and complete for Unlimited. Caveat: the drop gesture itself was not
+  machine-driven; the launch-arg seam calls the same open(_:) as the drop handler, so
+  everything downstream of the gesture is verified.
 ---
 
 # Plan — Two-pane streaming OCR demo

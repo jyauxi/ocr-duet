@@ -6,13 +6,11 @@
 
 ## Now
 
-- Active plan: [two-pane-demo](plans/two-pane-demo.md) (`active`) — scaffolded, build not started.
-- Focus: CLI pipeline first (load pack → OCR one PDF page → stream tokens to stdout), then
-  the two-pane SwiftUI app.
+- Demo built and Verified; plan [two-pane-demo](plans/two-pane-demo.md) closed (`done`).
+  Canary status: green at branch head `7ee04c6` — both models transcribe correctly.
 
 ## Next
 
-- Build per the plan (spawned session).
 - After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
   delete the hard-invariant section in CLAUDE.md.
 - Decide publishing to github/jyauxi (public demo + canary was the motivation) — needs
@@ -22,6 +20,10 @@
 
 <!-- Last 10 entries only, one line each, newest first. -->
 
+- 2026-09-08 — Plan step 5 Verified + plan closed: app launched with sample PDF;
+  screenshots (design/two-pane/) show DeepSeek mid-stream + complete and Unlimited
+  complete in the right pane. Drop gesture itself not machine-driven (launch-arg seam
+  reuses the drop handler's `open(_:)`).
 - 2026-09-08 — Plan step 4: two-pane SwiftUI app over OCRCore (drop target + PDFKit
   preview left, monospaced auto-scrolling stream right; model/mode pickers, Run, Cancel;
   per-kind pipeline cache). Launch-arg seam (`OCRDemoApp <pdf> [--model …]`) reuses the
