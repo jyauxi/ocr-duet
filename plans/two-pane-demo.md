@@ -55,8 +55,15 @@ streams — a continuous document across pages. Proven in this order:
 4. `OCRDemoApp`: two-pane UI over `OCRCore`; drag-drop; streaming append; cancel.
 5. Screenshots into `design/` (mid-stream + complete); wrap up STATE, close plan.
 
-## Open questions
+## Resolved questions
 
-- Loading from the local HF-cache layout: whether `ModelConfiguration(id:)` resolves the
-  `~/models` cache directly or the demo passes a directory URL — builder resolves against
-  the branch's factory API and records the answer here.
+- Local loading: the demo passes a directory URL —
+  `VLMModelFactory.shared.loadContainer(from: directory, using: tokenizerLoader)`; the
+  `~/models` packs are plain `<org>/<name>` directories, not an HF snapshot cache, and
+  `ModelConfiguration(id:)` would route through a `Downloader`. mlx-swift-lm 3.x ships no
+  concrete tokenizer, so `OCRCore` bridges swift-transformers (`Tokenizers` product,
+  ≥1.3.0) behind `MLXLMCommon.TokenizerLoader` — the branch's own macro expansion, written
+  out by hand to avoid the `MLXHuggingFace` product (its default trait drags in
+  `MLXFoundationModels`, which breaks on the Xcode 27 beta).
+- The DeepSeek pack on disk is `mlx-community/DeepSeek-OCR-5bit` (matches
+  `VLMRegistry.deepseekOCR5bit`), not the 4bit named in early notes.

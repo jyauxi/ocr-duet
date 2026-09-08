@@ -22,6 +22,9 @@
 
 <!-- Last 10 entries only, one line each, newest first. -->
 
+- 2026-09-08 — Plan step 2: OCRCore pipeline (pack load via directory URL +
+  swift-transformers tokenizer bridge, PDFKit page render, per-page ChatSession streaming
+  as `AsyncThrowingStream<String>`); compiles exit 0. Tensor path verified in step 3.
 - 2026-09-08 — Plan step 1 verified: `swift build` exit 0 on the scaffold; dependency
   resolves branch head `7ee04c6`, MLXVLM builds, MLXFoundationModels not in the graph.
 - 2026-09-08 — Repo scaffolded: conventions files, plan, Package.swift pinned to the local
