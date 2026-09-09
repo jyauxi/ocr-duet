@@ -1,5 +1,5 @@
 // OCRDemoCommand.swift
-// deepseek-ocr-demo
+// ocr-duet
 //
 // CLI front end of OCRCore — proves the pipeline before the app does (CLI-logic-first).
 // Streamed text goes to stdout; diagnostics go to stderr so captured output stays clean.
@@ -15,7 +15,7 @@ extension OCRMode: ExpressibleByArgument {}
 struct OCRDemoCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "ocrdemo",
-        abstract: "Stream VLM-OCR text from a PDF using a local DeepSeek/Unlimited-OCR pack."
+        abstract: "OCR Duet CLI — stream OCR text from a PDF via a local DeepSeek-OCR or Unlimited-OCR pack."
     )
 
     @Argument(help: "Path to the PDF to transcribe.")

@@ -1,5 +1,5 @@
 // TransformersTokenizerLoader.swift
-// deepseek-ocr-demo
+// ocr-duet
 //
 // mlx-swift-lm 3.x ships no concrete tokenizer — clients inject one via
 // MLXLMCommon.TokenizerLoader. This bridge is the expansion of the branch's

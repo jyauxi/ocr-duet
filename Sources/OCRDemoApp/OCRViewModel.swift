@@ -1,5 +1,5 @@
 // OCRViewModel.swift
-// deepseek-ocr-demo
+// ocr-duet
 //
 // UI state + the bridge to OCRCore. All mutation happens on the MainActor;
 // generation itself runs inside the pipeline's own task off the main thread.

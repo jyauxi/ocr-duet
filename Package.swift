@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "deepseek-ocr-demo",
+    name: "ocr-duet",
     platforms: [
         .macOS(.v14)
     ],

@@ -1,4 +1,4 @@
-# CLAUDE.md — deepseek-ocr-demo
+# CLAUDE.md — ocr-duet
 
 ## Hard invariant — the dependency IS the experiment
 This app exists to run the PR #473 branch of mlx-swift-lm end to end. Package.swift pins
@@ -10,9 +10,12 @@ New commits on the branch are picked up by `swift package update` (SwiftPM reads
 state, not the working tree).
 
 ## What this is
-Two-pane macOS demo: drag a PDF into the left pane, watch VLM-OCR text stream into a
-continuous document on the right. Models: DeepSeek-OCR and Unlimited-OCR, loaded from local
-packs (see below). Also a CLI (`ocrdemo`) that proves the pipeline first — CLI-logic-first.
+A TWO-model demo — the name says so: OCR Duet puts DeepSeek-OCR and Unlimited-OCR side by
+side in one two-pane macOS app. Drag a PDF into the left pane; the right pane streams OCR
+text. Each model keeps its native flow: DeepSeek-OCR is user-paced page by page (one
+session per page), Unlimited-OCR runs the whole document as fused generations. Models load
+from local packs (see below). Also a CLI (`ocrdemo`) that proves the pipeline first —
+CLI-logic-first.
 
 ## Stack & rules
 - Swift 6.3+ / SwiftUI, macOS-first. MLX via the pinned mlx-swift-lm branch (MLXVLM product

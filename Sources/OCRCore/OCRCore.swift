@@ -1,5 +1,5 @@
 // OCRCore.swift
-// deepseek-ocr-demo
+// ocr-duet
 //
 // The pipeline both frontends share: local model pack → PDF pages → streamed OCR text.
 // API surface read from the pinned branch at 7ee04c6 (Libraries/MLXVLM/README.md

@@ -1,5 +1,5 @@
 // ContentView.swift
-// deepseek-ocr-demo
+// ocr-duet
 
 import OCRCore
 import PDFKit
@@ -72,6 +72,12 @@ struct ContentView: View {
                         Text("Drop a PDF here")
                             .font(.title3)
                             .foregroundStyle(.secondary)
+                        Text(
+                            "Two models, two flows: DeepSeek-OCR reads page by page;\nUnlimited-OCR reads the whole document in one fused run."
+                        )
+                        .font(.callout)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.tertiary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(

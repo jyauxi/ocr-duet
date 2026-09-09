@@ -1,4 +1,4 @@
-# STATE — deepseek-ocr-demo
+# STATE — ocr-duet
 
 <!-- Single source of truth for this project. No line cap: never cut an item to save space.
      Agents: read this file before proposing or implementing ANYTHING.
@@ -23,6 +23,11 @@
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
+
+- 2026-09-10 — Renamed to **ocr-duet** (repo dir, package, docs, file headers): the demo
+  represents TWO models, and the app now says so explicitly — window title
+  "OCR Duet — DeepSeek-OCR & Unlimited-OCR", empty-state copy naming both flows.
+  Screenshots re-captured (incl. new duet-empty-state.png); gate.sh re-run PASS exit 0.
 
 - 2026-09-10 — Band bug root-caused (supersedes the 09-10 CANARY entry's suspicion):
   NOT a PR-473 port defect. Python mlx-vlm on the same mlx core (0.31.1) derails
