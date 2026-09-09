@@ -1,6 +1,6 @@
 # STATE — deepseek-ocr-demo
 
-<!-- Single source of truth for this project. Hard cap: 120 lines total.
+<!-- Single source of truth for this project. No line cap: never cut an item to save space.
      Agents: read this file before proposing or implementing ANYTHING.
      Update in the same commit as the work it describes. -->
 
@@ -18,7 +18,7 @@
 
 ## Done
 
-<!-- Last 10 entries only, one line each, newest first. -->
+<!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
 - 2026-09-08 — Gate consolidated to one command: `ocrdemo <pdf> --check` with no --model
   runs BOTH packs, exit 0 only if both match. Verified: single invocation, both PASS.
