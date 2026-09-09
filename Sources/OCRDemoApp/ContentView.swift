@@ -32,8 +32,27 @@ struct ContentView: View {
         {
             viewModel.model = kind
         }
-        if let path = arguments.first(where: { $0.lowercased().hasSuffix(".pdf") }) {
-            viewModel.open(URL(fileURLWithPath: path))
+        guard let path = arguments.first(where: { $0.lowercased().hasSuffix(".pdf") }) else {
+            return
+        }
+        viewModel.open(URL(fileURLWithPath: path))
+        // --auto-pages N walks the DeepSeek per-page flow: display page i, Run,
+        // wait, advance — the same start() the button calls, page by page.
+        if let index = arguments.firstIndex(of: "--auto-pages"),
+            arguments.indices.contains(index + 1),
+            let pages = Int(arguments[index + 1])
+        {
+            Task { @MainActor in
+                for i in 0 ..< min(pages, max(viewModel.pageCount, 1)) {
+                    viewModel.displayedPageIndex = i
+                    viewModel.start()
+                    try? await Task.sleep(for: .milliseconds(500))
+                    while viewModel.isBusy {
+                        try? await Task.sleep(for: .milliseconds(200))
+                    }
+                }
+            }
+        } else {
             viewModel.start()
         }
     }

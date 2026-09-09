@@ -6,8 +6,10 @@
 
 ## Now
 
-- Demo built and Verified; plan [two-pane-demo](plans/two-pane-demo.md) closed (`done`).
-  Canary status: green at branch head `7ee04c6` — both models transcribe correctly.
+- Demo built and Verified; plans [two-pane-demo](plans/two-pane-demo.md) and
+  [fused-unlimited](plans/fused-unlimited.md) closed (`done`). Canary status: green at
+  branch head `7ee04c6` on all three paths (per-page ×2 models, fused). Gate:
+  `./scripts/gate.sh`.
 
 ## Next
 
@@ -20,6 +22,10 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-09-09 — Fused-unlimited plan done: app reworked to the two contrasting flows —
+  DeepSeek user-paced per-page (page stepper + Run → chat block per page) vs Unlimited
+  fused (one Start → single generation, left pane auto-advances on stream `<PAGE>`
+  markers). Screenshots replaced in design/two-pane/; gate.sh (per-page + fused) exit 0.
 - 2026-09-08 — Gate consolidated to one command: `ocrdemo <pdf> --check` with no --model
   runs BOTH packs, exit 0 only if both match. Verified: single invocation, both PASS.
 - 2026-09-08 — Plan step 5 Verified + plan closed: app launched with sample PDF;

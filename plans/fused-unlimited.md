@@ -1,5 +1,13 @@
 ---
-status: active
+status: done
+outcome: Both flows Verified 2026-09-09 at branch head 7ee04c6. CLI — scripts/gate.sh
+  exit 0 (per-page sample.pdf both models + fused multipage.pdf); fused output
+  transcribes all 3 pages correctly in one generation with <PAGE> markers. App —
+  screenshots in design/two-pane/ show the DeepSeek two-block per-page flow (page bar
+  on 2 of 3) and the fused run mid-stream with the left pane auto-advanced to page 2
+  while page 2's block streams, plus completion on page 3 of 3. Same caveat as the
+  first plan — gestures (drop, button clicks) reach the code via the launch-arg seam
+  calling the same open(_:)/start() the UI calls.
 ---
 
 # Plan — Per-page DeepSeek UX + fused Unlimited multipage
