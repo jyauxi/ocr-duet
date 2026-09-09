@@ -45,6 +45,9 @@ struct OCRDemoCommand: AsyncParsableCommand {
     @Option(help: "Expected-output file for --check (overrides the default location).")
     var expected: String?
 
+    @Option(help: "Generation cap (default: 8192 per page, 32768 fused).")
+    var maxTokens: Int?
+
     func validate() throws {
         if expected != nil && model == nil && !fused {
             throw ValidationError("--expected needs an explicit --model (or --fused).")
@@ -85,8 +88,10 @@ struct OCRDemoCommand: AsyncParsableCommand {
         let fusedPrompt = prompt == OCRPipeline.defaultPrompt ? OCRPipeline.fusedPrompt : prompt
         let stream =
             fused
-            ? pipeline.transcribeFused(pdfAt: pdfURL, prompt: fusedPrompt)
-            : pipeline.transcribe(pdfAt: pdfURL, mode: mode, prompt: prompt)
+            ? pipeline.transcribeFused(
+                pdfAt: pdfURL, prompt: fusedPrompt, maxTokens: maxTokens ?? 32768)
+            : pipeline.transcribe(
+                pdfAt: pdfURL, mode: mode, prompt: prompt, maxTokens: maxTokens ?? 8192)
         for try await chunk in stream {
             output += chunk
             FileHandle.standardOutput.write(Data(chunk.utf8))
