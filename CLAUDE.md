@@ -14,14 +14,14 @@ A TWO-model demo — the name says so: OCR Duet puts DeepSeek-OCR and Unlimited-
 side in one two-pane macOS app. Drag a PDF into the left pane; the right pane streams OCR
 text. Each model keeps its native flow: DeepSeek-OCR is user-paced page by page (one
 session per page), Unlimited-OCR runs the whole document as fused generations. Models load
-from local packs (see below). Also a CLI (`ocrdemo`) that proves the pipeline first —
+from local packs (see below). Also a CLI (`ocrduet`) that proves the pipeline first —
 CLI-logic-first.
 
 ## Stack & rules
 - Swift 6.3+ / SwiftUI, macOS-first. MLX via the pinned mlx-swift-lm branch (MLXVLM product
   only — do not depend on MLXFoundationModels; it does not compile on the Xcode 27 beta).
 - `swift test` cannot evaluate MLX tensors (metallib — see ~/.claude/skills/swift-traps).
-  Tensor-touching verification runs through the CLI (`swift run ocrdemo …`); unit tests cover
+  Tensor-touching verification runs through the CLI (`swift run ocrduet …`); unit tests cover
   non-tensor logic only.
 - Model packs (local, HF-cache layout under `~/models/`):
   - `~/models/majentik/Unlimited-OCR-MLX-6bit` (known: stale safetensors index; loader falls

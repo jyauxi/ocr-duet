@@ -6,13 +6,13 @@ demo. Reproduce with the launch-arg seam (routes through the same `open(_:)`/`st
 as the drop handler and Run button):
 
 - `duet-empty-state.png` — launch state: title and drop-target copy name BOTH models
-  and their flows explicitly. `swift run OCRDemoApp`
+  and their flows explicitly. `swift run OCRDuetApp`
 - `deepseek-per-page-two-blocks.png` — DeepSeek user-paced flow after OCRing pages 1–2
   of `Fixtures/multipage.pdf`: two chat blocks ("Page N — DeepSeek-OCR 5bit (gundam)"),
-  page bar on 2 of 3. `swift run OCRDemoApp Fixtures/multipage.pdf --auto-pages 2`
+  page bar on 2 of 3. `swift run OCRDuetApp Fixtures/multipage.pdf --auto-pages 2`
 - `unlimited-fused-mid-stream.png` — fused job mid-generation: left pane auto-advanced
   to Page 2 of 3 on the stream's `<PAGE>` marker while the Page 2 block is still
-  streaming. `swift run OCRDemoApp Fixtures/multipage.pdf --model unlimited`
+  streaming. `swift run OCRDuetApp Fixtures/multipage.pdf --model unlimited`
 - `unlimited-fused-complete.png` — same run finished: three blocks, left pane on 3 of 3.
 
 Update these in the same commit as any UI change (global CLAUDE.md rule).

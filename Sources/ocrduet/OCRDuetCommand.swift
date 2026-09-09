@@ -1,4 +1,4 @@
-// OCRDemoCommand.swift
+// OCRDuetCommand.swift
 // ocr-duet
 //
 // CLI front end of OCRCore — proves the pipeline before the app does (CLI-logic-first).
@@ -12,9 +12,9 @@ extension OCRModelKind: ExpressibleByArgument {}
 extension OCRMode: ExpressibleByArgument {}
 
 @main
-struct OCRDemoCommand: AsyncParsableCommand {
+struct OCRDuetCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
-        commandName: "ocrdemo",
+        commandName: "ocrduet",
         abstract: "OCR Duet CLI — stream OCR text from a PDF via a local DeepSeek-OCR or Unlimited-OCR pack."
     )
 
@@ -89,7 +89,7 @@ struct OCRDemoCommand: AsyncParsableCommand {
         let text = try String(contentsOf: url, encoding: .utf8)
         let pipeline = try await OCRPipeline.load(model ?? .unlimited)
         let stream = pipeline.probeText(prompt: text, maxTokens: maxTokens ?? 40) { tokens in
-            stderr.write(Data("[ocrdemo] probe promptTokens=\(tokens)\n".utf8))
+            stderr.write(Data("[ocrduet] probe promptTokens=\(tokens)\n".utf8))
         }
         for try await chunk in stream {
             FileHandle.standardOutput.write(Data(chunk.utf8))
@@ -104,7 +104,7 @@ struct OCRDemoCommand: AsyncParsableCommand {
         let pipeline = try await OCRPipeline.load(kind)
         stderr.write(
             Data(
-                "[ocrdemo] loaded \(kind.displayName) in \(String(format: "%.1f", -loadStart.timeIntervalSinceNow))s\n"
+                "[ocrduet] loaded \(kind.displayName) in \(String(format: "%.1f", -loadStart.timeIntervalSinceNow))s\n"
                     .utf8))
 
         let generateStart = Date()
@@ -125,7 +125,7 @@ struct OCRDemoCommand: AsyncParsableCommand {
         FileHandle.standardOutput.write(Data("\n".utf8))
         stderr.write(
             Data(
-                "[ocrdemo] generated \(output.count) characters in \(String(format: "%.1f", -generateStart.timeIntervalSinceNow))s\n"
+                "[ocrduet] generated \(output.count) characters in \(String(format: "%.1f", -generateStart.timeIntervalSinceNow))s\n"
                     .utf8))
 
         if check {
@@ -149,14 +149,14 @@ struct OCRDemoCommand: AsyncParsableCommand {
         let want = expectedText.trimmingTrailingNewlines()
         if got == want {
             FileHandle.standardError.write(
-                Data("[ocrdemo] check PASS against \(expectedURL.path)\n".utf8))
+                Data("[ocrduet] check PASS against \(expectedURL.path)\n".utf8))
         } else {
             FileHandle.standardError.write(
                 Data(
                     """
-                    [ocrdemo] check FAIL against \(expectedURL.path)
-                    [ocrdemo] expected \(want.count) characters, got \(got.count)
-                    [ocrdemo] first divergence at character \(got.firstDivergence(from: want))
+                    [ocrduet] check FAIL against \(expectedURL.path)
+                    [ocrduet] expected \(want.count) characters, got \(got.count)
+                    [ocrduet] first divergence at character \(got.firstDivergence(from: want))
 
                     """.utf8))
             throw ExitCode(1)

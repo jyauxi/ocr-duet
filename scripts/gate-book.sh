@@ -8,7 +8,7 @@
 set -u
 cd "$(dirname "$0")/.."
 
-swift run -c release ocrdemo Fixtures/alice.pdf --fused --check
+swift run -c release ocrduet Fixtures/alice.pdf --fused --check
 status=$?
 if [ "$status" -eq 0 ]; then
     echo "[gate-book] PASS — full 92-page book scan matches expected" >&2

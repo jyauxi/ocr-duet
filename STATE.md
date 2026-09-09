@@ -24,6 +24,10 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-09-10 — Targets renamed to match: CLI `ocrdemo` → `ocrduet` (command + binary +
+  stderr prefix), app `OCRDemoApp` → `OCRDuetApp`. Scripts and live docs updated; closed
+  plans and this ledger keep the old names as history. Rebuild + gate.sh PASS exit 0.
+
 - 2026-09-10 — Renamed to **ocr-duet** (repo dir, package, docs, file headers): the demo
   represents TWO models, and the app now says so explicitly — window title
   "OCR Duet — DeepSeek-OCR & Unlimited-OCR", empty-state copy naming both flows.

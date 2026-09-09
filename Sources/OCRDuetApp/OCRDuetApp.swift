@@ -1,4 +1,4 @@
-// OCRDemoApp.swift
+// OCRDuetApp.swift
 // ocr-duet
 //
 // Two-pane macOS demo for TWO models — DeepSeek-OCR (user-paced, page by
@@ -11,7 +11,7 @@ import AppKit
 import SwiftUI
 
 @main
-struct OCRDemoApp: App {
+struct OCRDuetApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {

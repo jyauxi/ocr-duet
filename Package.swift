@@ -28,14 +28,14 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "ocrdemo",
+            name: "ocrduet",
             dependencies: [
                 "OCRCore",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ]
         ),
         .executableTarget(
-            name: "OCRDemoApp",
+            name: "OCRDuetApp",
             dependencies: ["OCRCore"]
         ),
     ]

@@ -41,7 +41,7 @@ Repro probes (60-token cap classifies in ~60s):
 
 ```bash
 swift Fixtures/make-book.swift Fixtures/alice.txt /tmp/alice-31.pdf 31
-swift run -c release ocrdemo /tmp/alice-31.pdf --fused --chunk-pages 99 --max-tokens 60
+swift run -c release ocrduet /tmp/alice-31.pdf --fused --chunk-pages 99 --max-tokens 60
 ```
 
 ## 2. Mid-decode degradation at large page counts (likely model-inherent)

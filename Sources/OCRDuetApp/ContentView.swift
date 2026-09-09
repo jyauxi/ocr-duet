@@ -21,7 +21,7 @@ struct ContentView: View {
         .onAppear { openLaunchArgumentIfAny() }
     }
 
-    /// Verification seam: `swift run OCRDemoApp <path.pdf> [--model deepseek|unlimited]`
+    /// Verification seam: `swift run OCRDuetApp <path.pdf> [--model deepseek|unlimited]`
     /// routes through the same `open(_:)` the drop handler calls, then auto-starts, so
     /// screenshot-driven verification exercises everything downstream of the gestures.
     private func openLaunchArgumentIfAny() {
