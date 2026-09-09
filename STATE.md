@@ -13,9 +13,9 @@
 
 ## Next
 
-- Cross-check the fused long-document derail (docs/fused-long-doc-findings.md) against
-  Python mlx-vlm `infer_multi` on the same PDFs before raising it on PR 473.
-- Optional: chunked fused mode (~32-page batches) for beyond-36-page documents.
+- Root-cause the prefill band bug (docs/fused-long-doc-findings.md §1) in mlx-swift-lm
+  and fix on the PR-473 branch — spawned-task chip filed 2026-09-10; includes the
+  Python mlx-vlm cross-check (mullev .venv has mlx_vlm 0.6.6 with unlimited_ocr).
 - After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
   delete the hard-invariant section in CLAUDE.md.
 - Decide publishing to github/jyauxi (public demo + canary was the motivation) — needs
@@ -25,11 +25,19 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-09-10 — Full-book goal met: entire Alice (92p) scans via 28-page fused chunks —
+  100.0% faithful reach, 509/526 long lines verbatim (rest typographic variants), 485s,
+  13.0 GB peak (lazy per-chunk rendering). Known soft spot: model skips some <PAGE>
+  markers at sparse chapter transitions (64/91), so app page-follow can lag; no text
+  lost. Gate: scripts/gate-book.sh.
+- 2026-09-10 — CANARY FINDING (supersedes 09-09 diagnosis): deterministic prefill-length
+  band ~8.2k–8.75k tokens (30–32 pages) degenerates from token 1 in BOTH models (plain
+  cache too — ring cache exonerated); shared MLA/SDPA path suspected. Separate gradual
+  mid-decode degradation ≥48p stands. docs/fused-long-doc-findings.md; spawn-task filed
+  for the mlx-swift-lm root-cause.
 - 2026-09-09 — Long-document fused stress test (Gutenberg Alice, 92 pages): flawless to
-  36 pages; derails into a repetition loop at 48p (~page 39) and 92p (~page 22) — onset
-  scales with page count, pattern fits attention dilution over the retained image
-  prefix, not a ring-cache port bug. Evidence + repro: docs/fused-long-doc-findings.md.
-  Python parity unchecked — flagged in Next.
+  36 pages; derails at 48p (~page 39) and 92p (~page 22). Initial diagnosis (attention
+  dilution only) superseded by the 09-10 band finding above.
 - 2026-09-09 — Fused-unlimited plan done: app reworked to the two contrasting flows —
   DeepSeek user-paced per-page (page stepper + Run → chat block per page) vs Unlimited
   fused (one Start → single generation, left pane auto-advances on stream `<PAGE>`

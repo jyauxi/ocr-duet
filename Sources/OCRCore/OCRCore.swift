@@ -231,38 +231,67 @@ public struct OCRPipeline: Sendable {
         }
     }
 
-    /// OCRs the whole document in ONE generation — the Unlimited fused-multipage
-    /// path (Python `infer_multi`): every page at 1024² base (no gundam tiles),
-    /// prompt ``fusedPrompt``, and the multipage n-gram repetition guard. The
-    /// stream emits ``pageMarker`` between pages. The constant-size R-SWA ring
-    /// cache is what makes arbitrarily long fused output viable; DeepSeek-OCR
-    /// has no such mode, so callers should gate this on `.unlimited`.
+    /// Pages per fused generation. Two independent limits, both measured
+    /// (docs/fused-long-doc-findings.md): a prefill-length band of
+    /// ~8.2k–8.75k tokens (30–32 pages at 273 tokens/page) that degenerates
+    /// from the first token in BOTH models — a branch bug under investigation —
+    /// and gradual mid-decode degradation from ~48 pages up. 28 pages
+    /// (~7.7k prefill) sits below the band with decode margin (36-page runs
+    /// verified clean end to end).
+    public static let fusedChunkPages = 28
+
+    /// OCRs the whole document with the Unlimited fused-multipage path (Python
+    /// `infer_multi`): every page at 1024² base (no gundam tiles), prompt
+    /// ``fusedPrompt``, the multipage n-gram repetition guard, and the
+    /// constant-size R-SWA ring decode cache. The stream emits ``pageMarker``
+    /// between pages. DeepSeek-OCR has no such mode; gate callers on `.unlimited`.
+    ///
+    /// Documents longer than `chunkPages` run as sequential fused generations of
+    /// at most that many pages, with one synthesized ``pageMarker`` between
+    /// chunks so page tracking stays uniform. Chunks don't share context — the
+    /// same trade per-page mode makes on every page — because a single fused
+    /// generation demonstrably derails past ~36 dense pages (see
+    /// docs/fused-long-doc-findings.md). `maxTokens` is a per-chunk budget.
     public func transcribeFused(
         pdfAt url: URL,
         prompt: String = OCRPipeline.fusedPrompt,
-        maxTokens: Int = 32768
+        maxTokens: Int = 32768,
+        chunkPages: Int = OCRPipeline.fusedChunkPages
     ) -> AsyncThrowingStream<String, Error> {
         let container = container
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let pages = try Self.renderPages(of: url)
-                    let session = ChatSession(
-                        container,
-                        generateParameters: GenerateParameters(
-                            maxTokens: maxTokens, temperature: 0),
-                        components: GenerationComponents(
-                            logitProcessorFactory: {
-                                SlidingWindowNoRepeatNGramProcessor.unlimitedOCRMultiPage()
-                            }),
-                        processing: .init(),
-                        additionalContext: DeepseekOCRProcessor.modeContext(.base))
-                    let stream = session.streamResponse(
-                        to: prompt,
-                        images: pages.map { .ciImage(CIImage(cgImage: $0)) })
-                    for try await chunk in stream {
+                    // Pages render lazily per chunk: a 92-page book at 2× is
+                    // ~700 MB of CGImages if rendered up front.
+                    let pageCount = Self.pageCount(of: url)
+                    guard pageCount > 0 else { throw OCRError.notAPDF(url) }
+                    let chunkSize = max(chunkPages, 1)
+                    for start in stride(from: 0, to: pageCount, by: chunkSize) {
                         try Task.checkCancellation()
-                        continuation.yield(chunk)
+                        if start > 0 {
+                            continuation.yield(Self.pageMarker)
+                        }
+                        let chunk = try (start ..< min(start + chunkSize, pageCount)).map {
+                            try Self.renderPage(of: url, index: $0)
+                        }
+                        let session = ChatSession(
+                            container,
+                            generateParameters: GenerateParameters(
+                                maxTokens: maxTokens, temperature: 0),
+                            components: GenerationComponents(
+                                logitProcessorFactory: {
+                                    SlidingWindowNoRepeatNGramProcessor.unlimitedOCRMultiPage()
+                                }),
+                            processing: .init(),
+                            additionalContext: DeepseekOCRProcessor.modeContext(.base))
+                        let stream = session.streamResponse(
+                            to: prompt,
+                            images: chunk.map { .ciImage(CIImage(cgImage: $0)) })
+                        for try await piece in stream {
+                            try Task.checkCancellation()
+                            continuation.yield(piece)
+                        }
                     }
                     continuation.finish()
                 } catch {

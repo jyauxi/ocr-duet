@@ -45,8 +45,11 @@ struct OCRDemoCommand: AsyncParsableCommand {
     @Option(help: "Expected-output file for --check (overrides the default location).")
     var expected: String?
 
-    @Option(help: "Generation cap (default: 8192 per page, 32768 fused).")
+    @Option(help: "Generation cap (default: 8192 per page, 32768 per fused chunk).")
     var maxTokens: Int?
+
+    @Option(help: "Fused only: pages per fused generation (default 32; see docs/fused-long-doc-findings.md).")
+    var chunkPages: Int?
 
     func validate() throws {
         if expected != nil && model == nil && !fused {
@@ -61,7 +64,7 @@ struct OCRDemoCommand: AsyncParsableCommand {
         let pdfURL = URL(fileURLWithPath: pdf)
 
         if fused {
-            try await runOne(.unlimited, pdfURL: pdfURL)
+            try await runOne(model ?? .unlimited, pdfURL: pdfURL)
             return
         }
         // The gate this repo exists for: --check with no explicit --model runs both
@@ -89,7 +92,8 @@ struct OCRDemoCommand: AsyncParsableCommand {
         let stream =
             fused
             ? pipeline.transcribeFused(
-                pdfAt: pdfURL, prompt: fusedPrompt, maxTokens: maxTokens ?? 32768)
+                pdfAt: pdfURL, prompt: fusedPrompt, maxTokens: maxTokens ?? 32768,
+                chunkPages: chunkPages ?? OCRPipeline.fusedChunkPages)
             : pipeline.transcribe(
                 pdfAt: pdfURL, mode: mode, prompt: prompt, maxTokens: maxTokens ?? 8192)
         for try await chunk in stream {
