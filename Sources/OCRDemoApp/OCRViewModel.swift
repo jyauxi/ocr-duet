@@ -3,6 +3,13 @@
 //
 // UI state + the bridge to OCRCore. All mutation happens on the MainActor;
 // generation itself runs inside the pipeline's own task off the main thread.
+//
+// Two deliberately different flows (the demo's point):
+// - DeepSeek: user-paced. Navigate to a page, press Run, that page streams into
+//   its own chat block — one session per page, the model's actual contract.
+// - Unlimited: one fused job. Every page goes into a single generation; the
+//   stream emits OCRPipeline.pageMarker between pages, and the left pane
+//   follows along by splitting blocks at each marker.
 
 import Foundation
 import Observation
@@ -19,10 +26,21 @@ final class OCRViewModel {
         case failed(String)
     }
 
+    /// One chat-like block in the right pane.
+    struct Block: Identifiable, Equatable {
+        let id = UUID()
+        var title: String
+        var text = ""
+    }
+
     var pdfURL: URL?
     var model: OCRModelKind = .deepseek
     var mode: OCRMode = .gundam
-    private(set) var text = ""
+    /// 0-based page shown in the left pane (user-driven for DeepSeek,
+    /// stream-driven during a fused run).
+    var displayedPageIndex = 0
+    private(set) var pageCount = 0
+    private(set) var blocks: [Block] = []
     private(set) var phase: Phase = .idle
 
     /// Loaded packs, one per kind — a switch back does not reload.
@@ -34,32 +52,34 @@ final class OCRViewModel {
     func open(_ url: URL) {
         cancel()
         pdfURL = url
-        text = ""
+        pageCount = OCRPipeline.pageCount(of: url)
+        displayedPageIndex = 0
+        blocks = []
         phase = .idle
-        start()
     }
 
-    /// (Re)start OCR of the current document with the current model + mode.
+    /// Run button: DeepSeek OCRs the displayed page; Unlimited starts the fused job.
     func start() {
+        switch model {
+        case .deepseek: startPage()
+        case .unlimited: startFused()
+        }
+    }
+
+    /// OCR the currently displayed page in a fresh session (DeepSeek flow).
+    private func startPage() {
         guard let pdfURL else { return }
         cancel()
-        text = ""
-        let model = model
+        let pageIndex = displayedPageIndex
         let mode = mode
+        blocks.append(Block(title: "Page \(pageIndex + 1) — \(model.displayName) (\(mode.rawValue))"))
         task = Task {
             do {
-                let pipeline: OCRPipeline
-                if let cached = pipelines[model] {
-                    pipeline = cached
-                } else {
-                    phase = .loadingModel
-                    pipeline = try await OCRPipeline.load(model)
-                    pipelines[model] = pipeline
-                }
+                let pipeline = try await loadedPipeline(.deepseek)
                 try Task.checkCancellation()
                 phase = .streaming
-                for try await chunk in pipeline.transcribe(pdfAt: pdfURL, mode: mode) {
-                    text += chunk
+                for try await chunk in pipeline.transcribe(pdfAt: pdfURL, pageIndex: pageIndex, mode: mode) {
+                    blocks[blocks.count - 1].text += chunk
                 }
                 phase = .done
             } catch is CancellationError {
@@ -68,6 +88,53 @@ final class OCRViewModel {
                 phase = .failed(error.localizedDescription)
             }
         }
+    }
+
+    /// One generation over the whole document (Unlimited flow). Splits blocks
+    /// and advances the left pane at each page marker. The marker can straddle
+    /// stream chunks, so the accumulated block text is scanned, not the chunk.
+    private func startFused() {
+        guard let pdfURL else { return }
+        cancel()
+        blocks = []
+        displayedPageIndex = 0
+        blocks.append(Block(title: "Page 1 — \(OCRModelKind.unlimited.displayName) (fused)"))
+        task = Task {
+            do {
+                let pipeline = try await loadedPipeline(.unlimited)
+                try Task.checkCancellation()
+                phase = .streaming
+                for try await chunk in pipeline.transcribeFused(pdfAt: pdfURL) {
+                    blocks[blocks.count - 1].text += chunk
+                    splitAtPageMarkers()
+                }
+                phase = .done
+            } catch is CancellationError {
+                phase = .idle
+            } catch {
+                phase = .failed(error.localizedDescription)
+            }
+        }
+    }
+
+    private func splitAtPageMarkers() {
+        while let range = blocks[blocks.count - 1].text.range(of: OCRPipeline.pageMarker) {
+            let tail = String(blocks[blocks.count - 1].text[range.upperBound...])
+            blocks[blocks.count - 1].text = String(blocks[blocks.count - 1].text[..<range.lowerBound])
+            displayedPageIndex = min(displayedPageIndex + 1, max(pageCount - 1, 0))
+            blocks.append(
+                Block(
+                    title: "Page \(displayedPageIndex + 1) — \(OCRModelKind.unlimited.displayName) (fused)",
+                    text: tail))
+        }
+    }
+
+    private func loadedPipeline(_ kind: OCRModelKind) async throws -> OCRPipeline {
+        if let cached = pipelines[kind] { return cached }
+        phase = .loadingModel
+        let pipeline = try await OCRPipeline.load(kind)
+        pipelines[kind] = pipeline
+        return pipeline
     }
 
     func cancel() {

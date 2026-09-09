@@ -30,7 +30,7 @@ packs (see below). Also a CLI (`ocrdemo`) that proves the pipeline first — CLI
   decision after PR 473 lands.
 
 ## Verify
-- CLI smoke: `swift run ocrdemo Fixtures/sample.pdf --check` runs BOTH models and diffs
-  each against `Fixtures/expected/sample.<model>.txt` — exit 0 is the gate. Run it after
-  every `swift package update`; it is this repo's whole reason to exist.
+- CLI smoke: `./scripts/gate.sh` is the gate — per-page check on sample.pdf (BOTH
+  models) + fused check on multipage.pdf, each diffed against `Fixtures/expected/`;
+  exit 0. Run it after every `swift package update`; it is this repo's reason to exist.
 - App: launch, drag `Fixtures/sample.pdf`, screenshot both panes mid-stream.

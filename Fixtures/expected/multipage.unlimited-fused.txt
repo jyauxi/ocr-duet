@@ -1,0 +1,15 @@
+2013-10-20 10:00 AM
+<|det|>title [114, 65, 597, 98]<|/det|>Fused Demo — Page One
+<|det|>text [113, 130, 597, 152]<|/det|>This is the first page of a three page document.
+<|det|>text [114, 159, 718, 182]<|/det|>The fused pipeline reads every page in a single generation.
+<|det|>text [113, 220, 525, 240]<|/det|>Marker check: alpha bravo charlie delta.
+<PAGE><|det|>title [115, 65, 597, 98]<|/det|>Fused Demo — Page Two
+<|det|>text [113, 130, 666, 152]<|/det|>The second page carries different words than the first.
+<|det|>text [114, 159, 721, 181]<|/det|>A ring shaped cache keeps memory flat while output grows.
+<|det|>text [113, 220, 495, 240]<|/det|>Marker check: echo foxtrot golf hotel.
+<PAGE><|det|>title [115, 65, 628, 98]<|/det|>Fused Demo — Page Three
+<|det|>text [113, 130, 581, 150]<|/det|>The third and final page closes the document.
+<|det|>text [114, 159, 661, 180]<|/det|>Transcription should continue without a fresh session.
+<|det|>text [113, 220, 472, 240]<|/det|>Marker check: india juliett kilo lima.
+<|det|>text [114, 250, 424, 269]<|/det|>End of fused demo document.
+

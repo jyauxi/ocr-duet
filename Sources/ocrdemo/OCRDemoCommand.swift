@@ -33,6 +33,11 @@ struct OCRDemoCommand: AsyncParsableCommand {
     var prompt: String = OCRPipeline.defaultPrompt
 
     @Flag(
+        help: "Fused multipage: ONE generation over all pages (Unlimited only; Python infer_multi)."
+    )
+    var fused = false
+
+    @Flag(
         help: "Diff full output against Fixtures/expected/<pdf-stem>.<model>.txt; exit 0 on match."
     )
     var check = false
@@ -41,14 +46,21 @@ struct OCRDemoCommand: AsyncParsableCommand {
     var expected: String?
 
     func validate() throws {
-        if expected != nil && model == nil {
-            throw ValidationError("--expected needs an explicit --model.")
+        if expected != nil && model == nil && !fused {
+            throw ValidationError("--expected needs an explicit --model (or --fused).")
+        }
+        if fused && model == .deepseek {
+            throw ValidationError("--fused is Unlimited-only; DeepSeek-OCR has no fused mode.")
         }
     }
 
     mutating func run() async throws {
         let pdfURL = URL(fileURLWithPath: pdf)
 
+        if fused {
+            try await runOne(.unlimited, pdfURL: pdfURL)
+            return
+        }
         // The gate this repo exists for: --check with no explicit --model runs both
         // packs, and only both matching their expected outputs exits 0.
         let kinds: [OCRModelKind] = model.map { [$0] } ?? (check ? OCRModelKind.allCases : [.deepseek])
@@ -69,7 +81,12 @@ struct OCRDemoCommand: AsyncParsableCommand {
 
         let generateStart = Date()
         var output = ""
-        let stream = pipeline.transcribe(pdfAt: pdfURL, mode: mode, prompt: prompt)
+        // --prompt still overrides in fused mode; the default swaps to the fused selector.
+        let fusedPrompt = prompt == OCRPipeline.defaultPrompt ? OCRPipeline.fusedPrompt : prompt
+        let stream =
+            fused
+            ? pipeline.transcribeFused(pdfAt: pdfURL, prompt: fusedPrompt)
+            : pipeline.transcribe(pdfAt: pdfURL, mode: mode, prompt: prompt)
         for try await chunk in stream {
             output += chunk
             FileHandle.standardOutput.write(Data(chunk.utf8))
@@ -86,13 +103,14 @@ struct OCRDemoCommand: AsyncParsableCommand {
     }
 
     private func runCheck(model: OCRModelKind, output: String, pdfURL: URL) throws {
+        let variant = fused ? "\(model.rawValue)-fused" : model.rawValue
         let expectedURL =
             expected.map { URL(fileURLWithPath: $0) }
             ?? pdfURL
                 .deletingLastPathComponent()
                 .appending(path: "expected")
                 .appending(path: pdfURL.deletingPathExtension().lastPathComponent)
-                .appendingPathExtension("\(model.rawValue).txt")
+                .appendingPathExtension("\(variant).txt")
         let expectedText = try String(contentsOf: expectedURL, encoding: .utf8)
 
         // Trailing-newline-insensitive: the capture redirection appends one.

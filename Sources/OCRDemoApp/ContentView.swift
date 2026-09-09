@@ -22,8 +22,8 @@ struct ContentView: View {
     }
 
     /// Verification seam: `swift run OCRDemoApp <path.pdf> [--model deepseek|unlimited]`
-    /// routes through the same `open(_:)` the drop handler calls, so screenshot-driven
-    /// verification exercises everything downstream of the drop gesture.
+    /// routes through the same `open(_:)` the drop handler calls, then auto-starts, so
+    /// screenshot-driven verification exercises everything downstream of the gestures.
     private func openLaunchArgumentIfAny() {
         let arguments = CommandLine.arguments.dropFirst()
         if let index = arguments.firstIndex(of: "--model"),
@@ -34,37 +34,61 @@ struct ContentView: View {
         }
         if let path = arguments.first(where: { $0.lowercased().hasSuffix(".pdf") }) {
             viewModel.open(URL(fileURLWithPath: path))
+            viewModel.start()
         }
     }
 
-    // MARK: - Left: PDF drop target + preview
+    // MARK: - Left: PDF drop target + single-page preview + page navigation
 
     private var leftPane: some View {
-        Group {
-            if let url = viewModel.pdfURL {
-                PDFKitView(url: url)
-            } else {
-                VStack(spacing: 12) {
-                    Image(systemName: "doc.viewfinder")
-                        .font(.system(size: 48))
-                        .foregroundStyle(.secondary)
-                    Text("Drop a PDF here")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            Group {
+                if let url = viewModel.pdfURL {
+                    PDFKitView(url: url, pageIndex: viewModel.displayedPageIndex)
+                } else {
+                    VStack(spacing: 12) {
+                        Image(systemName: "doc.viewfinder")
+                            .font(.system(size: 48))
+                            .foregroundStyle(.secondary)
+                        Text("Drop a PDF here")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(
+                                dropTargeted ? Color.accentColor : Color.secondary.opacity(0.4),
+                                style: StrokeStyle(lineWidth: 2, dash: [8]))
+                            .padding(16)
+                    )
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(
-                            dropTargeted ? Color.accentColor : Color.secondary.opacity(0.4),
-                            style: StrokeStyle(lineWidth: 2, dash: [8]))
-                        .padding(16)
-                )
+            }
+            if viewModel.pageCount > 0 {
+                pageBar
             }
         }
         .onDrop(of: [.pdf, .fileURL], isTargeted: $dropTargeted) { providers in
             handleDrop(providers)
         }
+    }
+
+    private var pageBar: some View {
+        HStack {
+            Button(action: { viewModel.displayedPageIndex -= 1 }) {
+                Image(systemName: "chevron.left")
+            }
+            .disabled(viewModel.displayedPageIndex == 0 || viewModel.isBusy)
+            Text("Page \(viewModel.displayedPageIndex + 1) of \(viewModel.pageCount)")
+                .font(.callout)
+                .monospacedDigit()
+            Button(action: { viewModel.displayedPageIndex += 1 }) {
+                Image(systemName: "chevron.right")
+            }
+            .disabled(
+                viewModel.displayedPageIndex >= viewModel.pageCount - 1 || viewModel.isBusy)
+        }
+        .padding(8)
     }
 
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
@@ -78,21 +102,34 @@ struct ContentView: View {
         return true
     }
 
-    // MARK: - Right: streaming text
+    // MARK: - Right: chat-like blocks of streamed text
 
     private var rightPane: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(viewModel.text)
-                        .font(.system(.body, design: .monospaced))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 16) {
+                    ForEach(viewModel.blocks) { block in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(block.title)
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(.secondary)
+                                .textCase(.uppercase)
+                            Text(block.text)
+                                .font(.system(.body, design: .monospaced))
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(10)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .fill(Color.secondary.opacity(0.08)))
+                        }
+                    }
                     Color.clear.frame(height: 1).id("tail")
                 }
                 .padding(12)
             }
-            .onChange(of: viewModel.text) {
+            .onChange(of: viewModel.blocks) {
                 if viewModel.phase == .streaming {
                     proxy.scrollTo("tail", anchor: .bottom)
                 }
@@ -130,14 +167,21 @@ struct ContentView: View {
             }
             .disabled(viewModel.isBusy)
 
+            // Fused runs are base-mode by definition (Python infer_multi);
+            // the crop-mode choice only applies to DeepSeek's per-page flow.
             Picker("Mode", selection: $viewModel.mode) {
                 ForEach(OCRMode.allCases) { mode in
                     Text(mode.rawValue).tag(mode)
                 }
             }
-            .disabled(viewModel.isBusy)
+            .disabled(viewModel.isBusy || viewModel.model == .unlimited)
 
-            Button("Run", systemImage: "play.fill") {
+            Button(
+                viewModel.model == .deepseek
+                    ? "OCR Page \(viewModel.displayedPageIndex + 1)"
+                    : "Start Fused",
+                systemImage: "play.fill"
+            ) {
                 viewModel.start()
             }
             .disabled(viewModel.pdfURL == nil || viewModel.isBusy)
@@ -150,13 +194,15 @@ struct ContentView: View {
     }
 }
 
-/// PDFKit preview of the dropped document.
+/// PDFKit preview pinned to one page; the page follows `pageIndex`.
 private struct PDFKitView: NSViewRepresentable {
     let url: URL
+    let pageIndex: Int
 
     func makeNSView(context: Context) -> PDFView {
         let view = PDFView()
         view.autoScales = true
+        view.displayMode = .singlePage
         view.document = PDFDocument(url: url)
         return view
     }
@@ -164,6 +210,11 @@ private struct PDFKitView: NSViewRepresentable {
     func updateNSView(_ view: PDFView, context: Context) {
         if view.document?.documentURL != url {
             view.document = PDFDocument(url: url)
+        }
+        if let page = view.document?.page(at: pageIndex),
+            view.currentPage != page
+        {
+            view.go(to: page)
         }
     }
 }
