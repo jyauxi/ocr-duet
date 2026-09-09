@@ -51,6 +51,11 @@ struct OCRDemoCommand: AsyncParsableCommand {
     @Option(help: "Fused only: pages per fused generation (default 32; see docs/fused-long-doc-findings.md).")
     var chunkPages: Int?
 
+    @Option(
+        help: "Probe: send this file's text as a TEXT-ONLY prompt (no PDF render, no images) through the selected model's language tower and report prompt token count — used to bisect the prefill band bug at token granularity (docs/fused-long-doc-findings.md §1)."
+    )
+    var textFile: String?
+
     func validate() throws {
         if expected != nil && model == nil && !fused {
             throw ValidationError("--expected needs an explicit --model (or --fused).")
@@ -63,6 +68,10 @@ struct OCRDemoCommand: AsyncParsableCommand {
     mutating func run() async throws {
         let pdfURL = URL(fileURLWithPath: pdf)
 
+        if let textFile {
+            try await runTextProbe(fileAt: URL(fileURLWithPath: textFile))
+            return
+        }
         if fused {
             try await runOne(model ?? .unlimited, pdfURL: pdfURL)
             return
@@ -73,6 +82,19 @@ struct OCRDemoCommand: AsyncParsableCommand {
         for kind in kinds {
             try await runOne(kind, pdfURL: pdfURL)
         }
+    }
+
+    private func runTextProbe(fileAt url: URL) async throws {
+        let stderr = FileHandle.standardError
+        let text = try String(contentsOf: url, encoding: .utf8)
+        let pipeline = try await OCRPipeline.load(model ?? .unlimited)
+        let stream = pipeline.probeText(prompt: text, maxTokens: maxTokens ?? 40) { tokens in
+            stderr.write(Data("[ocrdemo] probe promptTokens=\(tokens)\n".utf8))
+        }
+        for try await chunk in stream {
+            FileHandle.standardOutput.write(Data(chunk.utf8))
+        }
+        FileHandle.standardOutput.write(Data("\n".utf8))
     }
 
     private func runOne(_ kind: OCRModelKind, pdfURL: URL) async throws {

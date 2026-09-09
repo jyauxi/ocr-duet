@@ -231,6 +231,42 @@ public struct OCRPipeline: Sendable {
         }
     }
 
+    /// Diagnostic: run a TEXT-ONLY prompt through the model's language tower
+    /// (no images, no PDF) and report the prefilled prompt token count via
+    /// `onInfo`. Exists to bisect the prefill band bug at token granularity —
+    /// docs/fused-long-doc-findings.md §1. Not part of the demo UX.
+    public func probeText(
+        prompt: String,
+        maxTokens: Int = 40,
+        onInfo: @escaping @Sendable (Int) -> Void
+    ) -> AsyncThrowingStream<String, Error> {
+        let container = container
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    let session = ChatSession(
+                        container,
+                        generateParameters: GenerateParameters(
+                            maxTokens: maxTokens, temperature: 0),
+                        processing: .init())
+                    for try await generation in session.streamDetails(to: prompt) {
+                        try Task.checkCancellation()
+                        if let chunk = generation.chunk {
+                            continuation.yield(chunk)
+                        }
+                        if let info = generation.info {
+                            onInfo(info.promptTokenCount)
+                        }
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
     /// Pages per fused generation. Two independent limits, both measured
     /// (docs/fused-long-doc-findings.md): a prefill-length band of
     /// ~8.2k–8.75k tokens (30–32 pages at 273 tokens/page) that degenerates

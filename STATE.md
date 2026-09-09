@@ -13,9 +13,8 @@
 
 ## Next
 
-- Root-cause the prefill band bug (docs/fused-long-doc-findings.md §1) in mlx-swift-lm
-  and fix on the PR-473 branch — spawned-task chip filed 2026-09-10; includes the
-  Python mlx-vlm cross-check (mullev .venv has mlx_vlm 0.6.6 with unlimited_ocr).
+- (none — band bug root-caused 2026-09-10, no code change needed beyond the shipped
+  chunking mitigation; see Done and docs/fused-long-doc-findings.md §1)
 - After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
   delete the hard-invariant section in CLAUDE.md.
 - Decide publishing to github/jyauxi (public demo + canary was the motivation) — needs
@@ -25,6 +24,14 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-09-10 — Band bug root-caused (supersedes the 09-10 CANARY entry's suspicion):
+  NOT a PR-473 port defect. Python mlx-vlm on the same mlx core (0.31.1) derails
+  identically on identical input; Python on core 0.32.2 recovers, but Swift on core
+  0.32.2 (mlx-swift main) still derails — the model is numerically fragile at
+  30–32-page fused prefills and basin choice is stack-dependent. Port parity verified
+  (bit-identical embeddings, ~0.2% layer deltas). Every port component exonerated by
+  experiment. Fix = stay out of the regime: the ≤28-page chunking already shipped.
+  Full elimination table: docs/fused-long-doc-findings.md §1. Spawn-task chip dismissed.
 - 2026-09-10 — Full-book goal met: entire Alice (92p) scans via 28-page fused chunks —
   100.0% faithful reach, 509/526 long lines verbatim (rest typographic variants), 485s,
   13.0 GB peak (lazy per-chunk rendering). Known soft spot: model skips some <PAGE>
