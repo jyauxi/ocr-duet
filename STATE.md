@@ -13,6 +13,9 @@
 
 ## Next
 
+- Cross-check the fused long-document derail (docs/fused-long-doc-findings.md) against
+  Python mlx-vlm `infer_multi` on the same PDFs before raising it on PR 473.
+- Optional: chunked fused mode (~32-page batches) for beyond-36-page documents.
 - After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
   delete the hard-invariant section in CLAUDE.md.
 - Decide publishing to github/jyauxi (public demo + canary was the motivation) — needs
@@ -22,6 +25,11 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-09-09 — Long-document fused stress test (Gutenberg Alice, 92 pages): flawless to
+  36 pages; derails into a repetition loop at 48p (~page 39) and 92p (~page 22) — onset
+  scales with page count, pattern fits attention dilution over the retained image
+  prefix, not a ring-cache port bug. Evidence + repro: docs/fused-long-doc-findings.md.
+  Python parity unchecked — flagged in Next.
 - 2026-09-09 — Fused-unlimited plan done: app reworked to the two contrasting flows —
   DeepSeek user-paced per-page (page stepper + Run → chat block per page) vs Unlimited
   fused (one Start → single generation, left pane auto-advances on stream `<PAGE>`
