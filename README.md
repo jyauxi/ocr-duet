@@ -13,7 +13,8 @@ committed expected files. When the port breaks, the gate goes red.
 
 ## The two models, and how they differ here
 
-The models share an encoder stack but not a workflow, and the app keeps that difference
+Unlimited-OCR reuses the whole DeepSeek-OCR stack and swaps the decode cache for a ring
+(R-SWA) cache. What differs in practice is the workflow, and the app keeps that difference
 visible instead of flattening it.
 
 | | DeepSeek-OCR | Unlimited-OCR |
