@@ -36,6 +36,14 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-09-10 — [docs/model-notes.md](docs/model-notes.md): per-model research notes — modes
+  and what each prompt selects, Unlimited's grounded `<|det|>label [x1,y1,x2,y2]<|/det|>`
+  output (689 detections across the fixtures; labels text/title/header/footer), and the
+  quirks: the fused 30–32-page band, the missing BOS token in the chat template, the
+  spurious first line on every Unlimited run, the pack's stale safetensors index, and a
+  `parseDetections` bracket-format mismatch that makes the port's own parser return nothing
+  on this output. Also records that the CLI sends one prompt to both models instead of each
+  pack's registry default.
 - 2026-09-10 — Model resolution and download feedback reworked after John pushed back on
   two things. (1) `~/models` was being presented as the default; it is his filing habit,
   not a convention. It stays as a fast path but is now a documented, overridable

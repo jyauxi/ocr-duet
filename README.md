@@ -28,6 +28,10 @@ visible instead of flattening it.
 The prompt is a mode selector for these models, not an instruction. `document parsing.`
 selects transcription; a caption-style prompt asks for something else entirely.
 
+What each model does, what Unlimited's grounded output looks like, and every quirk found
+so far — including the ones that will bite you — are in
+[docs/model-notes.md](docs/model-notes.md).
+
 ![DeepSeek-OCR after two user-paced pages](design/two-pane/deepseek-per-page-two-blocks.png)
 
 ![Unlimited-OCR mid-stream, left pane following the fused output](design/two-pane/unlimited-fused-mid-stream.png)
