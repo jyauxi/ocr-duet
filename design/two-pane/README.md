@@ -1,6 +1,6 @@
 # two-pane — UI evidence (OCR Duet)
 
-Captured 2026-09-10 (rename to OCR Duet) against branch head `7ee04c6` via `~/.claude/scripts/ui-shot.sh`
+Captured 2026-09-10 (rename to OCR Duet) against branch head `53b39ef` via `~/.claude/scripts/ui-shot.sh`
 (window-ID capture). The two flows are deliberately different — that difference is the
 demo. Reproduce with the launch-arg seam (routes through the same `open(_:)`/`start()`
 as the drop handler and Run button):

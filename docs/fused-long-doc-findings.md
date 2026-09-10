@@ -1,4 +1,4 @@
-# Fused long-document findings — 2026-09-09/10, branch head 7ee04c6
+# Fused long-document findings — 2026-09-09/10, branch head 53b39ef
 
 Stress test of `transcribeFused` on Gutenberg Alice (92 pages, 13pt Georgia,
 `Fixtures/alice.txt` + `make-book.swift`; base mode = 273 tokens/page). Temperature 0,

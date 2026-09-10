@@ -1,6 +1,6 @@
 ---
 status: done
-outcome: Both Goal gates Verified 2026-09-08 at branch head 7ee04c6. CLI — `swift run
+outcome: Both Goal gates Verified 2026-09-08 at branch head 53b39ef. CLI — `swift run
   ocrdemo Fixtures/sample.pdf --check` exit 0 for both models (expected outputs committed;
   DeepSeek plain-text transcription is character-perfect, Unlimited emits correct
   det-box-structured text plus one deterministic untagged header line). App — launched with
@@ -26,7 +26,7 @@ streams — a continuous document across pages. Proven in this order:
 ## Approach
 
 - **Dependency**: `Package.swift` pins the local repo by git-file URL at branch
-  `feature/deepseek-unlimited-ocr` (committed state, currently `7ee04c6`). Product: `MLXVLM`
+  `feature/deepseek-unlimited-ocr` (committed state, currently `53b39ef`). Product: `MLXVLM`
   only. This makes the demo a live consumer test of the unpushed PR-473 fix commits.
 - **Targets**: `ocrdemo` (executable, CLI) and `OCRDemoApp` (executable, SwiftUI app);
   shared `OCRCore` library target holding the pipeline so both stay thin.

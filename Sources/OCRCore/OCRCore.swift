@@ -2,7 +2,7 @@
 // ocr-duet
 //
 // The pipeline both frontends share: local model pack → PDF pages → streamed OCR text.
-// API surface read from the pinned branch at 7ee04c6 (Libraries/MLXVLM/README.md
+// API surface read from the pinned branch at 53b39ef (Libraries/MLXVLM/README.md
 // "Tried DeepSeek-OCR Hub packs", ChatSession.streamResponse, DeepseekOCRProcessor
 // mode/tiling context) — see plans/two-pane-demo.md.
 

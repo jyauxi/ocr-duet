@@ -8,7 +8,7 @@
 
 - Demo built and Verified; plans [two-pane-demo](plans/two-pane-demo.md) and
   [fused-unlimited](plans/fused-unlimited.md) closed (`done`). Canary status: green at
-  branch head `7ee04c6` on all three paths (per-page ×2 models, fused). Gate:
+  branch head `53b39ef` on all three paths (per-page ×2 models, fused). Gate:
   `./scripts/gate.sh`.
 
 - **Publication prep 2026-09-10 — all four blockers cleared.** Model resolution works for
@@ -31,6 +31,17 @@
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
+
+- 2026-09-10 — **Every `7ee04c6` citation repointed at `53b39ef`.** The pre-push local
+  head `7ee04c6` was orphaned when the branch was reworded: `git merge-base --is-ancestor
+  7ee04c6 53b39ef` is false and no remote ref reaches it, so `git show 7ee04c6` on the fork
+  returns `unknown revision` — a reader following any of those citations got nothing. Swept
+  eight tracked files with `/usr/bin/grep` (the inline shims skip gitignored paths):
+  `Sources/OCRCore/{OCRCore,HubDownloader,TransformersTokenizerLoader}.swift`,
+  `design/two-pane/README.md`, `docs/fused-long-doc-findings.md`, `plans/fused-unlimited.md`,
+  `plans/two-pane-demo.md`, this file. Three Done lines that recorded a pre-reword local
+  state now say so in words rather than naming a SHA, because `53b39ef` did not exist on
+  those dates. `/usr/bin/grep -rn 7ee04c6` over the tracked tree now returns nothing.
 
 - 2026-09-10 — **Published: https://github.com/jyauxi/ocr-duet** (public, default branch
   `main`, `origin` set, local and remote in sync). Gated on green: clean-machine gate 3/3
@@ -112,7 +123,8 @@
   its default trait). New CLI `--from-hub` ignores local packs so the first-time-user path
   is reachable on a machine that has them. Verified: `./scripts/gate.sh` exit 0 captured
   directly (local packs still take the fast path, `[ocrduet] using local pack …`);
-  Package.resolved byte-identical, so the branch pin still resolves `7ee04c6`; both
+  Package.resolved byte-identical, so the branch pin still resolved the local head of
+  the day; both
   override-missing errors exercised; `--from-hub` with `HF_HUB_CACHE` at a temp dir really
   fetched from the Hub (HF cache layout created, "≈2.8 GB" announcement, live 0%/2%
   progress) — cut off before the full 2.8 GB, so the download-to-completion-and-load leg is
@@ -187,9 +199,9 @@
   swift-transformers tokenizer bridge, PDFKit page render, per-page ChatSession streaming
   as `AsyncThrowingStream<String>`); compiles exit 0. Tensor path verified in step 3.
 - 2026-09-08 — Plan step 1 verified: `swift build` exit 0 on the scaffold; dependency
-  resolves branch head `7ee04c6`, MLXVLM builds, MLXFoundationModels not in the graph.
+  resolves the PR-473 branch head, MLXVLM builds, MLXFoundationModels not in the graph.
 - 2026-09-08 — Repo scaffolded: conventions files, plan, Package.swift pinned to the local
-  PR-473 branch (12-commit fixed head `7ee04c6`).
+  PR-473 branch (12-commit fixed head).
 
 ## Dropped
 

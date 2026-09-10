@@ -7,7 +7,7 @@
 // with a `MLXLMCommon.Downloader`.
 //
 // This is the expansion of the branch's `#hubDownloader()` macro
-// (Libraries/MLXHuggingFaceMacros/HuggingFaceIntegrationMacros.swift @ 7ee04c6),
+// (Libraries/MLXHuggingFaceMacros/HuggingFaceIntegrationMacros.swift @ 53b39ef),
 // written out by hand for the same reason as TransformersTokenizerLoader: the
 // MLXHuggingFace product carries the package's FoundationModelsIntegration trait,
 // which drags in MLXFoundationModels and does not compile on the Xcode 27 beta.

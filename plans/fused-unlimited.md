@@ -1,6 +1,6 @@
 ---
 status: done
-outcome: Both flows Verified 2026-09-09 at branch head 7ee04c6. CLI — scripts/gate.sh
+outcome: Both flows Verified 2026-09-09 at branch head 53b39ef. CLI — scripts/gate.sh
   exit 0 (per-page sample.pdf both models + fused multipage.pdf); fused output
   transcribes all 3 pages correctly in one generation with <PAGE> markers. App —
   screenshots in design/two-pane/ show the DeepSeek two-block per-page flow (page bar

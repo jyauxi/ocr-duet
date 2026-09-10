@@ -4,7 +4,7 @@
 // mlx-swift-lm 3.x ships no concrete tokenizer — clients inject one via
 // MLXLMCommon.TokenizerLoader. This bridge is the expansion of the branch's
 // #huggingFaceTokenizerLoader() / #adaptHuggingFaceTokenizer(_:) macros
-// (Libraries/MLXHuggingFaceMacros/HuggingFaceIntegrationMacros.swift @ 7ee04c6),
+// (Libraries/MLXHuggingFaceMacros/HuggingFaceIntegrationMacros.swift @ 53b39ef),
 // written out by hand so the demo depends on the Tokenizers product only —
 // pulling the MLXHuggingFace product would drag in MLXFoundationModels via the
 // package's default trait, which does not compile on the Xcode 27 beta.
