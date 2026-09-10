@@ -17,6 +17,13 @@
   move the port under the gate. Bump `PR_REVISION` in `scripts/use-dependency.sh` to
   advance it.
 
+- **Safe for a maintainer to clone (2026-09-10).** The eight publication contradictions
+  found by the PR-473 blindspot pass are closed — see the Done entries below. Both gates
+  green afterwards: `./scripts/gate.sh` exit 0 (3/3 PASS) and `./scripts/gate-book.sh`
+  exit 0 (92 pages, 206162 characters, byte-identical). Open and deliberately unfixed:
+  the goldens have never been run on non-M4-Max silicon, and the first-run download
+  timing is n=1 — both are now stated in README rather than papered over.
+
 - **Canary: green at `53b39ef`,** all three paths (`sample.pdf` per-page × 2 models,
   `multipage.pdf` fused), `./scripts/gate.sh` exit 0 captured directly, output
   byte-identical to `Fixtures/expected/`. Plans [two-pane-demo](plans/two-pane-demo.md),
@@ -33,6 +40,30 @@
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
+
+- 2026-09-10 — **Publication-safety pass complete: 8 of 8 items done, none partial.**
+  Worked from `plans/pr473-blindspot-fixes.md` §3 in mlx-swift-lm (findings M8, S1–S5 and
+  the two optional ocr-duet items). Done, one commit each: orphaned `7ee04c6` citations
+  repointed at `53b39ef`; STATE "Now" reconciled; CLAUDE.md's never-publish rule replaced;
+  `Package.swift` pinned by revision; the prompt defaulted per model from the registry and
+  **measured**; the expected files annotated; README honest about the ≈6 GB first run and
+  the byte-exact gate; `design/two-pane/README.md` off the host-only helper script. Also
+  corrected an app source comment that repeated the README's old "minutes" claim about a
+  gigabyte download. **Verified after all of it:** `./scripts/gate.sh` exit 0 captured
+  directly, 3/3 PASS; `./scripts/gate-book.sh` exit 0, 92 pages / 206162 characters /
+  535.4 s, byte-identical to the annotated golden — which is also the live proof that
+  `#|`-header stripping works on the real gate, not just on a scratch comparison.
+  **Not done, and why:** (1) the goldens have still never been produced on anything but
+  an M4 Max — no second machine to run them on, so README states the gap and asks for a
+  report instead of claiming reproducibility; (2) the first-run download figure is still
+  n=1 (104.6 min, 8× spread between legs) — a second clean-machine run would cost another
+  ~2 hours of download for one more sample, so README gives a range and says n=1;
+  (3) the DeepSeek prompt measurement covers 4 pages of this repo's own synthetic text,
+  so it shows the selectors agree here and is not evidence about scans, tables or
+  non-Latin pages; (4) the app was not relaunched for fresh screenshots — the prompt
+  change is byte-neutral on these fixtures, measured, so the committed captures are still
+  accurate; (5) the plan file itself is in mlx-swift-lm and stays `active` for its
+  sections 1, 2 and 4, which are not this repo's work. Nothing pushed.
 
 - 2026-09-10 — **Nothing tracked points at a path that exists only on this machine.**
   `design/two-pane/README.md` told readers to reproduce the screenshots with

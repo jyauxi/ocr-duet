@@ -180,8 +180,9 @@ struct ContentView: View {
         }
     }
 
-    /// A download is minutes of waiting, so it gets a determinate bar, the size
-    /// pulled so far, and the reminder that Cancel works.
+    /// A first-run download is gigabytes and can run for an hour on a slow link
+    /// (README, "How long the first run takes"), so it gets a determinate bar, the
+    /// size pulled so far, and the reminder that Cancel works.
     @ViewBuilder
     private var loadingOverlay: some View {
         let status = viewModel.loadStatus
