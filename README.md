@@ -19,7 +19,7 @@ visible instead of flattening it.
 | | DeepSeek-OCR | Unlimited-OCR |
 |---|---|---|
 | Flow | User-paced, one page at a time | Fused: the whole document in one generation |
-| In the app | Pick a page, press **Run**, that page streams into its own block | Press **Start** once; the left pane follows the stream |
+| In the app | Pick a page, press **OCR Page N**, that page streams into its own block | Press **Start Fused** once; the left pane follows the stream |
 | Session | A fresh session per page — the model's actual contract | One session per chunk of up to 28 pages |
 | Crop mode | `gundam` (1024² view + 640² tiles) or `base` | `base` by definition |
 | Prompt | `document parsing.` | `Multi page parsing.` |
@@ -67,8 +67,9 @@ Run the app:
 swift run -c release OCRDuetApp
 ```
 
-Drag a PDF into the left pane, pick a model in the toolbar, and press **Run**. To skip the
-drag while trying things out, pass the PDF as an argument:
+Drag a PDF into the left pane, pick a model in the toolbar, then press **OCR Page 1** for
+DeepSeek-OCR or **Start Fused** for Unlimited-OCR. To skip the drag while trying things
+out, pass the PDF as an argument:
 `swift run -c release OCRDuetApp Fixtures/multipage.pdf`.
 
 The first run downloads a model (see below), so give it time before deciding it hung.
