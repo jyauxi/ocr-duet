@@ -34,6 +34,17 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-09-10 — **README stops saying "minutes" about a 6 GB first run.** It now states the
+  download size (2.83 + 3.20 GB) in Requirements and gives the only clean-machine number
+  this repo has, with its spread rather than a tidy average: 104.6 minutes total, but
+  5464.6 s for 2.83 GB (0.52 MB/s) against 804.5 s for 3.20 GB (3.98 MB/s) back to back on
+  the same machine — an 8× gap that reads as throttling on the slow leg, not a floor, so
+  the text gives a range (a few minutes to ~1.75 hours) and says it is n=1. The gate
+  section now also says the check is a byte-exact diff of the whole generation, that the
+  expected files came off an M4 Max, that no cross-hardware run has been done, and that a
+  red gate elsewhere is a report worth sending (with the `first divergence at character N`
+  line) rather than a port indictment.
+
 - 2026-09-10 — **The expected files say what they are.** All three
   `Fixtures/expected/*.unlimited*.txt` goldens opened with a fabricated first line
   (`2014年1月1日`, `2013-10-20 10:00 AM`, `2.2.2`) checked in as ground truth, with the

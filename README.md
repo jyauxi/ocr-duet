@@ -46,8 +46,10 @@ More screenshots and how each was captured: [design/two-pane/](design/two-pane/R
 - macOS 14 or later on Apple Silicon.
 - A Swift 6.2 or later toolchain. Developed on Swift 6.4 (Xcode 27 beta); `Package.swift`
   declares `swift-tools-version: 6.2`, matching mlx-swift-lm.
-- About 6 GB of disk for both model packs. A single page needs little memory; the
-  full-book fused gate peaked at 13.0 GB on an M4 Max.
+- About 6 GB of disk and of download for both model packs (2.83 GB + 3.20 GB), fetched
+  once. See [Where the models come from](#where-the-models-come-from) for how long that
+  actually took here. A single page needs little memory; the full-book fused gate peaked
+  at 13.0 GB on an M4 Max.
 
 ## Quickstart
 
@@ -80,7 +82,8 @@ DeepSeek-OCR or **Start Fused** for Unlimited-OCR. To skip the drag while trying
 out, pass the PDF as an argument:
 `swift run -c release OCRDuetApp Fixtures/multipage.pdf`.
 
-The first run downloads a model (see below), so give it time before deciding it hung.
+The first run downloads a model — gigabytes, not megabytes — so read the next section
+before deciding it has hung.
 
 ## Where the models come from
 
@@ -97,9 +100,22 @@ Files land in the Python-compatible Hugging Face cache — `HF_HUB_CACHE`, else
 `huggingface_hub` is reused rather than fetched twice, and a second run of the app starts
 straight away.
 
-A download is minutes of waiting, so it is not silent. The CLI names the repo, the
-approximate size and the cache directory, then prints progress with byte counts. The app
-shows a labelled progress bar with the same numbers, and **Cancel** stops it.
+### How long the first run takes
+
+Honestly: it depends on your connection, and the one clean-machine measurement this repo
+has is not encouraging. With both caches pointed at empty temp directories,
+`./scripts/gate.sh` fetched both packs in **104.6 minutes** — but the two legs disagree by
+8×, 5464.6 s for DeepSeek-OCR's 2.83 GB (0.52 MB/s) against 804.5 s for Unlimited-OCR's
+3.20 GB (3.98 MB/s). Same machine, same session, back to back. That spread says the slow
+leg was throttled somewhere between the Hub and here, not that 0.52 MB/s is a floor: on a
+link that sustains the faster rate the whole 6 GB is about 25 minutes, and on a fast one it
+is a few minutes. It is n=1 either way, so treat it as a range, not a forecast — start it
+and go do something else.
+
+The download is not silent while it happens. The CLI names the repo, the approximate size
+and the cache directory, then prints progress with byte counts. The app shows a labelled
+progress bar with the same numbers, and **Cancel** stops it. Everything after the first run
+reads the cache and starts in seconds.
 
 If you keep model packs somewhere of your own, resolution checks these in order:
 
@@ -127,7 +143,17 @@ and diffs the full output against committed expected files:
 Exit 0 means the pinned branch still transcribes correctly on all three paths — per-page
 with both models on `Fixtures/sample.pdf`, and fused with Unlimited-OCR on
 `Fixtures/multipage.pdf`. It uses both models, so a first run downloads both packs
-(≈6 GB). After that it is fast: 4.3 s of generation across the three runs on an M4 Max.
+(≈6 GB — see above). After that it is fast: 4.3 s of generation across the three runs on
+an M4 Max.
+
+**If it goes red on your machine, please tell me rather than reading it as a port bug.**
+The check is a byte-exact diff of the entire generation: one divergent token fails it. The
+expected files were captured on an M4 Max, and nothing here claims they reproduce token for
+token on other Apple Silicon — no cross-hardware run has been done. This repo's own
+findings show that a change of MLX core version alone can move the output, so different
+silicon plausibly can too. A red gate is therefore a report worth having, and the useful
+thing to send is the `first divergence at character N` line the check prints together with
+your chip and macOS version.
 
 `scripts/gate-book.sh` is the slow one: the entire 92-page *Alice in Wonderland* through
 chunked fused generation, diffed against blessed output. It takes about 5 minutes of
