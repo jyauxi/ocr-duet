@@ -30,6 +30,10 @@
   Package.swift pin to that URL (line in CLAUDE.md); (3) `swift package update` +
   `./scripts/gate.sh` green against the pushed branch; (4) create the repo and push.
   Fixture licensing checked 2026-09-10 and clear — see Done.
+  Two smaller publication items, both John's call: the trunk branch is still `master`
+  (GitHub's default for a new public repo is `main`), and the app's new download-status
+  line has no screenshot in design/two-pane/ because it only appears during a real Hub
+  download — capture one on the first clean-machine run if it is worth having.
 
 ## Done
 
