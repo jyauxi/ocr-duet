@@ -36,9 +36,10 @@ More screenshots and how each was captured: [design/two-pane/](design/two-pane/R
 ## Requirements
 
 - macOS 14 or later on Apple Silicon.
-- A Swift 6.2 toolchain (Xcode 26 or later).
-- About 6 GB of disk for both model packs, and roughly 16 GB of free memory for a
-  full-book fused run.
+- A Swift 6.2 or later toolchain. Developed on Swift 6.4 (Xcode 27 beta); `Package.swift`
+  declares `swift-tools-version: 6.2`, matching mlx-swift-lm.
+- About 6 GB of disk for both model packs. A single page needs little memory; the
+  full-book fused gate peaked at 13.0 GB on an M4 Max.
 
 ## Quickstart
 
@@ -107,8 +108,8 @@ and diffs the full output against committed expected files:
 
 Exit 0 means the pinned branch still transcribes correctly on all three paths — per-page
 with both models on `Fixtures/sample.pdf`, and fused with Unlimited-OCR on
-`Fixtures/multipage.pdf`. It needs both packs and takes about a minute once they are
-loaded.
+`Fixtures/multipage.pdf`. It uses both models, so a first run downloads both packs
+(≈6 GB). After that it is fast: 4.3 s of generation across the three runs on an M4 Max.
 
 `scripts/gate-book.sh` is the slow one: the entire 92-page *Alice in Wonderland* through
 chunked fused generation, diffed against blessed output. It takes about 5 minutes of
