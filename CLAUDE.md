@@ -2,13 +2,14 @@
 
 ## Hard invariant — the dependency IS the experiment
 This app exists to run the PR #473 branch of mlx-swift-lm end to end. Package.swift pins
-`https://github.com/jyauxi/mlx-swift-lm` at branch `feature/deepseek-unlimited-ocr` — the
-fork branch PR 473 is opened from, so a reviewer's clone runs what the PR proposes.
-Never repoint it at upstream or at `stable` while PR 473 is open — garbage output here is
-SIGNAL (it caught a BOS regression once), not a demo bug to paper over. After the PR merges
-upstream, switch to `https://github.com/ml-explore/mlx-swift-lm` and delete this section.
-New commits on the branch are picked up by `swift package update` (SwiftPM reads committed
-state, not the working tree), so push to the fork BEFORE expecting them here.
+`https://github.com/jyauxi/mlx-swift-lm` at `revision:` — the exact fork commit PR 473 is
+opened from (`53b39ef`), so a reviewer's clone runs what the PR proposes and no
+`swift package update` can move it. Never repoint it at upstream or at `stable` while
+PR 473 is open — garbage output here is SIGNAL (it caught a BOS regression once), not a
+demo bug to paper over. After the PR merges upstream, switch to
+`https://github.com/ml-explore/mlx-swift-lm` and delete this section.
+To pick up new commits on the branch, push to the fork first, then bump `PR_REVISION` in
+`scripts/use-dependency.sh`, re-run `scripts/use-dependency.sh fork`, and gate.
 `scripts/use-dependency.sh <fork|local|upstream>` does the switching; `swift package edit
 mlx-swift-lm --path ../mlx-swift-lm` is the working-tree option for iterating on a fix.
 

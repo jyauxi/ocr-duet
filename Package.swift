@@ -7,12 +7,17 @@ let package = Package(
         .macOS(.v14)
     ],
     dependencies: [
-        // The PR #473 branch — committed state, not the working tree. Switch between the
-        // fork, a local checkout and upstream with scripts/use-dependency.sh; see the
-        // CLAUDE.md hard invariant before changing this line by hand.
+        // The PR #473 branch, held at an exact revision rather than `branch:` while the
+        // PR is under review. A branch pin lets any `swift package update` re-resolve to
+        // whatever the branch head is that day, silently changing the port the gate
+        // diffs against — and this repo exists to say which port produced which output.
+        // 53b39ef is the fork commit PR 473 is open from. Move it deliberately, then
+        // re-run ./scripts/gate.sh. Switch between the fork, a local checkout and
+        // upstream with scripts/use-dependency.sh; see the CLAUDE.md hard invariant
+        // before changing this line by hand.
         .package(
             url: "https://github.com/jyauxi/mlx-swift-lm",
-            branch: "feature/deepseek-unlimited-ocr"),
+            revision: "53b39efe869278766141e2f0c64a64a434dfdc49"),
         // Tokenizer implementation: mlx-swift-lm 3.x abstracts tokenization behind
         // MLXLMCommon.TokenizerLoader; the concrete loader comes from swift-transformers
         // (same floor as the branch's IntegrationTesting project).

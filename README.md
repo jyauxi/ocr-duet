@@ -147,18 +147,24 @@ Full elimination table and repro commands:
 
 ## The dependency pin
 
-`Package.swift` pins mlx-swift-lm to the PR-473 branch, `feature/deepseek-unlimited-ocr`:
+`Package.swift` pins mlx-swift-lm to one exact commit on the PR-473 branch
+`feature/deepseek-unlimited-ocr`:
 
 ```swift
 .package(
     url: "https://github.com/jyauxi/mlx-swift-lm",
-    branch: "feature/deepseek-unlimited-ocr"),
+    revision: "53b39efe869278766141e2f0c64a64a434dfdc49"),
 ```
 
 That pin is the point. Neither model exists in mlx-swift-lm `main` yet, so this app can
 only run against the branch under review. Garbage output here is a signal about the
 branch, not a demo bug to paper over — it caught a BOS regression once. When the PR merges
 upstream, the pin moves to `https://github.com/ml-explore/mlx-swift-lm`.
+
+It is a `revision:` rather than a `branch:` while the PR is under review, so that
+`swift package update` cannot re-resolve to a later branch head and quietly change which
+port the gate is diffing. When the branch advances, bump `PR_REVISION` in
+`scripts/use-dependency.sh` and re-run `scripts/use-dependency.sh fork`.
 
 To point the build somewhere else, use the script rather than editing the line by hand:
 

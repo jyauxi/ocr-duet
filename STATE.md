@@ -10,8 +10,12 @@
   The repo's job is to let a PR-473 reviewer clone it and check the branch, so every
   document here is written for a stranger, not for this machine.
 
-- **Pin:** `https://github.com/jyauxi/mlx-swift-lm` at `feature/deepseek-unlimited-ocr`,
-  resolving `53b39ef` — the fork commit PR 473 is open from.
+- **Pin:** `https://github.com/jyauxi/mlx-swift-lm` at
+  `revision: 53b39efe869278766141e2f0c64a64a434dfdc49` — the head of
+  `feature/deepseek-unlimited-ocr` and the fork commit PR 473 is open from. Held by
+  revision, not branch, while the PR is under review, so `swift package update` cannot
+  move the port under the gate. Bump `PR_REVISION` in `scripts/use-dependency.sh` to
+  advance it.
 
 - **Canary: green at `53b39ef`,** all three paths (`sample.pdf` per-page × 2 models,
   `multipage.pdf` fused), `./scripts/gate.sh` exit 0 captured directly, output
@@ -29,6 +33,19 @@
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
+
+- 2026-09-10 — **Dependency pinned by revision, not branch.** `Package.swift` said
+  `branch: "feature/deepseek-unlimited-ocr"`, so any `swift package update` re-resolved to
+  whatever the branch head was that day — a fresh clone was reproducible, an updated clone
+  was not, and this repo's whole claim is that a named port produced a named output.
+  Now `revision: "53b39efe869278766141e2f0c64a64a434dfdc49"`; `Package.resolved` records
+  the revision with no branch, so the pin cannot drift. `scripts/use-dependency.sh` grew
+  `PR_REVISION` and now writes `revision:` for `fork` and `branch:` for `local`/`upstream`
+  (its `sed` moved off the `|` delimiter so the alternation parses); all three rewrites
+  exercised against a scratch copy of the manifest. README and the CLAUDE.md hard
+  invariant restated, including the now-false "new commits are picked up by
+  `swift package update`". Verified: `swift package update mlx-swift-lm` exit 0,
+  `./scripts/gate.sh` exit 0 captured directly, 3/3 PASS byte-identical.
 
 - 2026-09-10 — CLAUDE.md's "Local-only repo. Never `git push`, and never create the GitHub
   remote" rule replaced by a **Published** section, because the repo it governs has been
