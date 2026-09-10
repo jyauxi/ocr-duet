@@ -11,14 +11,25 @@
   branch head `7ee04c6` on all three paths (per-page ×2 models, fused). Gate:
   `./scripts/gate.sh`.
 
+- **Publication prep 2026-09-10 — 3 of 4 blockers cleared, 1 open by design.**
+  Done: model resolution works for someone who is not John (override → local pack → Hub
+  download); README.md; MIT LICENSE. NOT done, deliberately: Package.swift still pins
+  `file:///Users/johnauxillos/Developer/mlx-swift-lm`, because the fork branch on GitHub
+  does not yet carry the PR-473 fix commits — swapping the URL now would pin broken code.
+  The exact replacement line and the required order are recorded in CLAUDE.md's hard-
+  invariant section. Nothing here was pushed and no GitHub repo was created.
+
 ## Next
 
 - (none — band bug root-caused 2026-09-10, no code change needed beyond the shipped
   chunking mitigation; see Done and docs/fused-long-doc-findings.md §1)
 - After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
   delete the hard-invariant section in CLAUDE.md.
-- Decide publishing to github/jyauxi (public demo + canary was the motivation) — needs
-  fixture/PDF licensing check first.
+- Publish to github.com/jyauxi/ocr-duet. Remaining, in order: (1) push the PR-473 fix
+  commits to `jyauxi/mlx-swift-lm feature/deepseek-unlimited-ocr`; (2) swap the
+  Package.swift pin to that URL (line in CLAUDE.md); (3) `swift package update` +
+  `./scripts/gate.sh` green against the pushed branch; (4) create the repo and push.
+  Fixture licensing checked 2026-09-10 and clear — see Done.
 
 ## Done
 
