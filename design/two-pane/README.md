@@ -1,9 +1,17 @@
 # two-pane — UI evidence (OCR Duet)
 
-Captured 2026-09-10 (rename to OCR Duet) against branch head `53b39ef` via `~/.claude/scripts/ui-shot.sh`
-(window-ID capture). The two flows are deliberately different — that difference is the
-demo. Reproduce with the launch-arg seam (routes through the same `open(_:)`/`start()`
-as the drop handler and Run button):
+Captured 2026-09-10 (rename to OCR Duet) against the pinned branch at `53b39ef`. The two
+flows are deliberately different — that difference is the demo.
+
+To reproduce a shot, run the command under it and capture the app window with macOS's own
+`screencapture`, which needs nothing that is not already on your Mac:
+
+```bash
+screencapture -o -w shot.png   # then click the OCR Duet window
+```
+
+Each command below uses the launch-arg seam, which routes through the same
+`open(_:)`/`start()` as the drop handler and the Run button:
 
 - `duet-empty-state.png` — launch state: title and drop-target copy name BOTH models
   and their flows explicitly. `swift run OCRDuetApp`
@@ -22,4 +30,4 @@ as the drop handler and Run button):
   OCRDuetApp Fixtures/multipage.pdf --model unlimited`, screenshotted a few seconds in,
   then stopped (the partial download was deleted).
 
-Update these in the same commit as any UI change (global CLAUDE.md rule).
+Update these in the same commit as any UI change.

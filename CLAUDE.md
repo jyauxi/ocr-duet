@@ -24,7 +24,8 @@ the pipeline first — CLI-logic-first.
 ## Stack & rules
 - Swift 6.3+ / SwiftUI, macOS-first. MLX via the pinned mlx-swift-lm branch (MLXVLM product
   only — do not depend on MLXFoundationModels; it does not compile on the Xcode 27 beta).
-- `swift test` cannot evaluate MLX tensors (metallib — see ~/.claude/skills/swift-traps).
+- `swift test` cannot evaluate MLX tensors: SwiftPM's test bundle does not carry MLX's
+  default metallib, so any tensor evaluation traps at runtime.
   Tensor-touching verification runs through the CLI (`swift run ocrduet …`); unit tests cover
   non-tensor logic only.
 - Model resolution: `--model-path` / `$OCRDUET_*_PATH` override → plain `<org>/<name>`

@@ -34,6 +34,17 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-09-10 — **Nothing tracked points at a path that exists only on this machine.**
+  `design/two-pane/README.md` told readers to reproduce the screenshots with
+  `~/.claude/scripts/ui-shot.sh`, which ships with nobody's clone; it now gives
+  `screencapture -o -w shot.png`, which is on every Mac (both flags confirmed against
+  `screencapture -h`). Also dropped the "(global CLAUDE.md rule)" aside a reader cannot
+  follow, replaced CLAUDE.md's pointer to a host-local skill with the fact it stood for
+  (SwiftPM's test bundle carries no MLX metallib), and took the username out of the one
+  Done line that recorded the old `file://` pin. Swept with
+  `git ls-files -z | xargs -0 /usr/bin/grep -n 'johnauxillos\|~/.claude\|/Users/'` — the
+  only hit left is the rule in CLAUDE.md that forbids them.
+
 - 2026-09-10 — **README stops saying "minutes" about a 6 GB first run.** It now states the
   download size (2.83 + 3.20 GB) in Requirements and gives the only clean-machine number
   this repo has, with its spread rather than a tidy average: 104.6 minutes total, but
@@ -169,7 +180,7 @@
 - 2026-09-10 — PR-473 branch pushed to the fork and the pin swapped to it. 27 commits
   fast-forwarded `jyauxi/mlx-swift-lm feature/deepseek-unlimited-ocr` from `f40db6a` to
   `53b39ef` (the 12 fix commits plus an upstream catch-up merge); this updates open PR
-  #473. Package.swift then moved off `file:///Users/johnauxillos/...` to
+  #473. Package.swift then moved off a local `file://` URL to
   `https://github.com/jyauxi/mlx-swift-lm`, resolving `53b39ef` from GitHub — so the
   demo now pins exactly what a reviewer clones. Verified: `./scripts/gate.sh` exit 0
   captured directly against the fork-resolved graph, all three paths PASS with unchanged
