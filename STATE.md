@@ -11,13 +11,12 @@
   branch head `7ee04c6` on all three paths (per-page ×2 models, fused). Gate:
   `./scripts/gate.sh`.
 
-- **Publication prep 2026-09-10 — 3 of 4 blockers cleared, 1 open by design.**
-  Done: model resolution works for someone who is not John (override → local pack → Hub
-  download); README.md; MIT LICENSE. NOT done, deliberately: Package.swift still pins
-  `file:///Users/johnauxillos/Developer/mlx-swift-lm`, because the fork branch on GitHub
-  does not yet carry the PR-473 fix commits — swapping the URL now would pin broken code.
-  The exact replacement line and the required order are recorded in CLAUDE.md's hard-
-  invariant section. Nothing here was pushed and no GitHub repo was created.
+- **Publication prep 2026-09-10 — all four blockers cleared.** Model resolution works for
+  someone who is not John (override → local pack → Hub download); README.md; MIT LICENSE;
+  and the pin is now `https://github.com/jyauxi/mlx-swift-lm` at
+  `feature/deepseek-unlimited-ocr`, resolving `53b39ef` from GitHub. Gate green against
+  that: `./scripts/gate.sh` exit 0, all three paths, byte-identical expected output.
+  Remaining: create the GitHub repo and push — John's call, not done here.
 
 ## Next
 
@@ -25,19 +24,36 @@
   chunking mitigation; see Done and docs/fused-long-doc-findings.md §1)
 - After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
   delete the hard-invariant section in CLAUDE.md.
-- Publish to github.com/jyauxi/ocr-duet. Remaining, in order: (1) push the PR-473 fix
-  commits to `jyauxi/mlx-swift-lm feature/deepseek-unlimited-ocr`; (2) swap the
-  Package.swift pin to that URL (line in CLAUDE.md); (3) `swift package update` +
-  `./scripts/gate.sh` green against the pushed branch; (4) create the repo and push.
-  Fixture licensing checked 2026-09-10 and clear — see Done.
-  Two smaller publication items, both John's call: the trunk branch is still `master`
-  (GitHub's default for a new public repo is `main`), and the app's new download-status
-  line has no screenshot in design/two-pane/ because it only appears during a real Hub
-  download — capture one on the first clean-machine run if it is worth having.
+- Publish to github.com/jyauxi/ocr-duet: create the repo and push `main`. Everything the
+  push depends on is done (fork pushed, pin swapped, gate green, licensing clear).
+- Two open verification gaps, neither blocking: a Hub download has never been run to
+  completion (the ≈2.8 GB fetch was cut off after proving announcement, cache layout and
+  live progress), so "downloads fully, then loads from the cache" is untested; and the
+  app's download-status line has no screenshot in design/two-pane/ because it only appears
+  during a real download. Both close on the first clean-machine run. Also untested:
+  whether Cancel aborts an in-flight download promptly.
 
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
+
+- 2026-09-10 — PR-473 branch pushed to the fork and the pin swapped to it. 27 commits
+  fast-forwarded `jyauxi/mlx-swift-lm feature/deepseek-unlimited-ocr` from `f40db6a` to
+  `53b39ef` (the 12 fix commits plus an upstream catch-up merge); this updates open PR
+  #473. Package.swift then moved off `file:///Users/johnauxillos/...` to
+  `https://github.com/jyauxi/mlx-swift-lm`, resolving `53b39ef` from GitHub — so the
+  demo now pins exactly what a reviewer clones. Verified: `./scripts/gate.sh` exit 0
+  captured directly against the fork-resolved graph, all three paths PASS with unchanged
+  expected files. The CLAUDE.md publication TODO is spent and removed. Repo branch
+  renamed `master` → `main`. Nothing pushed from ocr-duet; no GitHub repo created.
+
+- 2026-09-10 — `scripts/use-dependency.sh <fork|local [path]|upstream>` switches the
+  mlx-swift-lm source without hand-editing Package.swift, verifies the manifest still
+  parses (restoring it if not), re-resolves, and prints the resolved revision. `local`
+  reads committed state; the working-tree option is `swift package edit mlx-swift-lm
+  --path ../mlx-swift-lm`, documented alongside. `upstream` warns that it cannot compile:
+  ml-explore `main` has neither OCR model nor the n-gram guard (checked against
+  `upstream/main`, not assumed), which is the PR's whole point.
 
 - 2026-09-10 — Publication prep: **model resolution no longer assumes John's disk.**
   `OCRModelKind.resolveSource` orders explicit override (`--model-path`, or

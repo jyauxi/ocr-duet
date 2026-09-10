@@ -7,10 +7,11 @@ let package = Package(
         .macOS(.v14)
     ],
     dependencies: [
-        // The PR #473 branch of the local fork — committed state, not the working tree.
-        // See CLAUDE.md hard invariant before changing this line.
+        // The PR #473 branch — committed state, not the working tree. Switch between the
+        // fork, a local checkout and upstream with scripts/use-dependency.sh; see the
+        // CLAUDE.md hard invariant before changing this line by hand.
         .package(
-            url: "file:///Users/johnauxillos/Developer/mlx-swift-lm",
+            url: "https://github.com/jyauxi/mlx-swift-lm",
             branch: "feature/deepseek-unlimited-ocr"),
         // Tokenizer implementation: mlx-swift-lm 3.x abstracts tokenization behind
         // MLXLMCommon.TokenizerLoader; the concrete loader comes from swift-transformers

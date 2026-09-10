@@ -1,5 +1,5 @@
 {
-  "originHash" : "51260b238a566bcc2d6477f06ea8032e432ec7876edc6e884003506d7b2d2bd7",
+  "originHash" : "a9af74afa096fa3c9b313d62375efc1644463844742f7a4c8a189beddb4fe274",
   "pins" : [
     {
       "identity" : "eventsource",
@@ -21,11 +21,11 @@
     },
     {
       "identity" : "mlx-swift-lm",
-      "kind" : "localSourceControl",
-      "location" : "/Users/johnauxillos/Developer/mlx-swift-lm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/jyauxi/mlx-swift-lm",
       "state" : {
         "branch" : "feature/deepseek-unlimited-ocr",
-        "revision" : "7ee04c643de061e48e60b630e4e612d325b23d9c"
+        "revision" : "53b39efe869278766141e2f0c64a64a434dfdc49"
       }
     },
     {

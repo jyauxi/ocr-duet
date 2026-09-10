@@ -147,8 +147,25 @@ only run against the branch under review. Garbage output here is a signal about 
 branch, not a demo bug to paper over — it caught a BOS regression once. When the PR merges
 upstream, the pin moves to `https://github.com/ml-explore/mlx-swift-lm`.
 
-If your clone's `Package.swift` names a `file://` URL instead, replace that line with the
-one above: the pin is switched to the fork URL as the last step before publication.
+To point the build somewhere else, use the script rather than editing the line by hand:
+
+```bash
+scripts/use-dependency.sh              # show what is in use
+scripts/use-dependency.sh fork         # the PR-473 branch on the fork (the default)
+scripts/use-dependency.sh local ../mlx-swift-lm   # a checkout on your own machine
+scripts/use-dependency.sh upstream     # ml-explore main — see the warning below
+```
+
+`local` reads the checkout's committed state, not its working tree. To iterate on an
+uncommitted change, use SwiftPM's own override instead:
+`swift package edit mlx-swift-lm --path ../mlx-swift-lm`, undone with
+`swift package unedit mlx-swift-lm`.
+
+`upstream` does not build today, and that is the point of the PR: `main` contains neither
+OCR model, so `OCRCore` fails to compile against it. It becomes the right target once
+PR 473 merges.
+
+After any switch, run `./scripts/gate.sh` before trusting the result.
 
 Two other details of the dependency graph, both deliberate:
 
