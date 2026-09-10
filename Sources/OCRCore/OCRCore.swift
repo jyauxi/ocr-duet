@@ -27,15 +27,80 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    /// Local pack directory (plain `<org>/<name>` layout under `~/models`).
-    public var defaultDirectory: URL {
-        let home = FileManager.default.homeDirectoryForCurrentUser
+    /// Hugging Face repo id — the id the pinned branch registers
+    /// (`VLMRegistry.deepseekOCR5bit` / `VLMRegistry.unlimitedOCR6bit`) and the
+    /// pack downloaded when no local copy is present.
+    public var hubID: String {
         switch self {
-        case .deepseek:
-            return home.appending(path: "models/mlx-community/DeepSeek-OCR-5bit")
-        case .unlimited:
-            return home.appending(path: "models/majentik/Unlimited-OCR-MLX-6bit")
+        case .deepseek: "mlx-community/DeepSeek-OCR-5bit"
+        case .unlimited: "majentik/Unlimited-OCR-MLX-6bit"
         }
+    }
+
+    /// Environment variable naming an explicit pack directory for this model.
+    /// Set it to point the demo at a pack that lives somewhere else.
+    public var directoryEnvironmentKey: String {
+        switch self {
+        case .deepseek: "OCRDUET_DEEPSEEK_PATH"
+        case .unlimited: "OCRDUET_UNLIMITED_PATH"
+        }
+    }
+
+    /// Local pack directory checked before falling back to the Hub: the plain
+    /// `<org>/<name>` layout under `~/models` (not an HF snapshot cache).
+    public var defaultDirectory: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appending(path: "models")
+            .appending(path: hubID)
+    }
+
+    /// Rough download size — the weights plus the `*.json`/`*.jinja` files the
+    /// factory fetches (`modelDownloadPatterns`). Measured from the packs on
+    /// disk 2026-09-10; the `.py` files in each repo are not fetched.
+    public var approximateDownloadBytes: Int64 {
+        switch self {
+        case .deepseek: 2_830_000_000
+        case .unlimited: 3_200_000_000
+        }
+    }
+
+    /// Human-readable form of ``approximateDownloadBytes`` ("≈2.8 GB").
+    public var approximateDownloadSize: String {
+        "≈" + String(format: "%.1f GB", Double(approximateDownloadBytes) / 1_000_000_000)
+    }
+
+    /// Where this model's weights come from for a given run.
+    ///
+    /// Order: an explicit directory (`--model-path`, or the model's
+    /// ``directoryEnvironmentKey`` environment variable) — which must exist, or
+    /// the run fails rather than silently downloading something else; then the
+    /// local pack under `~/models`; then the Hub.
+    ///
+    /// `ignoringLocalPacks` skips straight to the Hub, so a machine that has the
+    /// packs can still exercise what a first-time user gets.
+    public func resolveSource(
+        explicitDirectory: URL? = nil,
+        ignoringLocalPacks: Bool = false,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) throws -> OCRModelSource {
+        if ignoringLocalPacks { return .hub(id: hubID) }
+        if let explicitDirectory {
+            guard FileManager.default.fileExists(atPath: explicitDirectory.path) else {
+                throw OCRError.overrideMissing("--model-path", explicitDirectory)
+            }
+            return .directory(explicitDirectory)
+        }
+        if let path = environment[directoryEnvironmentKey], !path.isEmpty {
+            let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+            guard FileManager.default.fileExists(atPath: url.path) else {
+                throw OCRError.overrideMissing("$\(directoryEnvironmentKey)", url)
+            }
+            return .directory(url)
+        }
+        if FileManager.default.fileExists(atPath: defaultDirectory.path) {
+            return .directory(defaultDirectory)
+        }
+        return .hub(id: hubID)
     }
 
     /// Processor context: crop mode for both; Unlimited additionally raises the
@@ -65,11 +130,34 @@ public enum OCRMode: String, CaseIterable, Sendable, Identifiable {
     }
 }
 
+/// Where a model pack comes from for a given run — see
+/// ``OCRModelKind/resolveSource(explicitDirectory:environment:)``.
+public enum OCRModelSource: Sendable, Equatable {
+    /// A pack already on disk: an explicit override or the local `~/models` copy.
+    case directory(URL)
+    /// A Hugging Face repo id, downloaded (or read from the HF cache) on load.
+    case hub(id: String)
+}
+
+/// Progress reports from ``OCRPipeline/load(_:directory:onEvent:)``. A first run
+/// with no local pack downloads several GB, so a frontend has to be able to say
+/// what it is fetching and roughly how large.
+public enum OCRLoadEvent: Sendable {
+    /// Loading from a pack that is already on disk.
+    case usingLocalPack(URL)
+    /// No local pack: fetching this repo from the Hugging Face Hub.
+    case downloading(id: String, approximateSize: String, cache: URL)
+    /// Download progress, 0…1.
+    case downloadProgress(fraction: Double)
+}
+
 public enum OCRError: LocalizedError {
     case notAPDF(URL)
     case emptyDocument(URL)
     case pageRenderFailed(Int)
     case packMissing(URL)
+    case overrideMissing(String, URL)
+    case invalidHubID(String)
 
     public var errorDescription: String? {
         switch self {
@@ -77,6 +165,10 @@ public enum OCRError: LocalizedError {
         case .emptyDocument(let url): "PDF has no pages: \(url.path)"
         case .pageRenderFailed(let index): "Could not render page \(index + 1)"
         case .packMissing(let url): "Model pack not found at \(url.path)"
+        case .overrideMissing(let origin, let url):
+            "\(origin) points at \(url.path), which does not exist"
+        case .invalidHubID(let id):
+            "Invalid Hugging Face repository id: '\(id)'. Expected 'namespace/name'."
         }
     }
 }
@@ -103,17 +195,43 @@ public struct OCRPipeline: Sendable {
         "\n\n----- page \(pageNumber) -----\n\n"
     }
 
-    /// Loads a model pack from a local directory (no downloads).
+    /// Loads a model pack, resolving where it comes from first.
+    ///
+    /// An explicit `directory` (or the model's environment override) wins; then a
+    /// local pack under `~/models`; otherwise the pack is downloaded from the
+    /// Hugging Face Hub by model id, through the factory's normal
+    /// ``MLXLMCommon/Downloader`` path. `onEvent` reports which of those happened
+    /// and — on a first-run download — what is being fetched and how big it is.
     public static func load(
         _ kind: OCRModelKind,
-        directory: URL? = nil
+        directory: URL? = nil,
+        ignoringLocalPacks: Bool = false,
+        onEvent: @escaping @Sendable (OCRLoadEvent) -> Void = { _ in }
     ) async throws -> OCRPipeline {
-        let dir = directory ?? kind.defaultDirectory
-        guard FileManager.default.fileExists(atPath: dir.path) else {
-            throw OCRError.packMissing(dir)
+        let container: ModelContainer
+        switch try kind.resolveSource(
+            explicitDirectory: directory, ignoringLocalPacks: ignoringLocalPacks)
+        {
+        case .directory(let dir):
+            onEvent(.usingLocalPack(dir))
+            container = try await VLMModelFactory.shared.loadContainer(
+                from: dir, using: TransformersTokenizerLoader())
+
+        case .hub(let id):
+            onEvent(
+                .downloading(
+                    id: id, approximateSize: kind.approximateDownloadSize,
+                    cache: HubDownloader.cacheDirectory))
+            // The registry entry for a known id carries the branch's own defaults;
+            // an unknown id would come back as a plain ModelConfiguration(id:).
+            let configuration = VLMModelFactory.shared.configuration(id: id)
+            container = try await VLMModelFactory.shared.loadContainer(
+                from: HubDownloader(), using: TransformersTokenizerLoader(),
+                configuration: configuration,
+                progressHandler: { progress in
+                    onEvent(.downloadProgress(fraction: progress.fractionCompleted))
+                })
         }
-        let container = try await VLMModelFactory.shared.loadContainer(
-            from: dir, using: TransformersTokenizerLoader())
         return OCRPipeline(kind: kind, container: container)
     }
 

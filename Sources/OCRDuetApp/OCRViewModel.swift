@@ -42,6 +42,9 @@ final class OCRViewModel {
     private(set) var pageCount = 0
     private(set) var blocks: [Block] = []
     private(set) var phase: Phase = .idle
+    /// What the model load is doing right now — the local pack it found, or the
+    /// Hub download it started and how far along it is. Shown while loading.
+    private(set) var loadStatus: String?
 
     /// Loaded packs, one per kind — a switch back does not reload.
     private var pipelines: [OCRModelKind: OCRPipeline] = [:]
@@ -132,9 +135,28 @@ final class OCRViewModel {
     private func loadedPipeline(_ kind: OCRModelKind) async throws -> OCRPipeline {
         if let cached = pipelines[kind] { return cached }
         phase = .loadingModel
-        let pipeline = try await OCRPipeline.load(kind)
+        loadStatus = "Loading \(kind.displayName)…"
+        let pipeline = try await OCRPipeline.load(kind) { [weak self] event in
+            Task { @MainActor in self?.report(event, for: kind) }
+        }
         pipelines[kind] = pipeline
+        loadStatus = nil
         return pipeline
+    }
+
+    /// A first run with no local pack downloads several GB — say so rather than
+    /// leaving a bare spinner up for minutes.
+    private func report(_ event: OCRLoadEvent, for kind: OCRModelKind) {
+        switch event {
+        case .usingLocalPack:
+            loadStatus = "Loading \(kind.displayName)…"
+        case .downloading(let id, let size, _):
+            loadStatus = "Downloading \(id) (\(size))…"
+        case .downloadProgress(let fraction):
+            loadStatus =
+                "Downloading \(kind.hubID) (\(kind.approximateDownloadSize)) — "
+                + "\(Int((fraction * 100).rounded()))%"
+        }
     }
 
     func cancel() {

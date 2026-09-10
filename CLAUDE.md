@@ -13,9 +13,9 @@ state, not the working tree).
 A TWO-model demo — the name says so: OCR Duet puts DeepSeek-OCR and Unlimited-OCR side by
 side in one two-pane macOS app. Drag a PDF into the left pane; the right pane streams OCR
 text. Each model keeps its native flow: DeepSeek-OCR is user-paced page by page (one
-session per page), Unlimited-OCR runs the whole document as fused generations. Models load
-from local packs (see below). Also a CLI (`ocrduet`) that proves the pipeline first —
-CLI-logic-first.
+session per page), Unlimited-OCR runs the whole document as fused generations. Models
+resolve to a local pack or a Hub download (see below). Also a CLI (`ocrduet`) that proves
+the pipeline first — CLI-logic-first.
 
 ## Stack & rules
 - Swift 6.3+ / SwiftUI, macOS-first. MLX via the pinned mlx-swift-lm branch (MLXVLM product
@@ -23,14 +23,14 @@ CLI-logic-first.
 - `swift test` cannot evaluate MLX tensors (metallib — see ~/.claude/skills/swift-traps).
   Tensor-touching verification runs through the CLI (`swift run ocrduet …`); unit tests cover
   non-tensor logic only.
-- Model packs (local, HF-cache layout under `~/models/`):
-  - `~/models/majentik/Unlimited-OCR-MLX-6bit` (known: stale safetensors index; loader falls
-    back to `model.safetensors` — expected, not a bug)
-  - `~/models/mlx-community/` cache holds `DeepSeek-OCR-4bit`
+- Model resolution: `--model-path` / `$OCRDUET_*_PATH` override → local pack under
+  `~/models` (`mlx-community/DeepSeek-OCR-5bit`, `majentik/Unlimited-OCR-MLX-6bit`) → Hub
+  download by id. Keep the local branch first — it is the gates' fast path. Unlimited's
+  stale safetensors index is expected; the loader falls back to `model.safetensors`.
 - Prompt is a mode selector for these models: default `document parsing.` (no trailing
   space). Crop modes: `gundam` (default) / `base` via `DeepseekOCRProcessor.modeContext(_:)`.
-- Local-only repo. Never `git push` without asking. Publishing to github/jyauxi is a STATE
-  decision after PR 473 lands.
+- Local-only repo. Never `git push`, and never create the GitHub remote — publishing to
+  github.com/jyauxi/ocr-duet is John's call, made separately.
 
 ## Verify
 - CLI smoke: `./scripts/gate.sh` is the gate — per-page check on sample.pdf (BOTH

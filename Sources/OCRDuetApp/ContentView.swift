@@ -167,7 +167,7 @@ struct ContentView: View {
     private var statusOverlay: some View {
         switch viewModel.phase {
         case .loadingModel:
-            ProgressView("Loading \(viewModel.model.displayName)…")
+            ProgressView(viewModel.loadStatus ?? "Loading \(viewModel.model.displayName)…")
                 .padding()
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
         case .failed(let message):

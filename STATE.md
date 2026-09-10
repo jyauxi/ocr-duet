@@ -24,6 +24,22 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-09-10 — Publication prep: **model resolution no longer assumes John's disk.**
+  `OCRModelKind.resolveSource` orders explicit override (`--model-path`, or
+  `$OCRDUET_DEEPSEEK_PATH` / `$OCRDUET_UNLIMITED_PATH` — a missing override directory is an
+  error, not a silent fallback) → local pack under `~/models` → Hub download by model id
+  through `VLMModelFactory.loadContainer(from:using:configuration:)`. `HubDownloader` is
+  the hand-expansion of the branch's `#hubDownloader()` macro, for the same reason as
+  TransformersTokenizerLoader (the MLXHuggingFace product drags MLXFoundationModels via
+  its default trait). New CLI `--from-hub` ignores local packs so the first-time-user path
+  is reachable on a machine that has them. Verified: `./scripts/gate.sh` exit 0 captured
+  directly (local packs still take the fast path, `[ocrduet] using local pack …`);
+  Package.resolved byte-identical, so the branch pin still resolves `7ee04c6`; both
+  override-missing errors exercised; `--from-hub` with `HF_HUB_CACHE` at a temp dir really
+  fetched from the Hub (HF cache layout created, "≈2.8 GB" announcement, live 0%/2%
+  progress) — cut off before the full 2.8 GB, so the download-to-completion-and-load leg is
+  Executed-partial, not Verified.
+
 - 2026-09-10 — Targets renamed to match: CLI `ocrdemo` → `ocrduet` (command + binary +
   stderr prefix), app `OCRDemoApp` → `OCRDuetApp`. Scripts and live docs updated; closed
   plans and this ledger keep the old names as history. Rebuild + gate.sh PASS exit 0.

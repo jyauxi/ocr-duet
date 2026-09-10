@@ -26,6 +26,18 @@ struct OCRDuetCommand: AsyncParsableCommand {
     )
     var model: OCRModelKind?
 
+    @Option(
+        help:
+            "Model pack directory, overriding both the local ~/models copy and the Hub download. Needs an explicit --model (or --fused)."
+    )
+    var modelPath: String?
+
+    @Flag(
+        help:
+            "Ignore local packs and fetch the model from the Hugging Face Hub — what a first-time user gets."
+    )
+    var fromHub = false
+
     @Option(help: "Crop mode: gundam | base.")
     var mode: OCRMode = .gundam
 
@@ -60,6 +72,12 @@ struct OCRDuetCommand: AsyncParsableCommand {
         if expected != nil && model == nil && !fused {
             throw ValidationError("--expected needs an explicit --model (or --fused).")
         }
+        if modelPath != nil && model == nil && !fused {
+            throw ValidationError("--model-path needs an explicit --model (or --fused).")
+        }
+        if modelPath != nil && fromHub {
+            throw ValidationError("--model-path and --from-hub are mutually exclusive.")
+        }
         if fused && model == .deepseek {
             throw ValidationError("--fused is Unlimited-only; DeepSeek-OCR has no fused mode.")
         }
@@ -84,10 +102,36 @@ struct OCRDuetCommand: AsyncParsableCommand {
         }
     }
 
+    /// Loads a pack, narrating resolution on stderr. A first run with no local
+    /// pack downloads several GB, so say what is being fetched before it starts
+    /// and report progress while it runs.
+    private func loadPipeline(_ kind: OCRModelKind) async throws -> OCRPipeline {
+        let explicit = modelPath.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
+        let reporter = DownloadReporter()
+        return try await OCRPipeline.load(
+            kind, directory: explicit, ignoringLocalPacks: fromHub
+        ) { event in
+            let stderr = FileHandle.standardError
+            switch event {
+            case .usingLocalPack(let url):
+                stderr.write(Data("[ocrduet] using local pack \(url.path)\n".utf8))
+            case .downloading(let id, let size, let cache):
+                stderr.write(
+                    Data(
+                        ("[ocrduet] no local pack for \(kind.displayName) — downloading \(id) "
+                            + "from the Hugging Face Hub (\(size)) into \(cache.path)\n").utf8))
+            case .downloadProgress(let fraction):
+                if let line = reporter.line(for: fraction) {
+                    stderr.write(Data(line.utf8))
+                }
+            }
+        }
+    }
+
     private func runTextProbe(fileAt url: URL) async throws {
         let stderr = FileHandle.standardError
         let text = try String(contentsOf: url, encoding: .utf8)
-        let pipeline = try await OCRPipeline.load(model ?? .unlimited)
+        let pipeline = try await loadPipeline(model ?? .unlimited)
         let stream = pipeline.probeText(prompt: text, maxTokens: maxTokens ?? 40) { tokens in
             stderr.write(Data("[ocrduet] probe promptTokens=\(tokens)\n".utf8))
         }
@@ -101,7 +145,7 @@ struct OCRDuetCommand: AsyncParsableCommand {
         let stderr = FileHandle.standardError
 
         let loadStart = Date()
-        let pipeline = try await OCRPipeline.load(kind)
+        let pipeline = try await loadPipeline(kind)
         stderr.write(
             Data(
                 "[ocrduet] loaded \(kind.displayName) in \(String(format: "%.1f", -loadStart.timeIntervalSinceNow))s\n"
@@ -160,6 +204,25 @@ struct OCRDuetCommand: AsyncParsableCommand {
 
                     """.utf8))
             throw ExitCode(1)
+        }
+    }
+}
+
+/// Throttles download progress to one line per 2% so a multi-GB fetch reports
+/// movement without scrolling the terminal. The downloader samples progress from
+/// its own task, so this is called concurrently.
+private final class DownloadReporter: @unchecked Sendable {
+    private static let step = 2
+    private let lock = NSLock()
+    /// Starts one step below zero so the first tick prints immediately.
+    private var lastReported = -step
+
+    func line(for fraction: Double) -> String? {
+        let percent = Int((fraction * 100).rounded(.down))
+        return lock.withLock {
+            guard percent >= lastReported + Self.step else { return nil }
+            lastReported = percent
+            return "[ocrduet] download \(percent)%\n"
         }
     }
 }

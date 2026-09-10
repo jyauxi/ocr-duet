@@ -16,6 +16,10 @@ let package = Package(
         // MLXLMCommon.TokenizerLoader; the concrete loader comes from swift-transformers
         // (same floor as the branch's IntegrationTesting project).
         .package(url: "https://github.com/huggingface/swift-transformers", from: "1.3.0"),
+        // Hub downloads for the no-local-pack path: the concrete Downloader behind
+        // MLXLMCommon.Downloader, same reason as the tokenizer above. Already in the
+        // graph via swift-transformers; named here so OCRCore can use the product.
+        .package(url: "https://github.com/huggingface/swift-huggingface", from: "0.10.0"),
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0"),
     ],
     targets: [
@@ -25,6 +29,7 @@ let package = Package(
                 .product(name: "MLXVLM", package: "mlx-swift-lm"),
                 .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
                 .product(name: "Tokenizers", package: "swift-transformers"),
+                .product(name: "HuggingFace", package: "swift-huggingface"),
             ]
         ),
         .executableTarget(
