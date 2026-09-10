@@ -163,7 +163,13 @@ public enum OCRLoadEvent: Sendable {
     /// No local pack and nothing cached: fetching this repo from the Hub.
     case downloading(id: String, approximateSize: String, cache: URL)
     /// Download progress. `totalBytes` is 0 before the file list is known.
-    case downloadProgress(fraction: Double, completedBytes: Int64, totalBytes: Int64)
+    ///
+    /// Bytes so far are `fraction * totalBytes`, not a separate counter: the
+    /// downloader attaches one child `Progress` per file to a parent, so the
+    /// parent's `fractionCompleted` tracks bytes in flight while its
+    /// `completedUnitCount` only advances as whole files land — a 2.8 GB weights
+    /// file would read 0.01 GB for an hour and then jump.
+    case downloadProgress(fraction: Double, totalBytes: Int64)
 }
 
 public enum OCRError: LocalizedError {
@@ -251,7 +257,6 @@ public struct OCRPipeline: Sendable {
                     onEvent(
                         .downloadProgress(
                             fraction: progress.fractionCompleted,
-                            completedBytes: progress.completedUnitCount,
                             totalBytes: progress.totalUnitCount))
                 })
         }

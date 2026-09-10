@@ -165,7 +165,7 @@ final class OCRViewModel {
             loadStatus = LoadStatus(
                 title: "Downloading \(id)", detail: "about \(size)", fraction: 0)
 
-        case .downloadProgress(let fraction, let completed, let total):
+        case .downloadProgress(let fraction, let total):
             // Real progress overrides whatever was announced. The cached-snapshot
             // check is looser than the downloader's own, so a partial cache can be
             // announced as cached and then fetched — show the fetch when it happens.
@@ -173,7 +173,8 @@ final class OCRViewModel {
             loadStatus = LoadStatus(
                 title: "Downloading \(kind.hubID)",
                 detail: total > 0
-                    ? "\(Self.gigabytes(completed)) of \(Self.gigabytes(total))"
+                    ? "\(Self.gigabytes(Int64(fraction * Double(total)))) of "
+                        + "\(Self.gigabytes(total))"
                     : "about \(kind.approximateDownloadSize)",
                 fraction: fraction)
         }

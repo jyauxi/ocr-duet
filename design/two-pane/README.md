@@ -14,9 +14,10 @@ as the drop handler and Run button):
   to Page 2 of 3 on the stream's `<PAGE>` marker while the Page 2 block is still
   streaming. `swift run OCRDuetApp Fixtures/multipage.pdf --model unlimited`
 - `unlimited-fused-complete.png` — same run finished: three blocks, left pane on 3 of 3.
-- `unlimited-download-progress.png` — first-run model download (2026-09-10): labelled bar,
-  live byte counts against the real Hub, and the note that Cancel stops it. Captured by
-  hiding the local packs so resolution had to fall through to the Hub:
+- `unlimited-download-progress.png` — first-run model download (2026-09-10, re-captured
+  after the byte-count fix): labelled bar, live byte counts against the real Hub, and the
+  note that Cancel stops it. Captured by hiding the local packs so resolution had to fall
+  through to the Hub:
   `OCRDUET_MODELS_DIR=$(mktemp -d) HF_HUB_CACHE=$(mktemp -d) swift run -c release
   OCRDuetApp Fixtures/multipage.pdf --model unlimited`, screenshotted a few seconds in,
   then stopped (the partial download was deleted).

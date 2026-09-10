@@ -25,16 +25,34 @@
 - After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
   delete the hard-invariant section in CLAUDE.md.
 - Publish to github.com/jyauxi/ocr-duet: create the repo and push `main`. Everything the
-  push depends on is done (fork pushed, pin swapped, gate green, licensing clear).
-- One open verification gap, not blocking: no Hub download has been run to completion.
-  Announcement, HF cache layout, live byte progress and the app's progress UI are all
-  verified against the real Hub, but each run was cut off well short of the full multi-GB
-  fetch, so "downloads fully, then loads from the cache" stays untested. Closes on the
-  first clean-machine run.
+  push depends on is done (fork pushed, pin swapped, clean-machine gate green, licensing
+  clear, no machine-specific paths or secrets in tracked files, every commit authored as
+  jyauxi@users.noreply.github.com).
+- (no open verification gaps — the clean-machine run closed the last one; see Done)
 
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
+
+- 2026-09-10 — **Clean-machine run: the demo works for someone who is not John.**
+  `OCRDUET_MODELS_DIR` and `HF_HUB_CACHE` pointed at empty temp dirs, so neither `~/models`
+  nor the real HF cache could serve anything, and `./scripts/gate.sh` had to fetch both
+  packs from the Hub. Exit 0 captured directly, 3/3 checks PASS with byte-identical output
+  against the committed expected files. Timings tell the story: DeepSeek-OCR downloaded +
+  loaded in 5464.6s (2.83 GB), Unlimited-OCR in 804.5s (3.2 GB), and the third run hit the
+  now-warm cache — `using cached majentik/…`, loaded in 2.9s. This closes the
+  download-to-completion gap that stood all session. 5.6 GB of temp cache deleted after.
+
+- 2026-09-10 — Byte counter in the download UI fixed; the clean run caught it. The display
+  read `0.01 GB of 2.83 GB` for an hour while the bar climbed to 48%, because
+  swift-huggingface attaches one child `Progress` per file to a parent: the parent's
+  `fractionCompleted` tracks bytes in flight, but its `completedUnitCount` only advances as
+  whole files land, so a 2.8 GB weights file reads as zero until it finishes. `OCRLoadEvent`
+  now carries `fraction` + `totalBytes` only and both frontends derive bytes as
+  `fraction × total`. Verified live: `download 18% (0.51 GB of 2.83 GB)`, and the app
+  screenshot re-captured showing `0.31 GB of 3.20 GB`. Also fixed the CLI claiming
+  "loaded … in 5464.6s" for what was 91 minutes of downloading — it now says
+  "downloaded + loaded" when a fetch happened.
 
 - 2026-09-10 — [docs/model-notes.md](docs/model-notes.md): per-model research notes — modes
   and what each prompt selects, Unlimited's grounded `<|det|>label [x1,y1,x2,y2]<|/det|>`
