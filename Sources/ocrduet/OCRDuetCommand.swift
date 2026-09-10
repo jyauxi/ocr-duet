@@ -41,8 +41,11 @@ struct OCRDuetCommand: AsyncParsableCommand {
     @Option(help: "Crop mode: gundam | base.")
     var mode: OCRMode = .gundam
 
-    @Option(help: "Prompt (a mode selector for these models).")
-    var prompt: String = OCRPipeline.defaultPrompt
+    @Option(
+        help:
+            "Prompt — a mode selector for these models, not an instruction. Default: the selected model's registered ModelConfiguration.defaultPrompt (DeepSeek-OCR 'Free OCR.', Unlimited-OCR 'document parsing.'; fused runs use 'Multi page parsing.')."
+    )
+    var prompt: String?
 
     @Flag(
         help: "Fused multipage: ONE generation over all pages (Unlimited only; Python infer_multi)."
@@ -162,15 +165,18 @@ struct OCRDuetCommand: AsyncParsableCommand {
 
         let generateStart = Date()
         var output = ""
-        // --prompt still overrides in fused mode; the default swaps to the fused selector.
-        let fusedPrompt = prompt == OCRPipeline.defaultPrompt ? OCRPipeline.fusedPrompt : prompt
+        // With no --prompt, each model gets the selector its mlx-swift-lm registry entry
+        // declares, so the canary exercises both packs in their registered mode; fused
+        // runs get the fused selector instead. --prompt overrides either.
+        let effectivePrompt = prompt ?? (fused ? OCRPipeline.fusedPrompt : kind.registeredDefaultPrompt)
+        stderr.write(Data("[ocrduet] prompt \"\(effectivePrompt)\"\n".utf8))
         let stream =
             fused
             ? pipeline.transcribeFused(
-                pdfAt: pdfURL, prompt: fusedPrompt, maxTokens: maxTokens ?? 32768,
+                pdfAt: pdfURL, prompt: effectivePrompt, maxTokens: maxTokens ?? 32768,
                 chunkPages: chunkPages ?? OCRPipeline.fusedChunkPages)
             : pipeline.transcribe(
-                pdfAt: pdfURL, mode: mode, prompt: prompt, maxTokens: maxTokens ?? 8192)
+                pdfAt: pdfURL, mode: mode, prompt: effectivePrompt, maxTokens: maxTokens ?? 8192)
         for try await chunk in stream {
             output += chunk
             FileHandle.standardOutput.write(Data(chunk.utf8))

@@ -38,15 +38,38 @@ The registry in mlx-swift-lm records the intended default per pack:
 own separator, so `document parsing. ` with a trailing space double-spaces the
 tokenized prompt relative to Python callers.
 
-**What this repo currently does, and the gap:** `OCRPipeline.defaultPrompt` is
-`document parsing.` and the CLI passes it to whichever model is selected
-(`Sources/ocrduet/OCRDuetCommand.swift`); nothing reads the per-model registry
-value, so DeepSeek-OCR runs with Unlimited's selector. It answers with plain text
-regardless, which is why this went unnoticed — and why the README's comparison
-table lists `document parsing.` for both. Whether `Free OCR.` produces better
-DeepSeek output here has not been measured. Doing so, then defaulting the prompt
-from the selected model's `ModelConfiguration.defaultPrompt` with `--prompt` still
-overriding, is the fix.
+**What this repo does:** each model gets its own registered selector. With no
+`--prompt`, `OCRModelKind.registeredDefaultPrompt` reads
+`VLMModelFactory.shared.configuration(id:).defaultPrompt` for the selected pack, so
+DeepSeek-OCR runs `Free OCR.` and Unlimited-OCR runs `document parsing.`; a fused
+run uses `Multi page parsing.` instead. `--prompt` overrides all of it. The CLI
+prints the selector it used (`[ocrduet] prompt "Free OCR."`), so a gate log records
+which mode produced which output.
+
+Until 2026-09-10 the demo sent `document parsing.` to both models, which ran the
+canary's DeepSeek leg outside the mode PR 473 registers for it.
+
+### Measured: does `Free OCR.` change DeepSeek output here?
+
+**No — not on this repo's fixtures.** Both prompts were run through DeepSeek-OCR at
+temperature 0 on the pinned branch (`53b39ef`), gundam mode, and the full generations
+compared byte for byte:
+
+| page set | `document parsing.` | `Free OCR.` | result |
+|---|---|---|---|
+| `sample.pdf` (1 page) | 390 chars, 3.5 s | 390 chars, 2.8 s | **byte-identical**, sha256 `99787a05…` for both, and equal to `Fixtures/expected/sample.deepseek.txt` |
+| `multipage.pdf` (3 pages) | 596 bytes | 596 bytes | **byte-identical** (`cmp` exit 0) |
+
+So the fix is a correctness fix, not a quality fix: it puts each model in its
+registered mode and removes a discrepancy a reviewer would otherwise have to ask
+about, and it left every expected file unchanged — `./scripts/gate.sh` stayed at
+exit 0, 3/3 PASS, with no fixture regenerated.
+
+Read the null result narrowly. It is four pages of clean synthetic text laid out by
+this repo's own generator scripts, where DeepSeek has little to disagree with itself
+about. It is **not** evidence that the two selectors are interchangeable on scans,
+photographs, dense tables, or non-Latin pages, and the registry value stays the
+default regardless of what a wider sample would show.
 
 ## DeepSeek-OCR
 
@@ -63,7 +86,9 @@ overriding, is the fix.
 **Quirks**
 
 - It answers to Unlimited's `document parsing.` selector with plain text rather
-  than erroring, so a mis-set prompt looks like success.
+  than erroring, so a mis-set prompt looks like success — on this repo's fixtures it
+  answers with byte-identical plain text (measured above), which is exactly why the
+  wrong selector survived here for weeks.
 - Grounding markup exists in the vocabulary (`<|ref|>`, `<|det|>`) but the plain
   transcription mode does not emit it.
 

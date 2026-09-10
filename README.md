@@ -23,10 +23,13 @@ visible instead of flattening it.
 | In the app | Pick a page, press **OCR Page N**, that page streams into its own block | Press **Start Fused** once; the left pane follows the stream |
 | Session | A fresh session per page — the model's actual contract | One session per chunk of up to 28 pages |
 | Crop mode | `gundam` (1024² view + 640² tiles) or `base` | `base` by definition |
-| Prompt | `document parsing.` | `Multi page parsing.` |
+| Prompt | `Free OCR.` | `document parsing.`, or `Multi page parsing.` fused |
 
-The prompt is a mode selector for these models, not an instruction. `document parsing.`
-selects transcription; a caption-style prompt asks for something else entirely.
+The prompt is a mode selector for these models, not an instruction, and each pack has its
+own vocabulary of them — `Free OCR.` selects plain transcription, `document parsing.`
+selects grounded layout, and a caption-style prompt asks for something else entirely. With
+no `--prompt`, each model gets the selector its mlx-swift-lm registry entry declares, and
+the CLI prints which one it used.
 
 What each model does, what Unlimited's grounded output looks like, and every quirk found
 so far — including the ones that will bite you — are in

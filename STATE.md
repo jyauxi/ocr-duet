@@ -34,6 +34,22 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-09-10 — **Each model now runs its own registered mode selector**, and the effect
+  was measured rather than assumed. The CLI sent `document parsing.` to whichever model was
+  selected, so the canary's DeepSeek-OCR leg ran outside the mode PR 473 registers for it
+  (`Free OCR.`). `OCRModelKind.registeredDefaultPrompt` now reads
+  `VLMModelFactory.shared.configuration(id:).defaultPrompt`, `OCRPipeline.transcribe` takes
+  `prompt: String? = nil` and resolves it there — so the app gets the fix too, not just the
+  CLI — and `--prompt` still overrides. The CLI prints the selector it used, so a gate log
+  records which mode produced which output. **Measured (docs/model-notes.md):** DeepSeek
+  output is byte-identical under both selectors on both fixtures — `sample.pdf` 390 chars,
+  sha256 `99787a05…` for each and equal to the committed golden; `multipage.pdf` 596 bytes,
+  `cmp` exit 0. So this is a correctness fix, not a quality fix, and **no fixture was
+  regenerated**: `./scripts/gate.sh` exit 0 captured directly, 3/3 PASS, goldens untouched.
+  The null result is four pages of clean synthetic text and says nothing about scans,
+  tables or non-Latin pages. `--prompt` override re-verified (`--model deepseek --prompt
+  "document parsing." --check` exit 0).
+
 - 2026-09-10 — **Dependency pinned by revision, not branch.** `Package.swift` said
   `branch: "feature/deepseek-unlimited-ocr"`, so any `swift package update` re-resolved to
   whatever the branch head was that day — a fresh clone was reproducible, an updated clone

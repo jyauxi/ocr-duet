@@ -116,6 +116,24 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
         return .hub(id: hubID)
     }
 
+    /// The mode selector this pack's mlx-swift-lm registry entry declares —
+    /// `ModelConfiguration.defaultPrompt`, which is `Free OCR.` for DeepSeek-OCR and
+    /// `document parsing.` for Unlimited-OCR.
+    ///
+    /// The prompt is a mode selector for these models, not an instruction, and each pack
+    /// has its own vocabulary of them. Reading the value from the registry instead of
+    /// hard-coding one string is what keeps each model inside the mode the PR-473 branch
+    /// registers for it: the demo used to send Unlimited's `document parsing.` to both,
+    /// so the canary's DeepSeek leg ran outside its registered mode. See
+    /// docs/model-notes.md for what each selector picks and what it measurably changes.
+    ///
+    /// The fallback only fires for an id the registry does not know, which cannot happen
+    /// for these two packs.
+    public var registeredDefaultPrompt: String {
+        let registered = VLMModelFactory.shared.configuration(id: hubID).defaultPrompt
+        return registered.isEmpty ? OCRPipeline.documentParsingPrompt : registered
+    }
+
     /// Processor context: crop mode for both; Unlimited additionally raises the
     /// gundam tiling cap to its Python default (`max_num=32` vs DeepSeek's 9).
     func additionalContext(mode: OCRMode) -> [String: any Sendable] {
@@ -199,9 +217,14 @@ public struct OCRPipeline: Sendable {
     public let kind: OCRModelKind
     private let container: ModelContainer
 
-    /// The prompt is a mode selector for these models, not an instruction.
-    /// `document parsing.` (no trailing space) selects document transcription.
-    public static let defaultPrompt = "document parsing."
+    /// Unlimited-OCR's grounded-layout selector (no trailing space), and the fallback
+    /// for an id the registry does not know. Not a global default: each model's own
+    /// selector is ``OCRModelKind/registeredDefaultPrompt``.
+    public static let documentParsingPrompt = "document parsing."
+
+    /// The selector this pipeline's model is registered with — what a run uses when the
+    /// caller passes no prompt.
+    public var defaultPrompt: String { kind.registeredDefaultPrompt }
 
     /// Fused-multipage mode selector (Python Unlimited `infer_multi`).
     public static let fusedPrompt = "Multi page parsing."
@@ -329,15 +352,19 @@ public struct OCRPipeline: Sendable {
     /// the models' actual per-page contract). Pass `pageIndex` to OCR a single
     /// page (0-based). Cancelling the consuming task terminates the stream and
     /// stops generation.
+    ///
+    /// `prompt` defaults to the model's own registered selector
+    /// (``OCRModelKind/registeredDefaultPrompt``); pass one to override it.
     public func transcribe(
         pdfAt url: URL,
         pageIndex: Int? = nil,
         mode: OCRMode = .gundam,
-        prompt: String = OCRPipeline.defaultPrompt,
+        prompt: String? = nil,
         maxTokens: Int = 8192
     ) -> AsyncThrowingStream<String, Error> {
         let kind = kind
         let container = container
+        let prompt = prompt ?? kind.registeredDefaultPrompt
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {

@@ -33,8 +33,12 @@ the pipeline first — CLI-logic-first.
   already-cached snapshot without network. Keep the local branch: it is the gates' fast
   path. Unlimited's stale safetensors index is expected; the loader falls back to
   `model.safetensors`.
-- Prompt is a mode selector for these models: default `document parsing.` (no trailing
-  space). Crop modes: `gundam` (default) / `base` via `DeepseekOCRProcessor.modeContext(_:)`.
+- Prompt is a mode selector, not an instruction, and it comes from the pack: with no
+  `--prompt` each model uses `ModelConfiguration.defaultPrompt` from the branch registry
+  via `OCRModelKind.registeredDefaultPrompt` (DeepSeek `Free OCR.`, Unlimited `document
+  parsing.`, fused `Multi page parsing.`) — never hard-code one selector for both. No
+  trailing space. Crop modes: `gundam` (default) / `base` via
+  `DeepseekOCRProcessor.modeContext(_:)`.
 
 ## Published — write for the stranger who cloned it
 This repo is public at https://github.com/jyauxi/ocr-duet (default branch `main`), and
