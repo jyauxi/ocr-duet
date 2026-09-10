@@ -1,0 +1,180 @@
+# OCR Duet
+
+A two-pane macOS app and a CLI that run **two OCR models side by side** on the same PDF:
+DeepSeek-OCR and Unlimited-OCR, each in its native shape.
+
+The repo exists for one reason: to let you check that
+[ml-explore/mlx-swift-lm#473](https://github.com/ml-explore/mlx-swift-lm/pull/473) works.
+That PR ports both models to mlx-swift-lm. This is a real consumer of the branch — a
+document app, not a test harness — plus a one-command gate that diffs live output against
+committed expected files. When the port breaks, the gate goes red.
+
+![The two-pane app before a document is loaded](design/two-pane/duet-empty-state.png)
+
+## The two models, and how they differ here
+
+The models share an encoder stack but not a workflow, and the app keeps that difference
+visible instead of flattening it.
+
+| | DeepSeek-OCR | Unlimited-OCR |
+|---|---|---|
+| Flow | User-paced, one page at a time | Fused: the whole document in one generation |
+| In the app | Pick a page, press **Run**, that page streams into its own block | Press **Start** once; the left pane follows the stream |
+| Session | A fresh session per page — the model's actual contract | One session per chunk of up to 28 pages |
+| Crop mode | `gundam` (1024² view + 640² tiles) or `base` | `base` by definition |
+| Prompt | `document parsing.` | `Multi page parsing.` |
+
+The prompt is a mode selector for these models, not an instruction. `document parsing.`
+selects transcription; a caption-style prompt asks for something else entirely.
+
+![DeepSeek-OCR after two user-paced pages](design/two-pane/deepseek-per-page-two-blocks.png)
+
+![Unlimited-OCR mid-stream, left pane following the fused output](design/two-pane/unlimited-fused-mid-stream.png)
+
+More screenshots and how each was captured: [design/two-pane/](design/two-pane/README.md).
+
+## Requirements
+
+- macOS 14 or later on Apple Silicon.
+- A Swift 6.2 toolchain (Xcode 26 or later).
+- About 6 GB of disk for both model packs, and roughly 16 GB of free memory for a
+  full-book fused run.
+
+## Quickstart
+
+Clone, then build:
+
+```bash
+swift build -c release
+```
+
+Run the CLI on a fixture that ships with the repo:
+
+```bash
+swift run -c release ocrduet Fixtures/sample.pdf
+```
+
+That transcribes the page with DeepSeek-OCR. To run the fused path instead:
+
+```bash
+swift run -c release ocrduet Fixtures/multipage.pdf --fused
+```
+
+Run the app:
+
+```bash
+swift run -c release OCRDuetApp
+```
+
+Drag a PDF into the left pane, pick a model in the toolbar, and press **Run**. To skip the
+drag while trying things out, pass the PDF as an argument:
+`swift run -c release OCRDuetApp Fixtures/multipage.pdf`.
+
+The first run downloads a model (see below), so give it time before deciding it hung.
+
+## Where the models come from
+
+Both packs are public on the Hugging Face Hub. Resolution order, per model:
+
+1. An explicit directory: `--model-path <dir>` on the CLI, or the model's environment
+   variable — `OCRDUET_DEEPSEEK_PATH`, `OCRDUET_UNLIMITED_PATH`. If you set one and the
+   directory does not exist, the run fails instead of quietly downloading something else.
+2. A local pack under `~/models/<org>/<name>`, if it is there.
+3. Otherwise the Hub, downloaded through the normal mlx-swift-lm
+   `ModelConfiguration(id:)` path.
+
+| Model | Hub id | Download |
+|---|---|---|
+| DeepSeek-OCR | `mlx-community/DeepSeek-OCR-5bit` | ≈2.8 GB |
+| Unlimited-OCR | `majentik/Unlimited-OCR-MLX-6bit` | ≈3.2 GB |
+
+A download says what it is fetching and how large before it starts, then reports progress.
+Files land in the Python-compatible Hugging Face cache — `HF_HUB_CACHE`, else
+`$HF_HOME/hub`, else `~/.cache/huggingface/hub` — so a pack you already pulled with
+`huggingface_hub` is reused rather than fetched twice.
+
+To see what a first-time user gets even though you already have the packs, add
+`--from-hub`, which ignores local copies.
+
+## The gate
+
+`scripts/gate.sh` is the reason this repo exists. It runs every path the demo exercises
+and diffs the full output against committed expected files:
+
+```bash
+./scripts/gate.sh
+```
+
+Exit 0 means the pinned branch still transcribes correctly on all three paths — per-page
+with both models on `Fixtures/sample.pdf`, and fused with Unlimited-OCR on
+`Fixtures/multipage.pdf`. It needs both packs and takes about a minute once they are
+loaded.
+
+`scripts/gate-book.sh` is the slow one: the entire 92-page *Alice in Wonderland* through
+chunked fused generation, diffed against blessed output. It takes about 5 minutes of
+generation (485 s and 13.0 GB peak on an M4 Max). Run it before changing anything that
+touches generation, caches, or the processor.
+
+Both scripts print PASS or FAIL and exit with a status you can gate on.
+
+## Fused runs are chunked at 28 pages
+
+`transcribeFused` splits a document into chunks of at most 28 pages
+(`OCRPipeline.fusedChunkPages`). This is not arbitrary. A fused prefill of 30–32 pages
+(≈8.2k–8.75k tokens) deterministically degenerates from the first decoded token, and long
+single generations drift late in the decode above ~36 pages. The band was traced to the
+model's own numerics, not to the port: Python mlx-vlm on the same MLX core derails on
+identical input, and every port component was individually exonerated by experiment.
+
+Full elimination table and repro commands:
+[docs/fused-long-doc-findings.md](docs/fused-long-doc-findings.md).
+
+## The dependency pin
+
+`Package.swift` pins mlx-swift-lm to the PR-473 branch, `feature/deepseek-unlimited-ocr`:
+
+```swift
+.package(
+    url: "https://github.com/jyauxi/mlx-swift-lm",
+    branch: "feature/deepseek-unlimited-ocr"),
+```
+
+That pin is the point. Neither model exists in mlx-swift-lm `main` yet, so this app can
+only run against the branch under review. Garbage output here is a signal about the
+branch, not a demo bug to paper over — it caught a BOS regression once. When the PR merges
+upstream, the pin moves to `https://github.com/ml-explore/mlx-swift-lm`.
+
+If your clone's `Package.swift` names a `file://` URL instead, replace that line with the
+one above: the pin is switched to the fork URL as the last step before publication.
+
+Two other details of the dependency graph, both deliberate:
+
+- The package uses the `MLXVLM` and `MLXLMCommon` products only. The `MLXHuggingFace`
+  product carries the FoundationModelsIntegration trait, which drags in
+  `MLXFoundationModels` and does not build on current Xcode betas. `OCRCore` therefore
+  hand-expands the two macros it needs from that product —
+  `#huggingFaceTokenizerLoader()` and `#hubDownloader()` — in
+  `TransformersTokenizerLoader.swift` and `HubDownloader.swift`.
+- `swift test` cannot evaluate MLX tensors under SwiftPM, so anything that touches tensors
+  is verified through the CLI rather than through unit tests.
+
+## Fixtures
+
+Everything under `Fixtures/` is generated by a committed script, so the repo owns its test
+data:
+
+- `sample.pdf` (1 page) and `multipage.pdf` (3 pages) — text written for this repo,
+  drawn to PDF by `make-sample.swift` and `make-multipage.swift`.
+- `alice.txt` — the body text of *Alice's Adventures in Wonderland* (Lewis Carroll, 1865),
+  a public-domain work, taken from the Project Gutenberg edition with all Project
+  Gutenberg boilerplate, header, and trademark text removed.
+- `alice.pdf` — 92 pages, paginated from `alice.txt` by `make-book.swift`.
+- `expected/` — blessed model output for `--check`, produced by the runs the gates repeat.
+
+Regenerate any PDF by running its script, for example
+`swift Fixtures/make-sample.swift Fixtures/sample.pdf`.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Same license as mlx-swift-lm. The model packs are covered by
+their own licenses on the Hub.

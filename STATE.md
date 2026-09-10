@@ -40,6 +40,21 @@
   progress) — cut off before the full 2.8 GB, so the download-to-completion-and-load leg is
   Executed-partial, not Verified.
 
+- 2026-09-10 — README.md written for the public purpose (verify PR 473): the two flows and
+  how they differ, clean-clone quickstart for CLI and app, model resolution table with
+  download sizes and the HF cache location, both gate scripts, the ≤28-page fused chunk
+  limit pointing at docs/fused-long-doc-findings.md, the design/two-pane screenshots, and
+  a plain statement of why the PR-473 branch pin exists. MIT LICENSE added, copyright John
+  Auxillos, body byte-identical to mlx-swift-lm's (diff-verified).
+
+- 2026-09-10 — Fixture provenance verified by inspection, not by handover note:
+  `sample.pdf` / `multipage.pdf` are text written for this repo and drawn by the committed
+  `make-sample.swift` / `make-multipage.swift`; `alice.txt` is the body of Alice's
+  Adventures in Wonderland (Carroll, 1865, public domain) from the Project Gutenberg
+  edition with all PG boilerplate/trademark stripped (grep for "gutenberg"/"license"
+  returns nothing); `alice.pdf` is paginated from it by `make-book.swift`. Recorded in
+  README.md.
+
 - 2026-09-10 — Targets renamed to match: CLI `ocrdemo` → `ocrduet` (command + binary +
   stderr prefix), app `OCRDemoApp` → `OCRDuetApp`. Scripts and live docs updated; closed
   plans and this ledger keep the old names as history. Rebuild + gate.sh PASS exit 0.
