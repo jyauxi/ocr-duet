@@ -25,6 +25,24 @@ struct HubDownloader: MLXLMCommon.Downloader {
     /// The cache downloads land in, for reporting before a multi-GB fetch.
     static var cacheDirectory: URL { HuggingFace.HubCache.default.cacheDirectory }
 
+    /// The cached snapshot for `id`, if the Hub cache already holds one.
+    ///
+    /// `downloadSnapshot` short-circuits to the cache on its own; this exists so a
+    /// frontend can say "using cached" instead of announcing a multi-GB download
+    /// that will not happen. It is the same lookup the branch's
+    /// `#huggingFaceLanguageModel` expansion uses for `weightsLocation`.
+    static func cachedSnapshot(for id: String) -> URL? {
+        let cache = HuggingFace.HubCache.default
+        guard let repo = HuggingFace.Repo.ID(rawValue: id),
+            let commit = cache.resolveRevision(repo: repo, kind: .model, ref: "main"),
+            let snapshot = try? cache.snapshotPath(repo: repo, kind: .model, commitHash: commit),
+            FileManager.default.fileExists(atPath: snapshot.path)
+        else {
+            return nil
+        }
+        return snapshot
+    }
+
     private let upstream: HuggingFace.HubClient
 
     init(_ upstream: HuggingFace.HubClient = HuggingFace.HubClient()) {

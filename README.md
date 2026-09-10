@@ -77,24 +77,33 @@ The first run downloads a model (see below), so give it time before deciding it 
 
 ## Where the models come from
 
-Both packs are public on the Hugging Face Hub. Resolution order, per model:
-
-1. An explicit directory: `--model-path <dir>` on the CLI, or the model's environment
-   variable — `OCRDUET_DEEPSEEK_PATH`, `OCRDUET_UNLIMITED_PATH`. If you set one and the
-   directory does not exist, the run fails instead of quietly downloading something else.
-2. A local pack under `~/models/<org>/<name>`, if it is there.
-3. Otherwise the Hub, downloaded through the normal mlx-swift-lm
-   `ModelConfiguration(id:)` path.
+You do not have to fetch anything by hand. Both packs are public on the Hugging Face Hub,
+and the app and the CLI download what they need on first use.
 
 | Model | Hub id | Download |
 |---|---|---|
 | DeepSeek-OCR | `mlx-community/DeepSeek-OCR-5bit` | ≈2.8 GB |
 | Unlimited-OCR | `majentik/Unlimited-OCR-MLX-6bit` | ≈3.2 GB |
 
-A download says what it is fetching and how large before it starts, then reports progress.
 Files land in the Python-compatible Hugging Face cache — `HF_HUB_CACHE`, else
 `$HF_HOME/hub`, else `~/.cache/huggingface/hub` — so a pack you already pulled with
-`huggingface_hub` is reused rather than fetched twice.
+`huggingface_hub` is reused rather than fetched twice, and a second run of the app starts
+straight away.
+
+A download is minutes of waiting, so it is not silent. The CLI names the repo, the
+approximate size and the cache directory, then prints progress with byte counts. The app
+shows a labelled progress bar with the same numbers, and **Cancel** stops it.
+
+If you keep model packs somewhere of your own, resolution checks these in order:
+
+1. An explicit directory: `--model-path <dir>` on the CLI, or the model's environment
+   variable — `OCRDUET_DEEPSEEK_PATH`, `OCRDUET_UNLIMITED_PATH`. If you set one and the
+   directory does not exist, the run fails instead of quietly downloading something else.
+2. A plain `<org>/<name>` directory under `~/models`, which is one person's filing habit
+   rather than a convention — set `OCRDUET_MODELS_DIR` to move that root, or ignore it
+   entirely and let the Hub cache do the work.
+3. The Hub, through the normal mlx-swift-lm `ModelConfiguration(id:)` path — which serves
+   an already-cached snapshot without touching the network.
 
 To see what a first-time user gets even though you already have the packs, add
 `--from-hub`, which ignores local copies.

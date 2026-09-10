@@ -167,7 +167,7 @@ struct ContentView: View {
     private var statusOverlay: some View {
         switch viewModel.phase {
         case .loadingModel:
-            ProgressView(viewModel.loadStatus ?? "Loading \(viewModel.model.displayName)…")
+            loadingOverlay
                 .padding()
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
         case .failed(let message):
@@ -177,6 +177,30 @@ struct ContentView: View {
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
         case .idle, .streaming, .done:
             EmptyView()
+        }
+    }
+
+    /// A download is minutes of waiting, so it gets a determinate bar, the size
+    /// pulled so far, and the reminder that Cancel works.
+    @ViewBuilder
+    private var loadingOverlay: some View {
+        let status = viewModel.loadStatus
+        VStack(spacing: 8) {
+            if let fraction = status?.fraction {
+                ProgressView(value: fraction) {
+                    Text(status?.title ?? "Downloading…")
+                } currentValueLabel: {
+                    Text(status?.detail ?? "")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                .frame(width: 320)
+                Text("First run only — the model is cached for next time. Cancel stops it.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                ProgressView(status?.title ?? "Loading \(viewModel.model.displayName)…")
+            }
         }
     }
 

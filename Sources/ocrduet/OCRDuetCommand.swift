@@ -115,13 +115,16 @@ struct OCRDuetCommand: AsyncParsableCommand {
             switch event {
             case .usingLocalPack(let url):
                 stderr.write(Data("[ocrduet] using local pack \(url.path)\n".utf8))
+            case .usingCachedSnapshot(let id, let directory):
+                stderr.write(
+                    Data("[ocrduet] using cached \(id) from \(directory.path)\n".utf8))
             case .downloading(let id, let size, let cache):
                 stderr.write(
                     Data(
                         ("[ocrduet] no local pack for \(kind.displayName) — downloading \(id) "
                             + "from the Hugging Face Hub (\(size)) into \(cache.path)\n").utf8))
-            case .downloadProgress(let fraction):
-                if let line = reporter.line(for: fraction) {
+            case .downloadProgress(let fraction, let completed, let total):
+                if let line = reporter.line(for: fraction, completed: completed, total: total) {
                     stderr.write(Data(line.utf8))
                 }
             }
@@ -217,13 +220,18 @@ private final class DownloadReporter: @unchecked Sendable {
     /// Starts one step below zero so the first tick prints immediately.
     private var lastReported = -step
 
-    func line(for fraction: Double) -> String? {
+    func line(for fraction: Double, completed: Int64, total: Int64) -> String? {
         let percent = Int((fraction * 100).rounded(.down))
         return lock.withLock {
             guard percent >= lastReported + Self.step else { return nil }
             lastReported = percent
-            return "[ocrduet] download \(percent)%\n"
+            guard total > 0 else { return "[ocrduet] download \(percent)%\n" }
+            return "[ocrduet] download \(percent)% (\(gb(completed)) of \(gb(total)))\n"
         }
+    }
+
+    private func gb(_ bytes: Int64) -> String {
+        String(format: "%.2f GB", Double(bytes) / 1_000_000_000)
     }
 }
 

@@ -46,11 +46,23 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    /// Local pack directory checked before falling back to the Hub: the plain
-    /// `<org>/<name>` layout under `~/models` (not an HF snapshot cache).
-    public var defaultDirectory: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appending(path: "models")
+    /// Root of the plain `<org>/<name>` pack layout, if you keep one.
+    ///
+    /// This is a convenience for people who store packs as ordinary directories
+    /// rather than in the Hugging Face cache — not a convention anyone else has to
+    /// adopt. `$OCRDUET_MODELS_DIR` moves it; the default is `~/models`. Nothing
+    /// breaks when the directory does not exist: resolution falls through to the
+    /// Hub, which serves an already-cached snapshot without downloading.
+    public static let modelsDirectoryEnvironmentKey = "OCRDUET_MODELS_DIR"
+
+    /// Local pack directory for this model under the root above.
+    public func localPackDirectory(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> URL {
+        let root = environment[Self.modelsDirectoryEnvironmentKey].flatMap {
+            $0.isEmpty ? nil : URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath)
+        }
+        return (root ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: "models"))
             .appending(path: hubID)
     }
 
@@ -97,8 +109,9 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
             }
             return .directory(url)
         }
-        if FileManager.default.fileExists(atPath: defaultDirectory.path) {
-            return .directory(defaultDirectory)
+        let localPack = localPackDirectory(environment: environment)
+        if FileManager.default.fileExists(atPath: localPack.path) {
+            return .directory(localPack)
         }
         return .hub(id: hubID)
     }
@@ -145,10 +158,12 @@ public enum OCRModelSource: Sendable, Equatable {
 public enum OCRLoadEvent: Sendable {
     /// Loading from a pack that is already on disk.
     case usingLocalPack(URL)
-    /// No local pack: fetching this repo from the Hugging Face Hub.
+    /// The Hugging Face cache already holds this repo — nothing is downloaded.
+    case usingCachedSnapshot(id: String, directory: URL)
+    /// No local pack and nothing cached: fetching this repo from the Hub.
     case downloading(id: String, approximateSize: String, cache: URL)
-    /// Download progress, 0…1.
-    case downloadProgress(fraction: Double)
+    /// Download progress. `totalBytes` is 0 before the file list is known.
+    case downloadProgress(fraction: Double, completedBytes: Int64, totalBytes: Int64)
 }
 
 public enum OCRError: LocalizedError {
@@ -218,10 +233,14 @@ public struct OCRPipeline: Sendable {
                 from: dir, using: TransformersTokenizerLoader())
 
         case .hub(let id):
-            onEvent(
-                .downloading(
-                    id: id, approximateSize: kind.approximateDownloadSize,
-                    cache: HubDownloader.cacheDirectory))
+            if let cached = HubDownloader.cachedSnapshot(for: id) {
+                onEvent(.usingCachedSnapshot(id: id, directory: cached))
+            } else {
+                onEvent(
+                    .downloading(
+                        id: id, approximateSize: kind.approximateDownloadSize,
+                        cache: HubDownloader.cacheDirectory))
+            }
             // The registry entry for a known id carries the branch's own defaults;
             // an unknown id would come back as a plain ModelConfiguration(id:).
             let configuration = VLMModelFactory.shared.configuration(id: id)
@@ -229,7 +248,11 @@ public struct OCRPipeline: Sendable {
                 from: HubDownloader(), using: TransformersTokenizerLoader(),
                 configuration: configuration,
                 progressHandler: { progress in
-                    onEvent(.downloadProgress(fraction: progress.fractionCompleted))
+                    onEvent(
+                        .downloadProgress(
+                            fraction: progress.fractionCompleted,
+                            completedBytes: progress.completedUnitCount,
+                            totalBytes: progress.totalUnitCount))
                 })
         }
         return OCRPipeline(kind: kind, container: container)

@@ -26,10 +26,12 @@ the pipeline first — CLI-logic-first.
 - `swift test` cannot evaluate MLX tensors (metallib — see ~/.claude/skills/swift-traps).
   Tensor-touching verification runs through the CLI (`swift run ocrduet …`); unit tests cover
   non-tensor logic only.
-- Model resolution: `--model-path` / `$OCRDUET_*_PATH` override → local pack under
-  `~/models` (`mlx-community/DeepSeek-OCR-5bit`, `majentik/Unlimited-OCR-MLX-6bit`) → Hub
-  download by id. Keep the local branch first — it is the gates' fast path. Unlimited's
-  stale safetensors index is expected; the loader falls back to `model.safetensors`.
+- Model resolution: `--model-path` / `$OCRDUET_*_PATH` override → plain `<org>/<name>`
+  pack under `$OCRDUET_MODELS_DIR` (default `~/models` — John's filing habit, not a
+  convention; do not present it as the normal path) → Hub download by id, which serves an
+  already-cached snapshot without network. Keep the local branch: it is the gates' fast
+  path. Unlimited's stale safetensors index is expected; the loader falls back to
+  `model.safetensors`.
 - Prompt is a mode selector for these models: default `document parsing.` (no trailing
   space). Crop modes: `gundam` (default) / `base` via `DeepseekOCRProcessor.modeContext(_:)`.
 - Local-only repo. Never `git push`, and never create the GitHub remote — publishing to

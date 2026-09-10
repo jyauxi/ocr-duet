@@ -26,16 +26,32 @@
   delete the hard-invariant section in CLAUDE.md.
 - Publish to github.com/jyauxi/ocr-duet: create the repo and push `main`. Everything the
   push depends on is done (fork pushed, pin swapped, gate green, licensing clear).
-- Two open verification gaps, neither blocking: a Hub download has never been run to
-  completion (the ≈2.8 GB fetch was cut off after proving announcement, cache layout and
-  live progress), so "downloads fully, then loads from the cache" is untested; and the
-  app's download-status line has no screenshot in design/two-pane/ because it only appears
-  during a real download. Both close on the first clean-machine run. Also untested:
-  whether Cancel aborts an in-flight download promptly.
+- One open verification gap, not blocking: no Hub download has been run to completion.
+  Announcement, HF cache layout, live byte progress and the app's progress UI are all
+  verified against the real Hub, but each run was cut off well short of the full multi-GB
+  fetch, so "downloads fully, then loads from the cache" stays untested. Closes on the
+  first clean-machine run.
 
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
+
+- 2026-09-10 — Model resolution and download feedback reworked after John pushed back on
+  two things. (1) `~/models` was being presented as the default; it is his filing habit,
+  not a convention. It stays as a fast path but is now a documented, overridable
+  convenience (`$OCRDUET_MODELS_DIR`), and README leads with "you do not have to fetch
+  anything by hand" — the Hub path serves an already-cached snapshot without network.
+  (2) Download feedback is now real: `OCRLoadEvent` distinguishes a cached snapshot from a
+  fetch and carries byte counts, the CLI prints `download 12% (0.38 GB of 3.20 GB)`, and
+  the app shows a determinate bar with the same numbers plus "First run only — the model
+  is cached for next time. Cancel stops it." The cached-snapshot check is looser than the
+  downloader's own, so real progress overrides the announcement rather than leaving a
+  spinner up during an unexpected fetch. Verified: gate.sh exit 0 (3/3 PASS); local-pack,
+  `$OCRDUET_MODELS_DIR`-redirect and stubbed-cache branches each exercised through the
+  CLI; app screenshot `design/two-pane/unlimited-download-progress.png` captured against a
+  live Hub download (3.20 GB total reported, matching the ≈3.2 GB estimate). Cancel
+  verified at source level, not by clicking: swift-huggingface wraps its URLSession task in
+  `withTaskCancellationHandler { … } onCancel: { task.cancel() }`.
 
 - 2026-09-10 — PR-473 branch pushed to the fork and the pin swapped to it. 27 commits
   fast-forwarded `jyauxi/mlx-swift-lm feature/deepseek-unlimited-ocr` from `f40db6a` to

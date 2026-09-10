@@ -42,9 +42,19 @@ final class OCRViewModel {
     private(set) var pageCount = 0
     private(set) var blocks: [Block] = []
     private(set) var phase: Phase = .idle
-    /// What the model load is doing right now — the local pack it found, or the
-    /// Hub download it started and how far along it is. Shown while loading.
-    private(set) var loadStatus: String?
+
+    /// What a model load is doing right now: the pack it found, or the Hub
+    /// download it started. A first run fetches several GB, so this drives real
+    /// feedback rather than an unexplained spinner.
+    struct LoadStatus: Equatable {
+        var title: String
+        /// Byte detail, once the download reports any ("1.2 GB of 3.2 GB").
+        var detail: String?
+        /// 0…1 while downloading; nil means indeterminate.
+        var fraction: Double?
+    }
+
+    private(set) var loadStatus: LoadStatus?
 
     /// Loaded packs, one per kind — a switch back does not reload.
     private var pipelines: [OCRModelKind: OCRPipeline] = [:]
@@ -135,7 +145,7 @@ final class OCRViewModel {
     private func loadedPipeline(_ kind: OCRModelKind) async throws -> OCRPipeline {
         if let cached = pipelines[kind] { return cached }
         phase = .loadingModel
-        loadStatus = "Loading \(kind.displayName)…"
+        loadStatus = LoadStatus(title: "Loading \(kind.displayName)…")
         let pipeline = try await OCRPipeline.load(kind) { [weak self] event in
             Task { @MainActor in self?.report(event, for: kind) }
         }
@@ -144,19 +154,33 @@ final class OCRViewModel {
         return pipeline
     }
 
-    /// A first run with no local pack downloads several GB — say so rather than
-    /// leaving a bare spinner up for minutes.
+    /// A first run with no local pack downloads several GB — say so, and keep
+    /// saying it, rather than leaving a bare spinner up for minutes.
     private func report(_ event: OCRLoadEvent, for kind: OCRModelKind) {
         switch event {
-        case .usingLocalPack:
-            loadStatus = "Loading \(kind.displayName)…"
+        case .usingLocalPack, .usingCachedSnapshot:
+            loadStatus = LoadStatus(title: "Loading \(kind.displayName)…")
+
         case .downloading(let id, let size, _):
-            loadStatus = "Downloading \(id) (\(size))…"
-        case .downloadProgress(let fraction):
-            loadStatus =
-                "Downloading \(kind.hubID) (\(kind.approximateDownloadSize)) — "
-                + "\(Int((fraction * 100).rounded()))%"
+            loadStatus = LoadStatus(
+                title: "Downloading \(id)", detail: "about \(size)", fraction: 0)
+
+        case .downloadProgress(let fraction, let completed, let total):
+            // Real progress overrides whatever was announced. The cached-snapshot
+            // check is looser than the downloader's own, so a partial cache can be
+            // announced as cached and then fetched — show the fetch when it happens.
+            guard total > 0, fraction < 1 else { return }
+            loadStatus = LoadStatus(
+                title: "Downloading \(kind.hubID)",
+                detail: total > 0
+                    ? "\(Self.gigabytes(completed)) of \(Self.gigabytes(total))"
+                    : "about \(kind.approximateDownloadSize)",
+                fraction: fraction)
         }
+    }
+
+    private static func gigabytes(_ bytes: Int64) -> String {
+        String(format: "%.2f GB", Double(bytes) / 1_000_000_000)
     }
 
     func cancel() {
