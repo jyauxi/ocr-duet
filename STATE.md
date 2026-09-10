@@ -6,18 +6,18 @@
 
 ## Now
 
-- Demo built and Verified; plans [two-pane-demo](plans/two-pane-demo.md) and
-  [fused-unlimited](plans/fused-unlimited.md) closed (`done`). Canary status: green at
-  branch head `53b39ef` on all three paths (per-page ×2 models, fused). Gate:
-  `./scripts/gate.sh`.
+- **Public since 2026-09-10:** https://github.com/jyauxi/ocr-duet (default branch `main`).
+  The repo's job is to let a PR-473 reviewer clone it and check the branch, so every
+  document here is written for a stranger, not for this machine.
 
-- **Publication prep 2026-09-10 — all four blockers cleared.** Model resolution works for
-  someone who is not John (override → local pack → Hub download); README.md; MIT LICENSE;
-  and the pin is now `https://github.com/jyauxi/mlx-swift-lm` at
-  `feature/deepseek-unlimited-ocr`, resolving `53b39ef` from GitHub. Gate green against
-  that: `./scripts/gate.sh` exit 0, all three paths, byte-identical expected output.
-  Published 2026-09-10 at https://github.com/jyauxi/ocr-duet (public, default branch
-  `main`, in sync with local).
+- **Pin:** `https://github.com/jyauxi/mlx-swift-lm` at `feature/deepseek-unlimited-ocr`,
+  resolving `53b39ef` — the fork commit PR 473 is open from.
+
+- **Canary: green at `53b39ef`,** all three paths (`sample.pdf` per-page × 2 models,
+  `multipage.pdf` fused), `./scripts/gate.sh` exit 0 captured directly, output
+  byte-identical to `Fixtures/expected/`. Plans [two-pane-demo](plans/two-pane-demo.md),
+  [fused-unlimited](plans/fused-unlimited.md) and [full-book-scan](plans/full-book-scan.md)
+  are closed; there is no open work beyond what Next lists.
 
 ## Next
 
@@ -25,12 +25,17 @@
   chunking mitigation; see Done and docs/fused-long-doc-findings.md §1)
 - After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
   delete the hard-invariant section in CLAUDE.md.
-- (published 2026-09-10 — see Done)
-- (no open verification gaps — the clean-machine run closed the last one; see Done)
 
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
+
+- 2026-09-10 — STATE "Now" reconciled to one truth. Two adjacent bullets had told
+  different stories about the same pin (one reported the canary green at the pre-reword
+  head, the other that the pin resolved `53b39ef`), and "Publication prep — all four
+  blockers cleared" still read as pending work on a repo that was already public. Now
+  states three facts once each: published, pinned, green. Two spent placeholder bullets
+  removed from Next.
 
 - 2026-09-10 — **Every `7ee04c6` citation repointed at `53b39ef`.** The pre-push local
   head `7ee04c6` was orphaned when the branch was reworded: `git merge-base --is-ancestor
