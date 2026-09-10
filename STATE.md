@@ -30,6 +30,15 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-09-10 — CLAUDE.md's "Local-only repo. Never `git push`, and never create the GitHub
+  remote" rule replaced by a **Published** section, because the repo it governs has been
+  public since earlier the same day and a reviewer is being invited to clone it. The rule
+  that survives is the real one: write every tracked file for a machine that is not this
+  one, and do not cite a commit the fork cannot serve. The dependency hard invariant is
+  untouched — the pin tracks the PR-473 branch while the PR is open, and garbage output
+  here is canary signal, not a demo bug. Also dropped the one remaining personal name from
+  the model-resolution bullet (README.md already used the neutral phrasing).
+
 - 2026-09-10 — STATE "Now" reconciled to one truth. Two adjacent bullets had told
   different stories about the same pin (one reported the canary green at the pre-reword
   head, the other that the pin resolved `53b39ef`), and "Publication prep — all four
