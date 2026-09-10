@@ -34,6 +34,19 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-09-10 — **The expected files say what they are.** All three
+  `Fixtures/expected/*.unlimited*.txt` goldens opened with a fabricated first line
+  (`2014年1月1日`, `2013-10-20 10:00 AM`, `2.2.2`) checked in as ground truth, with the
+  explanation only in docs/model-notes.md — a reader who opened a golden first was
+  misled. Each of the four expected files now carries a leading `#|` header naming the
+  command that produced it, and the three Unlimited ones spell out that the first line is
+  the model's, not the page's. `--check` strips a leading run of `#|` lines before the
+  diff (`OCRDuetCommand.strippingAnnotations`); only the leading run, so a `#|` inside real
+  output still counts. Verified: stripping each annotated file reproduces the previous
+  committed bytes exactly, all 4/4 (`cmp` against `git show HEAD:…`), and
+  `./scripts/gate.sh` exit 0 captured directly, 3/3 PASS. README and model-notes point at
+  the convention.
+
 - 2026-09-10 — **Each model now runs its own registered mode selector**, and the effect
   was measured rather than assumed. The CLI sent `document parsing.` to whichever model was
   selected, so the canary's DeepSeek-OCR leg ran outside the mode PR 473 registers for it

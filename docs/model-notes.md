@@ -136,6 +136,10 @@ reports it as ignored rather than throwing.
 - **Every run so far opens with a line that is not on the page** — `2014年1月1日`
   on the sample fixture, `2013-10-20 10:00 AM` on the multipage one, `2.2.2` on the
   book. DeepSeek runs show nothing equivalent. Not investigated; cause unknown.
+  These lines are checked in as the first line of each `Fixtures/expected/*.unlimited*.txt`
+  golden, because `--check` is a byte-exact diff of the whole generation. Each of those
+  files carries a `#|` header pointing back here, so nobody meets the fabricated date
+  believing it is ground truth.
 - **The published pack ships a stale `model.safetensors.index.json`** naming a shard
   that is not in the repo. The loader falls back to `model.safetensors`, so it works,
   but a strict loader would fail.

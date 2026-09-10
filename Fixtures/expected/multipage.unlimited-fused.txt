@@ -1,3 +1,12 @@
+#| Command: swift run -c release ocrduet Fixtures/multipage.pdf --fused
+#| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
+#| before the byte-exact diff; everything below this header is verbatim model output.
+#|
+#| HEADS UP — the FIRST line below (2013-10-20 10:00 AM) is NOT on the page. Unlimited-OCR opens
+#| every run with a fabricated line of this shape; it is deterministic, unexplained, and
+#| documented under "Quirks" in docs/model-notes.md. It is checked in because --check
+#| diffs the whole generation byte for byte and this repo blesses what the model actually
+#| emits, hallucination included. Do not read it as ground truth about the fixture.
 2013-10-20 10:00 AM
 <|det|>title [114, 65, 597, 98]<|/det|>Fused Demo — Page One
 <|det|>text [113, 130, 597, 152]<|/det|>This is the first page of a three page document.

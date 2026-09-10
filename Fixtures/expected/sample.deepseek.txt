@@ -1,3 +1,6 @@
+#| Command: swift run -c release ocrduet Fixtures/sample.pdf --model deepseek
+#| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
+#| before the byte-exact diff; everything below this header is verbatim model output.
  Streaming OCR Demo
 
 This page exists to exercise the DeepSeek-OCR pipeline end to end.

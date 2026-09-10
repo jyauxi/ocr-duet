@@ -205,7 +205,7 @@ struct OCRDuetCommand: AsyncParsableCommand {
 
         // Trailing-newline-insensitive: the capture redirection appends one.
         let got = output.trimmingTrailingNewlines()
-        let want = expectedText.trimmingTrailingNewlines()
+        let want = Self.strippingAnnotations(expectedText).trimmingTrailingNewlines()
         if got == want {
             FileHandle.standardError.write(
                 Data("[ocrduet] check PASS against \(expectedURL.path)\n".utf8))
@@ -220,6 +220,21 @@ struct OCRDuetCommand: AsyncParsableCommand {
                     """.utf8))
             throw ExitCode(1)
         }
+    }
+
+    /// Drops a leading run of `#|` annotation lines from an expected file.
+    ///
+    /// Expected files are verbatim model output, and Unlimited-OCR's output opens with a
+    /// line that is not on the page (docs/model-notes.md). Blessing that as ground truth
+    /// with no explanation misleads anyone who opens the file first, so the files carry a
+    /// short `#|` header saying what they are. Only the leading run is stripped, so a
+    /// `#|` the model emits anywhere in the body still counts against the byte-exact diff.
+    static func strippingAnnotations(_ text: String) -> String {
+        var lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        let header = lines.prefix { $0.hasPrefix("#|") }.count
+        guard header > 0 else { return text }
+        lines.removeFirst(header)
+        return lines.joined(separator: "\n")
     }
 }
 

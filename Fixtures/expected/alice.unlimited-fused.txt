@@ -1,3 +1,12 @@
+#| Command: swift run -c release ocrduet Fixtures/alice.pdf --fused  (scripts/gate-book.sh)
+#| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
+#| before the byte-exact diff; everything below this header is verbatim model output.
+#|
+#| HEADS UP — the FIRST line below (2.2.2) is NOT on the page. Unlimited-OCR opens
+#| every run with a fabricated line of this shape; it is deterministic, unexplained, and
+#| documented under "Quirks" in docs/model-notes.md. It is checked in because --check
+#| diffs the whole generation byte for byte and this repo blesses what the model actually
+#| emits, hallucination included. Do not read it as ground truth about the fixture.
 2.2.2
 <|det|>text [114, 200, 441, 220]<|/det|>Alice's Adventures in Wonderland
 <|det|>text [113, 245, 272, 266]<|/det|>by Lewis Carroll
