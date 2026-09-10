@@ -16,7 +16,8 @@
   and the pin is now `https://github.com/jyauxi/mlx-swift-lm` at
   `feature/deepseek-unlimited-ocr`, resolving `53b39ef` from GitHub. Gate green against
   that: `./scripts/gate.sh` exit 0, all three paths, byte-identical expected output.
-  Remaining: create the GitHub repo and push — John's call, not done here.
+  Published 2026-09-10 at https://github.com/jyauxi/ocr-duet (public, default branch
+  `main`, in sync with local).
 
 ## Next
 
@@ -24,15 +25,19 @@
   chunking mitigation; see Done and docs/fused-long-doc-findings.md §1)
 - After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
   delete the hard-invariant section in CLAUDE.md.
-- Publish to github.com/jyauxi/ocr-duet: create the repo and push `main`. Everything the
-  push depends on is done (fork pushed, pin swapped, clean-machine gate green, licensing
-  clear, no machine-specific paths or secrets in tracked files, every commit authored as
-  jyauxi@users.noreply.github.com).
+- (published 2026-09-10 — see Done)
 - (no open verification gaps — the clean-machine run closed the last one; see Done)
 
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
+
+- 2026-09-10 — **Published: https://github.com/jyauxi/ocr-duet** (public, default branch
+  `main`, `origin` set, local and remote in sync). Gated on green: clean-machine gate 3/3
+  PASS and the post-fix gate exit 0. Pre-publication sweep found nothing to redact — no
+  secrets, no machine-specific paths in tracked files beyond one STATE line recording what
+  the pin used to be, every commit authored as `jyauxi@users.noreply.github.com`, all
+  README link targets present, largest tracked file 368 KB.
 
 - 2026-09-10 — **Clean-machine run: the demo works for someone who is not John.**
   `OCRDUET_MODELS_DIR` and `HF_HUB_CACHE` pointed at empty temp dirs, so neither `~/models`
