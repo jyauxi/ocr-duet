@@ -38,12 +38,17 @@ those two.
 and re-rasterized is a different tensor, so the CLI accepts an image file as a one-page
 document and hands it to the processor unchanged. PDFs keep the current render path.
 
-**Same pack on both sides.** The gate resolves `mlx-community/DeepSeek-OCR-5bit` and
-`majentik/Unlimited-OCR-MLX-6bit`; the existing DeepSeek Python baselines were made with the
-4-bit pack. Parity against a different quantization is not parity, so the Python references
-for this gate are regenerated with the 5-bit pack through mullev's
-`scripts/parity/python_deepseekocr_baseline.sh` (mlx-vlm 0.6.6, temperature 0), and the
-meta file records the pack revision. The 4-bit baselines stay in mullev as history.
+**Same pack on both sides, and it is the 4-bit one.** The gate resolves
+`mlx-community/DeepSeek-OCR-5bit` today; the DeepSeek Python baselines were made with the
+4-bit pack. Measured 2026-09-15 at engine `ba1800b` (mlx-swift-lm evidence tree,
+`harness/grounding/headba1800b/RESULTS.md`): at 4-bit, Swift and Python agree on box count
+and label sequence bar the first label, with boxes 1–4 px apart; at 5-bit both sides
+degrade differently (Swift merges the heading regions, Python emits six boxes with empty
+bodies). So the DeepSeek pack moves to `mlx-community/DeepSeek-OCR-4bit` — the reference
+pack, and 0.5 GB smaller. This regenerates `sample.deepseek.txt`, recorded as such. Python
+references for every fixture are produced with the same pack the gate resolves, through
+mullev's `scripts/parity/python_deepseekocr_baseline.sh` (mlx-vlm 0.6.6, temperature 0),
+with the pack revision in the meta file.
 
 **Parity is reported, not gated.** Swift and Python differ by a known handful of lines on
 every fixture measured so far (10 on invoice-acme, 18 on dense-policy for Unlimited). The
@@ -57,13 +62,9 @@ box. That is the one place the port's advertised API meets the model's real outp
 
 ## Steps
 
-1. **Measure grounding at the current engine head before anything else**, with the gold
-   harness binary already built against `ba1800b`: DeepSeek-OCR-4bit (the pack the Python
-   baselines used), grounding prompt on invoice-acme and table-quarterly, `Free OCR.` on
-   receipt-green-valley. Compare byte-for-byte against mullev's earlier Swift outputs
-   (`swift-deepseek-ocr-*.txt`) and by line distance against the Python baselines. Record
-   under mlx-swift-lm's evidence tree, `harness/grounding/headba1800b/`. This answers
-   whether the port's grounding output is sane before it is blessed anywhere.
+1. **Switch the DeepSeek pack to 4-bit** (`OCRModelKind.hubID`, download size, README
+   table, model-notes) and regenerate `Fixtures/expected/sample.deepseek.txt` with the
+   cause named in the commit.
 2. **Image input.** `ocrduet <file>` accepts `.png` / `.jpg` as a one-page document;
    `OCRPipeline.transcribe` takes a `[CGImage]`-producing document abstraction instead of a
    PDF URL. Unit test for the file-type dispatch; tensor path verified through the CLI.
@@ -90,6 +91,8 @@ box. That is the one place the port's advertised API meets the model's real outp
 ## Open questions
 
 - Which crop mode does mlx-vlm 0.6.6 use for a single DeepSeek-OCR image with no explicit
-  setting? Step 1 tries gundam first and base if the earlier Swift output does not reproduce.
-- Does the 5-bit pack's Python grounding output keep the same box coordinates as the 4-bit
-  one, or does quantization move them? Step 4 answers it.
+  setting? The 4-bit gundam run lands within 1–4 px of Python's boxes, which suggests the
+  same tiling; confirm from `processing_deepseekocr.py` before blessing.
+- Why does Swift label the first heading `sub_title` where Python says `title`, on both
+  packs and both grounding images? Same family as the Unlimited table-box offset already
+  recorded; a DeepSeek-side parity question for the engine, not this repo.
