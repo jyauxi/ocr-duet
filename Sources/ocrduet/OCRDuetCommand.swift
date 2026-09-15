@@ -145,6 +145,7 @@ struct OCRDuetCommand: AsyncParsableCommand {
                 stderr.write(
                     Data("[ocrduet] using cached \(id) from \(directory.path)\n".utf8))
             case .downloading(let id, let size, let cache):
+                reporter.noteFetch()
                 stderr.write(
                     Data(
                         ("[ocrduet] no local pack for \(kind.displayName) — downloading \(id) "
@@ -279,15 +280,19 @@ private final class DownloadReporter: @unchecked Sendable {
     private let lock = NSLock()
     /// Starts one step below zero so the first tick prints immediately.
     private var lastReported = -step
-    private var sawProgress = false
+    private var fetching = false
 
-    /// True once any download progress arrived — a load that fetched weights.
-    var didDownload: Bool { lock.withLock { sawProgress } }
+    /// True once the loader announced a fetch — a load that downloaded weights. A
+    /// cached snapshot still reports progress (0% then 100% in the same instant), so
+    /// progress alone does not count as a download.
+    var didDownload: Bool { lock.withLock { fetching } }
+
+    func noteFetch() { lock.withLock { fetching = true } }
 
     func line(for fraction: Double, total: Int64) -> String? {
         let percent = Int((fraction * 100).rounded(.down))
         return lock.withLock {
-            sawProgress = true
+            guard fetching else { return nil }
             guard percent >= lastReported + Self.step else { return nil }
             lastReported = percent
             guard total > 0 else { return "[ocrduet] download \(percent)%\n" }

@@ -22,17 +22,19 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
 
     public var displayName: String {
         switch self {
-        case .deepseek: "DeepSeek-OCR 5bit"
+        case .deepseek: "DeepSeek-OCR 4bit"
         case .unlimited: "Unlimited-OCR 6bit"
         }
     }
 
-    /// Hugging Face repo id — the id the pinned branch registers
-    /// (`VLMRegistry.deepseekOCR5bit` / `VLMRegistry.unlimitedOCR6bit`) and the
-    /// pack downloaded when no local copy is present.
+    /// Hugging Face repo id: the pack downloaded when no local copy is present, and
+    /// the name looked for under the local models directory. DeepSeek-OCR uses the
+    /// 4-bit pack — the one the Python references were made with, and the one whose
+    /// grounding output both sides agree on (see docs/model-notes.md); the mode
+    /// selector still comes from the branch's registered id, ``registryID``.
     public var hubID: String {
         switch self {
-        case .deepseek: "mlx-community/DeepSeek-OCR-5bit"
+        case .deepseek: "mlx-community/DeepSeek-OCR-4bit"
         case .unlimited: "majentik/Unlimited-OCR-MLX-6bit"
         }
     }
@@ -71,7 +73,7 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
     /// disk 2026-09-10; the `.py` files in each repo are not fetched.
     public var approximateDownloadBytes: Int64 {
         switch self {
-        case .deepseek: 2_830_000_000
+        case .deepseek: 2_460_000_000
         case .unlimited: 3_200_000_000
         }
     }
@@ -130,8 +132,20 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
     /// The fallback only fires for an id the registry does not know, which cannot happen
     /// for these two packs.
     public var registeredDefaultPrompt: String {
-        let registered = VLMModelFactory.shared.configuration(id: hubID).defaultPrompt
+        let registered = VLMModelFactory.shared.configuration(id: registryID).defaultPrompt
         return registered.isEmpty ? OCRPipeline.documentParsingPrompt : registered
+    }
+
+    /// The id the PR-473 branch registers for this model family, which is where the
+    /// mode selector comes from. The branch registers one quantization per family
+    /// (`VLMRegistry.deepseekOCR5bit`, `VLMRegistry.unlimitedOCR6bit`); the selector is a
+    /// property of the family, not of the quantization, so the lookup keys on this id
+    /// even when ``hubID`` names a different pack of the same weights.
+    public var registryID: String {
+        switch self {
+        case .deepseek: "mlx-community/DeepSeek-OCR-5bit"
+        case .unlimited: "majentik/Unlimited-OCR-MLX-6bit"
+        }
     }
 
     /// Processor context: crop mode for both; Unlimited additionally raises the
