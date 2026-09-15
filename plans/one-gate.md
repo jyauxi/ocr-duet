@@ -62,37 +62,20 @@ box. That is the one place the port's advertised API meets the model's real outp
 
 ## Steps
 
-1. **Switch the DeepSeek pack to 4-bit** (`OCRModelKind.hubID`, download size, README
-   table, model-notes) and regenerate `Fixtures/expected/sample.deepseek.txt` with the
-   cause named in the commit.
-2. **Image input.** `ocrduet <file>` accepts `.png` / `.jpg` as a one-page document;
-   `OCRPipeline.transcribe` takes a `[CGImage]`-producing document abstraction instead of a
-   PDF URL. Unit test for the file-type dispatch; tensor path verified through the CLI.
-3. **Fixture layout.** `Fixtures/gold/<name>.png` (and the existing PDFs),
-   `Fixtures/expected/<name>.<model>[.<mode>].txt` with the `#|` header the checker already
-   strips, `Fixtures/python/<name>.<model>[.<mode>].txt` plus `.meta.json`. A committed
-   `Fixtures/gold/MANIFEST.json` lists every fixture with pack, prompt, crop mode, token cap,
-   sha256 of image and expected file, and the engine commit.
-4. **Python references at the gate's packs.** Run mullev's baseline script with
-   `MODEL_ID=mlx-community/DeepSeek-OCR-5bit` for the DeepSeek fixtures and the existing
-   Unlimited script for the others; copy outputs and meta into `Fixtures/python/`.
-5. **Bless the Swift outputs** at the engine head the pin will name after PR 473's push,
-   one commit per fixture family, each naming the pack, prompt and engine commit. The three
-   mullev images must reproduce `rewrite-reference/` byte-for-byte or the reason is named.
-6. **The gate.** `scripts/gate.sh` iterates MANIFEST.json, runs each fixture with `--check`,
-   prints the parity distance, runs the detection assertion on grounding fixtures, and exits
-   0 only when everything passes. `gate-book.sh` stays separate (it is a 9-minute run).
+Done and folded into Goal evidence: the 4-bit pack switch, image and directory input,
+the fixture layout with `MANIFEST.json`, Python references at the gate's packs, blessing at
+the pin `53b39ef`, and the manifest-driven `scripts/gate.sh` (8 of 9 rows PASS at the pin;
+the ninth is red by design until the pin moves).
+
 7. **Retire the harness.** Delete `.claude/pr473-audit-evidence/harness/gold-harness-diag/`
-   in mlx-swift-lm once step 6 reproduces its three results; update the memory entry that
-   points at it and this repo's README, CLAUDE.md and STATE.md.
-8. **Bump the pin** to the pushed PR-473 head and run the gate once more; that run is the
-   receipt the PR comment cites.
+   in mlx-swift-lm once step 8's gate is green; update the memory entry that points at it.
+8. **Bump the pin** to the pushed PR-473 head, run the gate, bless
+   `table-quarterly.deepseek.grounding` and re-bless the two DeepSeek rows the placeholder
+   fix moves, each with its cause in the commit; that run is the receipt the PR comment
+   cites.
 
 ## Open questions
 
-- Which crop mode does mlx-vlm 0.6.6 use for a single DeepSeek-OCR image with no explicit
-  setting? The 4-bit gundam run lands within 1–4 px of Python's boxes, which suggests the
-  same tiling; confirm from `processing_deepseekocr.py` before blessing.
 - Why does Swift label the first heading `sub_title` where Python says `title`, on both
   packs and both grounding images? Same family as the Unlimited table-box offset already
   recorded; a DeepSeek-side parity question for the engine, not this repo.

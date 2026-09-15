@@ -16,7 +16,8 @@ Each command below uses the launch-arg seam, which routes through the same
 - `duet-empty-state.png` — launch state: title and drop-target copy name BOTH models
   and their flows explicitly. `swift run OCRDuetApp`
 - `deepseek-per-page-two-blocks.png` — DeepSeek user-paced flow after OCRing pages 1–2
-  of `Fixtures/multipage.pdf`: two chat blocks ("Page N — DeepSeek-OCR 5bit (gundam)"),
+  of `Fixtures/multipage.pdf`: two chat blocks ("Page N — DeepSeek-OCR 5bit (gundam)";
+  the label now reads 4bit since the pack switch, screenshots predate it),
   page bar on 2 of 3. `swift run OCRDuetApp Fixtures/multipage.pdf --auto-pages 2`
 - `unlimited-fused-mid-stream.png` — fused job mid-generation: left pane auto-advanced
   to Page 2 of 3 on the stream's `<PAGE>` marker while the Page 2 block is still

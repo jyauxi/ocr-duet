@@ -37,7 +37,9 @@ the pipeline first — CLI-logic-first.
 - Prompt is a mode selector, not an instruction, and it comes from the pack: with no
   `--prompt` each model uses `ModelConfiguration.defaultPrompt` from the branch registry
   via `OCRModelKind.registeredDefaultPrompt` (DeepSeek `Free OCR.`, Unlimited `document
-  parsing.`, fused `Multi page parsing.`) — never hard-code one selector for both. No
+  parsing.`, fused `Multi page parsing.`) — never hard-code one selector for both. The
+  lookup keys on `registryID` (the one quantization the branch registers per family), not
+  on the downloaded pack: DeepSeek runs the 4-bit pack, the registry knows the 5-bit id. No
   trailing space. Crop modes: `gundam` (default) / `base` via
   `DeepseekOCRProcessor.modeContext(_:)`.
 
@@ -51,7 +53,10 @@ no personal names, no citation of a commit the fork cannot serve — check with
 maintainer pushes.
 
 ## Verify
-- CLI smoke: `./scripts/gate.sh` is the gate — per-page check on sample.pdf (BOTH
-  models) + fused check on multipage.pdf, each diffed against `Fixtures/expected/`;
-  exit 0. Run it after every `swift package update`; it is this repo's reason to exist.
+- CLI smoke: `./scripts/gate.sh` is the gate — every row of `Fixtures/MANIFEST.json`
+  (both packs, every registered prompt mode, DeepSeek grounding with the port's own
+  detection parser asserted, fused multipage), each diffed byte-for-byte against
+  `Fixtures/expected/`, with the line distance to the mlx-vlm reference printed and never
+  gated; exit 0. Run it after every dependency change; it is this repo's reason to exist.
+  Re-bless with `scripts/bless.sh <name>` only for a cause you name in the commit.
 - App: launch, drag `Fixtures/sample.pdf`, screenshot both panes mid-stream.

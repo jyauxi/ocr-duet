@@ -13,33 +13,59 @@
 - **Pin:** `https://github.com/jyauxi/mlx-swift-lm` at
   `revision: 53b39efe869278766141e2f0c64a64a434dfdc49` — the head of
   `feature/deepseek-unlimited-ocr` and the fork commit PR 473 is open from. Held by
-  revision, not branch, while the PR is under review, so `swift package update` cannot
-  move the port under the gate. Bump `PR_REVISION` in `scripts/use-dependency.sh` to
-  advance it.
+  revision, not branch, while the PR is under review. Bump `PR_REVISION` in
+  `scripts/use-dependency.sh` to advance it.
 
-- **Safe for a maintainer to clone (2026-09-10).** The eight publication contradictions
-  found by the PR-473 blindspot pass are closed — see the Done entries below. Both gates
-  green afterwards: `./scripts/gate.sh` exit 0 (3/3 PASS) and `./scripts/gate-book.sh`
-  exit 0 (92 pages, 206162 characters, byte-identical). Open and deliberately unfixed:
-  the goldens have never been run on non-M4-Max silicon, and the first-run download
-  timing is n=1 — both are now stated in README rather than papered over.
+- **One gate, nine fixtures (2026-09-15).** `./scripts/gate.sh` reads
+  `Fixtures/MANIFEST.json`: both packs, every registered prompt mode, DeepSeek grounding
+  with `parseDetections` asserted, fused multipage; byte-exact against
+  `Fixtures/expected/`, line distance to the mlx-vlm 0.6.6 reference in `Fixtures/python/`
+  printed beside each row. Plan: [one-gate](plans/one-gate.md). **At the pin the gate is
+  8 PASS / 1 FAIL, exit 1, and the FAIL is the point:** `table-quarterly.deepseek.grounding`
+  has no expected file because `53b39ef` degenerates on that page (`4.5% …` to the cap, 0
+  boxes) where the unpushed PR-473 head yields six. It is blessed when the pin moves.
 
-- **Canary: green at `53b39ef`,** all three paths (`sample.pdf` per-page × 2 models,
-  `multipage.pdf` fused), `./scripts/gate.sh` exit 0 captured directly, output
-  byte-identical to `Fixtures/expected/`. Plans [two-pane-demo](plans/two-pane-demo.md),
-  [fused-unlimited](plans/fused-unlimited.md) and [full-book-scan](plans/full-book-scan.md)
-  are closed; there is no open work beyond what Next lists.
+- DeepSeek-OCR runs `mlx-community/DeepSeek-OCR-4bit` (2.46 GB) since 2026-09-15; the
+  mode selector still comes from the branch's registered 5-bit id (`registryID`).
 
 ## Next
 
-- (none — band bug root-caused 2026-09-10, no code change needed beyond the shipped
-  chunking mitigation; see Done and docs/fused-long-doc-findings.md §1)
+- After PR 473's push: bump `PR_REVISION` to the pushed head, re-run the gate, bless
+  `table-quarterly.deepseek.grounding` and re-bless the two DeepSeek rows whose bytes move
+  with the placeholder fix (`receipt-green-valley.deepseek`,
+  `invoice-acme.deepseek.grounding`), cause named. Then retire the standalone gold harness
+  in mlx-swift-lm's evidence tree (plan step 7).
+- App screenshots in `design/two-pane/` predate the 4-bit pack switch; the only visible
+  change is the "5bit" in the per-page block label. Re-capture when the app is next
+  relaunched for another reason.
 - After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
   delete the hard-invariant section in CLAUDE.md.
 
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
+
+- 2026-09-15 — **One gate.** Three overlapping oracles (engine unit tests, mullev's gold
+  harness, this gate) all ran the model on an image and compared bytes; this one is the
+  application, so the others fold into it. `OCRDocument` reads PDFs, image files (by URL,
+  as the goldens were captured) and directories of image pages; `--require-detections`
+  asserts the port's `parseDetections` on grounding output; `--dump-pages` writes the
+  bitmaps a Python reference must run on. Nine manifest fixtures with Python references
+  beside them, `scripts/bless.sh` for deliberate re-blessing. **Measured on the way:**
+  (1) the harness ran Unlimited at DeepSeek's tile cap 9, Python and this app use 32 — the
+  invoice table-box divergence recorded since July is the cap, not a port bug; the two
+  single-image mullev goldens do not reproduce here for that reason, `multipage-demo`
+  does, byte for byte. (2) DeepSeek grounding works end to end on the 4-bit pack, six
+  boxes matching Python's count and order, no byte parity; the 5-bit pack degrades it on
+  both sides, so the pack moved to 4-bit and `sample.deepseek.txt` was regenerated (same
+  words, sentences joined per paragraph). (3) At the pin, grounding on `table-quarterly`
+  degenerates; at the unpushed PR-473 head it does not — the placeholder fix on a real
+  page. Verified: gate at the pin 8/9 PASS with the one red row named above, exit 1;
+  gate at the unpushed head through `swift package edit`: every Unlimited row and
+  `sample.deepseek` byte-identical, the two other DeepSeek rows moved with the prompt
+  shape. **Not done:** harness not yet deleted (waits for the pin bump), screenshots not
+  re-captured, `gate-book.sh` not re-run (nothing on its path changed: PDF rendering and
+  the fused path are byte-identical on `multipage.pdf`).
 
 - 2026-09-10 — **Publication-safety pass complete: 8 of 8 items done, none partial.**
   Worked from `plans/pr473-blindspot-fixes.md` §3 in mlx-swift-lm (findings M8, S1–S5 and

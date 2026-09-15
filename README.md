@@ -46,7 +46,7 @@ More screenshots and how each was captured: [design/two-pane/](design/two-pane/R
 - macOS 14 or later on Apple Silicon.
 - A Swift 6.2 or later toolchain. Developed on Swift 6.4 (Xcode 27 beta); `Package.swift`
   declares `swift-tools-version: 6.2`, matching mlx-swift-lm.
-- About 6 GB of disk and of download for both model packs (2.83 GB + 3.20 GB), fetched
+- About 5.7 GB of disk and of download for both model packs (2.46 GB + 3.20 GB), fetched
   once. See [Where the models come from](#where-the-models-come-from) for how long that
   actually took here. A single page needs little memory; the full-book fused gate peaked
   at 13.0 GB on an M4 Max.
@@ -92,7 +92,7 @@ and the app and the CLI download what they need on first use.
 
 | Model | Hub id | Download |
 |---|---|---|
-| DeepSeek-OCR | `mlx-community/DeepSeek-OCR-5bit` | ≈2.8 GB |
+| DeepSeek-OCR | `mlx-community/DeepSeek-OCR-4bit` | ≈2.5 GB |
 | Unlimited-OCR | `majentik/Unlimited-OCR-MLX-6bit` | ≈3.2 GB |
 
 Files land in the Python-compatible Hugging Face cache — `HF_HUB_CACHE`, else
@@ -105,8 +105,9 @@ straight away.
 Honestly: it depends on your connection, and the one clean-machine measurement this repo
 has is not encouraging. With both caches pointed at empty temp directories,
 `./scripts/gate.sh` fetched both packs in **104.6 minutes** — but the two legs disagree by
-8×, 5464.6 s for DeepSeek-OCR's 2.83 GB (0.52 MB/s) against 804.5 s for Unlimited-OCR's
-3.20 GB (3.98 MB/s). Same machine, same session, back to back. That spread says the slow
+8×, 5464.6 s for DeepSeek-OCR's then-2.83 GB pack (0.52 MB/s) against 804.5 s for
+Unlimited-OCR's 3.20 GB (3.98 MB/s). (That measurement was taken with the 5-bit DeepSeek
+pack; the repo has since moved to the 2.46 GB 4-bit one, so the DeepSeek leg is smaller now.) Same machine, same session, back to back. That spread says the slow
 leg was throttled somewhere between the Hub and here, not that 0.52 MB/s is a floor: on a
 link that sustains the faster rate the whole 6 GB is about 25 minutes, and on a fast one it
 is a few minutes. It is n=1 either way, so treat it as a range, not a forecast — start it
@@ -133,27 +134,58 @@ To see what a first-time user gets even though you already have the packs, add
 
 ## The gate
 
-`scripts/gate.sh` is the reason this repo exists. It runs every path the demo exercises
-and diffs the full output against committed expected files:
+`scripts/gate.sh` is the reason this repo exists. It runs every fixture in
+`Fixtures/MANIFEST.json` and diffs each full generation, byte for byte, against the
+committed expected file:
 
 ```bash
 ./scripts/gate.sh
 ```
 
-Exit 0 means the pinned branch still transcribes correctly on all three paths — per-page
-with both models on `Fixtures/sample.pdf`, and fused with Unlimited-OCR on
-`Fixtures/multipage.pdf`. It uses both models, so a first run downloads both packs
-(≈6 GB — see above). After that it is fast: 4.3 s of generation across the three runs on
-an M4 Max.
+Nine fixtures cover both packs, every prompt mode the branch registers or advertises, and
+fused multipage:
 
-**If it goes red on your machine, please tell me rather than reading it as a port bug.**
-The check is a byte-exact diff of the entire generation: one divergent token fails it. The
-expected files were captured on an M4 Max, and nothing here claims they reproduce token for
-token on other Apple Silicon — no cross-hardware run has been done. This repo's own
+| Fixture | Input | Model | Mode | Also asserts |
+|---|---|---|---|---|
+| `sample.deepseek` | `sample.pdf` | DeepSeek-OCR | `Free OCR.` | |
+| `receipt-green-valley.deepseek` | `gold/receipt-green-valley.png` | DeepSeek-OCR | `Free OCR.` | |
+| `invoice-acme.deepseek.grounding` | `gold/invoice-acme.png` | DeepSeek-OCR | `<\|grounding\|>Convert the document to markdown.` | `parseDetections` finds a box |
+| `table-quarterly.deepseek.grounding` | `gold/table-quarterly.png` | DeepSeek-OCR | grounding | `parseDetections` finds a box |
+| `sample.unlimited` | `sample.pdf` | Unlimited-OCR | `document parsing.` | |
+| `invoice-acme.unlimited` | `gold/invoice-acme.png` | Unlimited-OCR | `document parsing.` | |
+| `dense-policy.unlimited` | `gold/dense-policy.png` | Unlimited-OCR | `document parsing.` | |
+| `multipage.unlimited-fused` | `multipage.pdf` | Unlimited-OCR | `Multi page parsing.`, fused | |
+| `multipage-demo.unlimited-fused` | `gold/multipage-demo/` | Unlimited-OCR | `Multi page parsing.`, fused | |
+
+Every row prints PASS or FAIL and a **parity** number: the line distance between the live
+Swift output and the mlx-vlm 0.6.6 output for the same pack and prompt, kept beside the
+expected file under `Fixtures/python/`. Parity is reported so you can watch it move; it is
+never gated, because Swift and Python differ by a handful of lines on every fixture (box
+coordinates a few pixels apart, a heading labelled `sub_title` on one side and `title` on the
+other). The fused figures are inflated: the Swift fused path runs a no-repeat n-gram guard and
+mlx-vlm does not, so Python's output carries long counting runs the guard suppresses.
+
+The gate needs both packs, so a first run downloads them (≈5.7 GB — see above). After that it
+is fast: about 40 s of generation across the nine runs on an M4 Max.
+
+**One row is red at the current pin, on purpose.** `table-quarterly.deepseek.grounding` has
+no expected file: the pinned engine (`53b39ef`) degenerates on that page in grounding mode,
+emitting `4.5% 4.5% …` until the token cap and no box at all, while the PR-473 head that
+follows it — which gives DeepSeek-OCR the image placeholder mlx-vlm uses — yields six
+labelled regions. The row stays so the gate says so; it gets blessed when the pin moves.
+
+**If another row goes red on your machine, please tell me rather than reading it as a port
+bug.** The check is a byte-exact diff of the entire generation: one divergent token fails it.
+The expected files were captured on an M4 Max, and nothing here claims they reproduce token
+for token on other Apple Silicon — no cross-hardware run has been done. This repo's own
 findings show that a change of MLX core version alone can move the output, so different
 silicon plausibly can too. A red gate is therefore a report worth having, and the useful
 thing to send is the `first divergence at character N` line the check prints together with
 your chip and macOS version.
+
+To re-bless one fixture after a change you can name, run `scripts/bless.sh <fixture-name>`
+and say why in the commit message; a changed expected file is a recorded event, never a
+silent update.
 
 `scripts/gate-book.sh` is the slow one: the entire 92-page *Alice in Wonderland* through
 chunked fused generation, diffed against blessed output. It takes about 5 minutes of
@@ -237,7 +269,18 @@ data:
   a public-domain work, taken from the Project Gutenberg edition with all Project
   Gutenberg boilerplate, header, and trademark text removed.
 - `alice.pdf` — 92 pages, paginated from `alice.txt` by `make-book.swift`.
-- `expected/` — blessed model output for `--check`, produced by the runs the gates repeat.
+- `gold/` — four synthetic single-page documents (an invoice, a grocery receipt, a dense
+  policy page, a quarterly sales table; invented text, original artwork, redistributable)
+  and `gold/multipage-demo/`, the invoice, receipt and table again as a three-page set.
+  They come from the mullev project's OCR fixture corpus, where the Python references for
+  them were captured.
+- `python/` — mlx-vlm 0.6.6 output for each fixture, one `.txt` and one `.meta.json`
+  naming the pack, prompt, settings and input. For the PDF fixtures the reference ran on
+  the very bitmaps `ocrduet --dump-pages` produced, so both sides saw the same pixels.
+- `MANIFEST.json` — the list `scripts/gate.sh` and `scripts/bless.sh` read: input, model,
+  prompt, fused or not, expected file, Python reference, and whether the row must yield a
+  detection box.
+- `expected/` — blessed model output for `--check`, produced by `scripts/bless.sh`.
   Each file opens with a short `#|` header naming the command that produced it; `--check`
   strips that leading header and diffs everything below it byte for byte. Keep the header
   if you ever re-bless a file.

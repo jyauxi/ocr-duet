@@ -30,7 +30,7 @@ The registry in mlx-swift-lm records the intended default per pack:
 
 | pack | `defaultPrompt` | what it selects |
 |---|---|---|
-| `mlx-community/DeepSeek-OCR-5bit` | `Free OCR.` | plain transcription |
+| `mlx-community/DeepSeek-OCR-4bit` (registered as the 5-bit id) | `Free OCR.` | plain transcription |
 | `majentik/Unlimited-OCR-MLX-6bit` | `document parsing.` | grounded layout |
 
 `Multi page parsing.` is the fused whole-document selector (Python Unlimited's
@@ -80,7 +80,11 @@ default regardless of what a wider sample would show.
 **Crop modes** (`DeepseekOCRProcessor.Mode`, selected via `modeContext(_:)`):
 
 - `gundam` (default) — a 1024² global view plus 640² local tiles when the page is
-  larger than 640×640. Tile cap 9 for DeepSeek (`deepseekMaxNumTiles`).
+  larger than 640×640. Tile cap 9 for DeepSeek (`deepseekMaxNumTiles`), 32 for Unlimited
+  (`unlimitedMaxNumTiles`, Python's `processing_unlimitedocr.py` default). The cap moves
+  boxes: with Unlimited at cap 9 the invoice table box is `[62, 342, 932, 511]`, at cap
+  32 it is `[66, 344, 932, 507]` against Python's `[68, 344, 932, 507]`. This repo uses
+  32; goldens captured elsewhere at 9 do not reproduce here for that reason.
 - `base` — global view only, no tiling.
 
 **Quirks**
@@ -90,7 +94,19 @@ default regardless of what a wider sample would show.
   answers with byte-identical plain text (measured above), which is exactly why the
   wrong selector survived here for weeks.
 - Grounding markup exists in the vocabulary (`<|ref|>`, `<|det|>`) but the plain
-  transcription mode does not emit it.
+  transcription mode does not emit it. **Grounding is its own mode**, selected by
+  `<|grounding|>Convert the document to markdown.`, and it emits Python's shape:
+  `<|ref|>label<|/ref|><|det|>[[x1, y1, x2, y2]]<|/det|>` then the region's markdown —
+  double brackets, which is what `parseDetections` matches. Measured 2026-09-15 on the
+  4-bit pack: six boxes on `invoice-acme` and `table-quarterly`, same count and label
+  order as mlx-vlm 0.6.6 bar the first label (`sub_title` here, `title` there), boxes
+  1–4 px apart; two rows of the gate assert it. On the 5-bit pack grounding degrades on
+  both sides (Swift merges the heading regions to one untagged line; Python emits boxes
+  with empty bodies), which is why this repo runs the 4-bit pack.
+- **At the pinned engine `53b39ef`, grounding degenerates on `table-quarterly`** —
+  `4.5% 4.5% …` to the token cap, no box. The PR-473 head that follows gives DeepSeek-OCR
+  the `<image>\n` placeholder mlx-vlm uses and the same page yields six regions. Real
+  page, real fix; the gate's red row is that.
 
 ## Unlimited-OCR
 
@@ -152,17 +168,15 @@ reports it as ignored rather than throwing.
   image-independent output — text that ignores the image entirely. This is not
   subtle when it happens, but it is invisible in unit tests whose tokenizer stub
   supplies the token itself.
-- **Detections do not survive the port's own parser.**
+- **Unlimited's layout output does not survive the port's own parser.**
   `DeepseekOCRSpecialTokens.parseDetections(from:)` matches double brackets
-  (`[[x1, y1, x2, y2]]`); the layout mode emits single. On this repo's fixtures the
-  parser returns nothing. **Unverified:** the double-bracket form may be what the
-  `<|ref|>` locate mode emits, in which case the parser covers one of two real
-  formats. Confirm against Python mlx-vlm before changing anything.
+  (`[[x1, y1, x2, y2]]`), which is DeepSeek-OCR's grounding shape (measured, see the
+  DeepSeek section); Unlimited's `document parsing.` layout mode emits
+  `<|det|>label [x1, y1, x2, y2]<|/det|>`, single brackets with the label inside, and the
+  parser returns nothing on it. Two real formats; the parser covers one.
 - **`Detection` keeps only coordinates.** The region label — the part that makes the
   output a layout — is discarded.
 
 ## Open questions
 
-- Which bracket form does locate mode actually emit? Needs Python mlx-vlm installed.
 - What produces the spurious first line on Unlimited runs?
-- Does DeepSeek-OCR have its own grounded mode, and what selects it?
