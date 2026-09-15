@@ -18,8 +18,11 @@ struct OCRDuetCommand: AsyncParsableCommand {
         abstract: "OCR Duet CLI — stream OCR text from a PDF via a local DeepSeek-OCR or Unlimited-OCR pack."
     )
 
-    @Argument(help: "Path to the PDF to transcribe.")
-    var pdf: String
+    @Argument(
+        help:
+            "What to transcribe: a PDF, an image file (png/jpg/tiff), or a directory of image files read as pages in name order."
+    )
+    var document: String
 
     @Option(
         help: "Model pack: deepseek | unlimited. Default: deepseek — except with --check, where omitting it runs BOTH models (the canary gate)."
@@ -53,9 +56,21 @@ struct OCRDuetCommand: AsyncParsableCommand {
     var fused = false
 
     @Flag(
-        help: "Diff full output against Fixtures/expected/<pdf-stem>.<model>.txt; exit 0 on match."
+        help: "Diff full output against Fixtures/expected/<stem>.<model>.txt; exit 0 on match."
     )
     var check = false
+
+    @Flag(
+        help:
+            "Fail unless the port's own parser (DeepseekOCRSpecialTokens.parseDetections) finds at least one box in the output — the assertion for grounding fixtures."
+    )
+    var requireDetections = false
+
+    @Option(
+        help:
+            "Write each page the model saw as page-NN.png into this directory before transcribing — the bitmaps a Python reference must run on to be comparable."
+    )
+    var dumpPages: String?
 
     @Option(help: "Expected-output file for --check (overrides the default location).")
     var expected: String?
@@ -87,7 +102,13 @@ struct OCRDuetCommand: AsyncParsableCommand {
     }
 
     mutating func run() async throws {
-        let pdfURL = URL(fileURLWithPath: pdf)
+        let pdfURL = URL(fileURLWithPath: document)
+
+        if let dumpPages {
+            let written = try OCRDocument(url: pdfURL).dumpPages(to: URL(fileURLWithPath: dumpPages))
+            FileHandle.standardError.write(
+                Data("[ocrduet] dumped \(written.count) page(s) to \(dumpPages)\n".utf8))
+        }
 
         if let textFile {
             try await runTextProbe(fileAt: URL(fileURLWithPath: textFile))
@@ -173,10 +194,11 @@ struct OCRDuetCommand: AsyncParsableCommand {
         let stream =
             fused
             ? pipeline.transcribeFused(
-                pdfAt: pdfURL, prompt: effectivePrompt, maxTokens: maxTokens ?? 32768,
+                documentAt: pdfURL, prompt: effectivePrompt, maxTokens: maxTokens ?? 32768,
                 chunkPages: chunkPages ?? OCRPipeline.fusedChunkPages)
             : pipeline.transcribe(
-                pdfAt: pdfURL, mode: mode, prompt: effectivePrompt, maxTokens: maxTokens ?? 8192)
+                documentAt: pdfURL, mode: mode, prompt: effectivePrompt,
+                maxTokens: maxTokens ?? 8192)
         for try await chunk in stream {
             output += chunk
             FileHandle.standardOutput.write(Data(chunk.utf8))
@@ -187,6 +209,17 @@ struct OCRDuetCommand: AsyncParsableCommand {
                 "[ocrduet] generated \(output.count) characters in \(String(format: "%.1f", -generateStart.timeIntervalSinceNow))s\n"
                     .utf8))
 
+        if requireDetections {
+            let boxes = OCRPipeline.detectionCount(in: output)
+            stderr.write(Data("[ocrduet] detections \(boxes)\n".utf8))
+            if boxes == 0 {
+                stderr.write(
+                    Data(
+                        "[ocrduet] check FAIL: --require-detections and the parser found no [[x1, y1, x2, y2]] box\n"
+                            .utf8))
+                throw ExitCode(1)
+            }
+        }
         if check {
             try runCheck(model: kind, output: output, pdfURL: pdfURL)
         }
@@ -195,11 +228,11 @@ struct OCRDuetCommand: AsyncParsableCommand {
     private func runCheck(model: OCRModelKind, output: String, pdfURL: URL) throws {
         let variant = fused ? "\(model.rawValue)-fused" : model.rawValue
         let expectedURL =
-            expected.map { URL(fileURLWithPath: $0) }
+            try expected.map { URL(fileURLWithPath: $0) }
             ?? pdfURL
                 .deletingLastPathComponent()
                 .appending(path: "expected")
-                .appending(path: pdfURL.deletingPathExtension().lastPathComponent)
+                .appending(path: OCRDocument(url: pdfURL).stem)
                 .appendingPathExtension("\(variant).txt")
         let expectedText = try String(contentsOf: expectedURL, encoding: .utf8)
 

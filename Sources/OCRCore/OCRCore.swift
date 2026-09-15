@@ -229,6 +229,14 @@ public struct OCRPipeline: Sendable {
     /// Fused-multipage mode selector (Python Unlimited `infer_multi`).
     public static let fusedPrompt = "Multi page parsing."
 
+    /// How many `[[x1, y1, x2, y2]]` boxes the port's own parser finds in `output` —
+    /// `DeepseekOCRSpecialTokens.parseDetections(from:)`, the API the branch ships for
+    /// grounding output. A grounding fixture that yields zero here means the model's
+    /// real output and the port's parser have parted ways.
+    public static func detectionCount(in output: String) -> Int {
+        DeepseekOCRSpecialTokens.parseDetections(from: output).count
+    }
+
     /// Marker the fused stream emits between pages (observed in the PR-473
     /// multipage golden). Consumers advance page tracking on each occurrence;
     /// it can straddle chunk boundaries, so scan accumulated text, not chunks.
@@ -362,23 +370,35 @@ public struct OCRPipeline: Sendable {
         prompt: String? = nil,
         maxTokens: Int = 8192
     ) -> AsyncThrowingStream<String, Error> {
+        transcribe(
+            documentAt: url, pageIndex: pageIndex, mode: mode, prompt: prompt,
+            maxTokens: maxTokens)
+    }
+
+    /// ``transcribe(pdfAt:pageIndex:mode:prompt:maxTokens:)`` for any ``OCRDocument``:
+    /// a PDF, an image file, or a directory of image pages.
+    public func transcribe(
+        documentAt url: URL,
+        pageIndex: Int? = nil,
+        mode: OCRMode = .gundam,
+        prompt: String? = nil,
+        maxTokens: Int = 8192
+    ) -> AsyncThrowingStream<String, Error> {
         let kind = kind
         let container = container
         let prompt = prompt ?? kind.registeredDefaultPrompt
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let pages: [CGImage]
-                    if let pageIndex {
-                        pages = [try Self.renderPage(of: url, index: pageIndex)]
-                    } else {
-                        pages = try Self.renderPages(of: url)
-                    }
-                    for (index, page) in pages.enumerated() {
+                    let document = try OCRDocument(url: url)
+                    let indices = pageIndex.map { [$0] } ?? Array(0 ..< document.pageCount)
+                    guard !indices.isEmpty else { throw OCRError.emptyDocument(url) }
+                    for (ordinal, index) in indices.enumerated() {
                         try Task.checkCancellation()
-                        if index > 0 {
-                            continuation.yield(Self.pageSeparator(pageNumber: index + 1))
+                        if ordinal > 0 {
+                            continuation.yield(Self.pageSeparator(pageNumber: ordinal + 1))
                         }
+                        let page = try document.pageInput(at: index)
                         // processing: .init() — keep native resolution; the
                         // processor's own contain-resize/tiling is the pipeline.
                         // ChatSession's default would shrink pages to 512².
@@ -388,8 +408,7 @@ public struct OCRPipeline: Sendable {
                                 maxTokens: maxTokens, temperature: 0),
                             processing: .init(),
                             additionalContext: kind.additionalContext(mode: mode))
-                        let stream = session.streamResponse(
-                            to: prompt, images: [.ciImage(CIImage(cgImage: page))])
+                        let stream = session.streamResponse(to: prompt, images: [page])
                         for try await chunk in stream {
                             try Task.checkCancellation()
                             continuation.yield(chunk)
@@ -467,13 +486,24 @@ public struct OCRPipeline: Sendable {
         maxTokens: Int = 32768,
         chunkPages: Int = OCRPipeline.fusedChunkPages
     ) -> AsyncThrowingStream<String, Error> {
+        transcribeFused(documentAt: url, prompt: prompt, maxTokens: maxTokens, chunkPages: chunkPages)
+    }
+
+    /// ``transcribeFused(pdfAt:prompt:maxTokens:chunkPages:)`` for any ``OCRDocument``.
+    public func transcribeFused(
+        documentAt url: URL,
+        prompt: String = OCRPipeline.fusedPrompt,
+        maxTokens: Int = 32768,
+        chunkPages: Int = OCRPipeline.fusedChunkPages
+    ) -> AsyncThrowingStream<String, Error> {
         let container = container
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
                     // Pages render lazily per chunk: a 92-page book at 2× is
                     // ~700 MB of CGImages if rendered up front.
-                    let pageCount = Self.pageCount(of: url)
+                    let document = try OCRDocument(url: url)
+                    let pageCount = document.pageCount
                     guard pageCount > 0 else { throw OCRError.notAPDF(url) }
                     let chunkSize = max(chunkPages, 1)
                     for start in stride(from: 0, to: pageCount, by: chunkSize) {
@@ -482,7 +512,7 @@ public struct OCRPipeline: Sendable {
                             continuation.yield(Self.pageMarker)
                         }
                         let chunk = try (start ..< min(start + chunkSize, pageCount)).map {
-                            try Self.renderPage(of: url, index: $0)
+                            try document.pageInput(at: $0)
                         }
                         let session = ChatSession(
                             container,
@@ -496,7 +526,7 @@ public struct OCRPipeline: Sendable {
                             additionalContext: DeepseekOCRProcessor.modeContext(.base))
                         let stream = session.streamResponse(
                             to: prompt,
-                            images: chunk.map { .ciImage(CIImage(cgImage: $0)) })
+                            images: chunk)
                         for try await piece in stream {
                             try Task.checkCancellation()
                             continuation.yield(piece)
