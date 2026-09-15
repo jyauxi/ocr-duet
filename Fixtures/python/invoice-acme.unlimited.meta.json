@@ -1,0 +1,9 @@
+{
+  "model_id": "majentik/Unlimited-OCR-MLX-6bit",
+  "image": "Fixtures/gold/invoice-acme.png",
+  "mlx_vlm_version": "0.6.6",
+  "prompt": "document parsing.",
+  "model_type_loaded": "unlimited-ocr",
+  "model_type_on_hub": "deepseekocr",
+  "remapped_deepseekocr_shim_to_unlimited_ocr": true
+}

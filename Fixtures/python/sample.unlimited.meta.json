@@ -1,0 +1,14 @@
+{
+  "model_dir_kind": "unlimited",
+  "pack": "Unlimited-OCR-MLX-6bit",
+  "mlx_vlm_version": "0.6.6",
+  "prompt": "document parsing.",
+  "temperature": 0.0,
+  "pages": [
+    "Fixtures/sample.pdf#page-01 (rendered by ocrduet --dump-pages at 2x)"
+  ],
+  "model_id": "majentik/Unlimited-OCR-MLX-6bit",
+  "remapped_deepseekocr_shim_to_unlimited_ocr": true,
+  "max_tokens": 2048,
+  "mode": "gundam (processor default, max_num=32)"
+}

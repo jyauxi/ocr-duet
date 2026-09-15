@@ -1,0 +1,16 @@
+{
+  "model_id": "majentik/Unlimited-OCR-MLX-6bit",
+  "pages": [
+    "Fixtures/gold/multipage-demo/page-01.png",
+    "Fixtures/gold/multipage-demo/page-02.png",
+    "Fixtures/gold/multipage-demo/page-03.png"
+  ],
+  "mlx_vlm_version": "0.6.6",
+  "prompt": "Multi page parsing.",
+  "mode": "base",
+  "cropping": false,
+  "image_size": 1024,
+  "model_type_loaded": "unlimited-ocr",
+  "model_type_on_hub": "deepseekocr",
+  "remapped_deepseekocr_shim_to_unlimited_ocr": true
+}

@@ -1,0 +1,24 @@
+#| Command: swift run -c release ocrduet Fixtures/gold/invoice-acme.png --model deepseek --require-detections --prompt \<\|grounding\|\>Convert\ the\ document\ to\ markdown.
+#| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
+#| before the byte-exact diff; everything below this header is verbatim model output.
+#| Engine: 53b39efe869278766141e2f0c64a64a434dfdc49
+123 Industrial Way, Springfield, ST 00000  
+
+<|ref|>sub_title<|/ref|><|det|>[[67, 153, 230, 184]]<|/det|>
+## INVOICE  
+
+<|ref|>text<|/ref|><|det|>[[67, 207, 341, 228]]<|/det|>
+Invoice #INV- 2026- 0042  
+
+<|ref|>text<|/ref|><|det|>[[67, 243, 257, 265]]<|/det|>
+Bill To: Jane Doe  
+
+<|ref|>text<|/ref|><|det|>[[67, 279, 239, 299]]<|/det|>
+Date: 2026- 07- 15  
+
+<|ref|>table<|/ref|><|det|>[[65, 339, 930, 504]]<|/det|>
+
+<table><tr><td>Description</td><td>Qty</td><td>Unit</td><td>Amount</td></tr><tr><td>Consulting services - Phase 2</td><td>8</td><td>150.00</td><td>1,200.00</td></tr><tr><td>Document scanning kit</td><td>1</td><td>85.00</td><td>85.00</td></tr><tr><td>Rush delivery</td><td>1</td><td>40.00</td><td>40.00</td></tr></table>  
+
+<|ref|>text<|/ref|><|det|>[[583, 533, 880, 558]]<|/det|>
+Total Due \$1,325.00

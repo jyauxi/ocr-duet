@@ -1,0 +1,27 @@
+#| Command: swift run -c release ocrduet Fixtures/gold/receipt-green-valley.png --model deepseek
+#| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
+#| before the byte-exact diff; everything below this header is verbatim model output.
+#| Engine: 53b39efe869278766141e2f0c64a64a434dfdc49
+14 Orchard Lane  
+Tel: (555) 010-2211  
+
+# RECEIPT
+
+**Order #GV-88421**  
+2026-07-18  14:32  
+
+| Item                          | Price |
+|-------------------------------|-------|
+| Organic Apples 1lb           | 3.49 |
+| Whole Milk Gallon            | 4.29 |
+| Sourdough Loaf                | 5.50 |
+| Cheddar Block 8oz           | 3.99 |
+
+**SUBTOTAL**  
+17.27  
+
+**TAX**  
+1.38  
+
+**TOTAL**  
+18.65

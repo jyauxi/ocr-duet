@@ -1,19 +1,39 @@
 #!/bin/bash
 # gate.sh — the one canary command for this repo. Exit 0 = the pinned PR-473
-# branch still transcribes correctly on every path the demo exercises:
-#   1. sample.pdf per-page, BOTH models (ocrduet --check with no --model)
-#   2. multipage.pdf fused, Unlimited (--fused --check)
-# Run after every `swift package update`.
+# branch still produces, byte for byte, the blessed output for every fixture in
+# Fixtures/MANIFEST.json: both packs, every registered prompt mode, DeepSeek
+# grounding (with the port's own detection parser asserted), and fused multipage.
+# Each row also prints the line distance to the Python mlx-vlm reference beside
+# the expected file — reported, never gated. Run after every dependency change.
 set -u
 cd "$(dirname "$0")/.."
 
+swift build -c release || exit 70
+BIN=.build/release/ocrduet
+TMP="$(mktemp -d)"
 fail=0
-swift run -c release ocrduet Fixtures/sample.pdf --check || fail=1
-swift run -c release ocrduet Fixtures/multipage.pdf --fused --check || fail=1
+printf '%-36s %-6s %8s %s\n' fixture result parity note
+while IFS=$'\t' read -r name input model fused detect expected python prompt; do
+    args=("$input" --model "$model" --check --expected "$expected")
+    [ "$fused" = 1 ] && args+=(--fused)
+    [ "$detect" = 1 ] && args+=(--require-detections)
+    [ -n "$prompt" ] && args+=(--prompt "$prompt")
+    "$BIN" "${args[@]}" > "$TMP/$name.txt" 2> "$TMP/$name.err"
+    rc=$?
+    note=""
+    if [ "$rc" -ne 0 ]; then
+        fail=1
+        note="$(grep -i 'first divergence\|FAIL\|error' "$TMP/$name.err" | tail -1 | sed 's/^\[ocrduet\] //')"
+    fi
+    parity="-"
+    [ -n "$python" ] && [ -f "$python" ] && parity="$(/usr/bin/python3 scripts/parity.py "$python" "$TMP/$name.txt")"
+    printf '%-36s %-6s %8s %s\n' "$name" "$([ "$rc" -eq 0 ] && echo PASS || echo FAIL)" "$parity" "$note"
+done < <(/usr/bin/python3 scripts/fixture-args.py)
 
+rm -rf "$TMP"
 if [ "$fail" -eq 0 ]; then
-    echo "[gate] PASS — per-page (both models) + fused all green" >&2
+    echo "[gate] PASS — every fixture byte-identical to Fixtures/expected/" >&2
 else
-    echo "[gate] FAIL — see check output above" >&2
+    echo "[gate] FAIL — see the rows above" >&2
 fi
 exit "$fail"

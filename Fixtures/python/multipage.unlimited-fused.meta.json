@@ -1,0 +1,18 @@
+{
+  "model_dir_kind": "unlimited",
+  "pack": "Unlimited-OCR-MLX-6bit",
+  "mlx_vlm_version": "0.6.6",
+  "prompt": "Multi page parsing.",
+  "temperature": 0.0,
+  "pages": [
+    "Fixtures/multipage.pdf#page-01 (rendered by ocrduet --dump-pages at 2x)",
+    "Fixtures/multipage.pdf#page-02 (rendered by ocrduet --dump-pages at 2x)",
+    "Fixtures/multipage.pdf#page-03 (rendered by ocrduet --dump-pages at 2x)"
+  ],
+  "model_id": "majentik/Unlimited-OCR-MLX-6bit",
+  "remapped_deepseekocr_shim_to_unlimited_ocr": true,
+  "max_tokens": 8192,
+  "mode": "base",
+  "cropping": false,
+  "image_size": 1024
+}

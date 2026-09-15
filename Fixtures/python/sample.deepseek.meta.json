@@ -1,0 +1,13 @@
+{
+  "model_dir_kind": "deepseek",
+  "pack": "4958b6b0d46d7dc3cf27556989dab659996ea426",
+  "mlx_vlm_version": "0.6.6",
+  "prompt": "Free OCR.",
+  "temperature": 0.0,
+  "pages": [
+    "Fixtures/sample.pdf#page-01 (rendered by ocrduet --dump-pages at 2x)"
+  ],
+  "model_id": "mlx-community/DeepSeek-OCR-4bit",
+  "max_tokens": 2048,
+  "mode": "gundam (processor default)"
+}

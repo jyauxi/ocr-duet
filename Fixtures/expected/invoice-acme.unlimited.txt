@@ -1,0 +1,12 @@
+#| Command: swift run -c release ocrduet Fixtures/gold/invoice-acme.png --model unlimited
+#| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
+#| before the byte-exact diff; everything below this header is verbatim model output.
+#| Engine: 53b39efe869278766141e2f0c64a64a434dfdc49
+123 Industrial Way, Springfield, ST 00000
+<|det|>title [67, 156, 228, 184]<|/det|>INVOICE
+<|det|>text [67, 209, 334, 230]<|/det|>Invoice #INV-2026-0042
+<|det|>text [67, 245, 250, 266]<|/det|>Bill To: Jane Doe
+<|det|>text [67, 282, 238, 300]<|/det|>Date: 2026-07-15
+<|det|>table [66, 344, 932, 507]<|/det|><table><tr><td>Description</td><td>Qty</td><td>Unit</td><td>Amount</td></tr><tr><td>Consulting services - Phase 2</td><td>8</td><td>150.00</td><td>1,200.00</td></tr><tr><td>Document scanning kit</td><td>1</td><td>85.00</td><td>85.00</td></tr><tr><td>Rush delivery</td><td>1</td><td>40.00</td><td>40.00</td></tr></table>
+<|det|>text [586, 535, 884, 560]<|/det|>Total Due $1,325.00
+<|det|>footer [67, 890, 498, 908]<|/det|>Payment due within 30 days. Thank you for your business.
