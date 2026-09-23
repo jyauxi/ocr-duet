@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""python-reference.py — regenerate the mlx-vlm reference outputs in Fixtures/python/.
+
+Each row of Fixtures/MANIFEST.json names a `python` reference: what mlx-vlm produces for
+the same pack, pixels, prompt and settings the Swift port runs in this repo. This script
+produces those files with mlx-vlm's standard path and nothing else:
+
+- The tokenizer is the pack's own `tokenizer.json`, loaded with
+  `PreTrainedTokenizerFast.from_pretrained(pack)` — what mlx-vlm's UnlimitedOCRProcessor
+  does, and what `AutoTokenizer` resolves to for the DeepSeek pack
+  (`tokenizer_class: TokenizersBackend`). Never `LlamaTokenizerFast`: under transformers
+  5.x it rebuilds a Llama Metaspace pre-tokenizer and ignores the pack's ByteLevel one, so
+  ordinary text gets the wrong ids ("Hello world" -> [42, 6629, 10030] instead of
+  [19923, 2058]).
+- DeepSeek-OCR (mlx-community/DeepSeek-OCR-4bit): `mlx_vlm.load()` fails on this pack
+  because `AutoProcessor` needs the repo's torch remote code only to resolve a tokenizer
+  class. The script registers DeepseekOCRProcessor for `deepseekocr` with a
+  `from_pretrained` that builds it from the pack tokenizer plus `processor_config.json`
+  (the same shape as mlx-vlm's own UnlimitedOCRProcessor.from_pretrained), then calls
+  `mlx_vlm.load()` as usual. Gundam mode, tile cap 9 (mlx-vlm default).
+- Unlimited-OCR (majentik/Unlimited-OCR-MLX-6bit): the pack ships `model_type:
+  deepseekocr` with `_orig_model_type: unlimited-ocr`. The Swift port loads it as
+  Unlimited-OCR, so the script loads a symlink overlay whose config says
+  `model_type: unlimited-ocr` (weights untouched). Per-page rows run gundam with
+  Unlimited's tile cap 32 (mlx-vlm default for that processor).
+- Fused rows (Unlimited "Multi page parsing."): all pages of a chunk in one generation,
+  base mode (`cropping=False, image_size=1024`), chunks of 28 pages joined by `<PAGE>`,
+  and the no-repeat n-gram guard the Swift fused path runs (n=35 over the last 1024
+  prompt+generated tokens, SlidingWindowNoRepeatNGramProcessor.unlimitedOCRMultiPage).
+  mlx-vlm has no such processor, so it is passed as a `logits_processors` entry.
+- Greedy (temperature 0); max tokens 8192 per page, 32768 per fused chunk (the CLI
+  defaults); mlx-vlm's default chunked prefill step (2048).
+- PDF rows run on the bitmaps the Swift CLI renders. Dump them first, one directory per
+  PDF stem, and pass the parent with --pages-root:
+
+      swift run -c release ocrduet Fixtures/sample.pdf --model unlimited --fused \\
+          --max-tokens 1 --dump-pages /tmp/pages/sample
+
+Usage (from the repository root, in a Python environment with mlx-vlm 0.6.6):
+
+    python scripts/python-reference.py --pages-root /tmp/pages            # every row
+    python scripts/python-reference.py --pages-root /tmp/pages --name sample.deepseek
+    python scripts/python-reference.py --input Fixtures/alice.pdf --model unlimited \\
+        --fused --pages-root /tmp/pages --out /tmp/alice.python.txt       # ad hoc
+
+Each generation logs its prompt length, the non-image prompt ids and whether chunked
+prefill ran; `--ids-only` stops there without generating (the tokenizer proof).
+"""
+
+import argparse
+import json
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import mlx.core as mx
+import numpy as np
+
+DEEPSEEK = ("mlx-community/DeepSeek-OCR-4bit", "4958b6b0d46d7dc3cf27556989dab659996ea426")
+UNLIMITED = ("majentik/Unlimited-OCR-MLX-6bit", "26a04c8aa028da42e2ac1dd8a7bc66643a1930f6")
+REGISTERED_PROMPT = {"deepseek": "Free OCR.", "unlimited": "document parsing."}
+FUSED_PROMPT = "Multi page parsing."
+FUSED_CHUNK_PAGES = 28
+PAGE_MARKER = "<PAGE>"
+NGRAM_SIZE, NGRAM_WINDOW = 35, 1024
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
+
+
+def log(*parts):
+    print("[python-reference]", *parts, file=sys.stderr, flush=True)
+
+
+def snapshot(repo, revision):
+    from huggingface_hub import snapshot_download
+
+    return Path(snapshot_download(repo, revision=revision))
+
+
+def load_deepseek():
+    from transformers import PreTrainedTokenizerFast
+
+    from mlx_vlm import load
+    from mlx_vlm.models.base import install_auto_processor_patch
+    from mlx_vlm.models.deepseekocr.processing_deepseekocr import DeepseekOCRProcessor
+
+    class PackTokenizerDeepseekOCRProcessor(DeepseekOCRProcessor):
+        @classmethod
+        def from_pretrained(cls, path, **kwargs):
+            path = Path(path)
+            cfg = json.loads((path / "processor_config.json").read_text(encoding="utf-8"))
+            cfg.pop("processor_class", None)
+            return cls(tokenizer=PreTrainedTokenizerFast.from_pretrained(path), **cfg)
+
+    install_auto_processor_patch("deepseekocr", PackTokenizerDeepseekOCRProcessor)
+    pack = snapshot(*DEEPSEEK)
+    model, processor = load(str(pack))
+    return model, processor, pack
+
+
+def load_unlimited():
+    import mlx_vlm.models.unlimited_ocr  # noqa: F401  registers UnlimitedOCRProcessor
+    from mlx_vlm import load
+
+    src = snapshot(*UNLIMITED)
+    cfg = json.loads((src / "config.json").read_text(encoding="utf-8"))
+    overlay = Path(tempfile.mkdtemp(prefix="unlimited-ocr-overlay-"))
+    for entry in src.iterdir():
+        if entry.name == "config.json":
+            patched = dict(cfg, model_type="unlimited-ocr")
+            (overlay / entry.name).write_text(json.dumps(patched, indent=2) + "\n", encoding="utf-8")
+        else:
+            (overlay / entry.name).symlink_to(entry.resolve())
+    # The pack's index names a shard the snapshot does not ship.
+    shard = overlay / "model-00001-of-000001.safetensors"
+    if not shard.exists():
+        shard.symlink_to((src / "model.safetensors").resolve())
+    model, processor = load(str(overlay))
+    return model, processor, src
+
+
+class NoRepeatNGram:
+    """Bans every token that would complete an n-gram already present in the last
+    `window` prompt+generated tokens — SlidingWindowNoRepeatNGramProcessor's CPU rule."""
+
+    def __init__(self, n=NGRAM_SIZE, window=NGRAM_WINDOW):
+        self.n, self.window = n, window
+
+    def __call__(self, tokens, logits):
+        history = np.array(tokens).tolist()
+        n = self.n
+        if len(history) < n:
+            return logits
+        prefix = history[-(n - 1):]
+        banned = set()
+        for i in range(max(0, len(history) - self.window), len(history) - n + 1):
+            if history[i:i + n - 1] == prefix:
+                banned.add(history[i + n - 1])
+        if not banned:
+            return logits
+        mask = np.zeros(logits.shape[-1], dtype=bool)
+        mask[sorted(banned)] = True
+        return mx.where(mx.array(mask)[None, :], mx.array(-float("inf"), dtype=logits.dtype), logits)
+
+
+def pages_for(input_path, pages_root):
+    p = Path(input_path)
+    if p.is_dir():
+        return sorted(str(x) for x in p.iterdir() if x.suffix.lower() in IMAGE_EXTENSIONS)
+    if p.suffix.lower() in IMAGE_EXTENSIONS:
+        return [str(p)]
+    if pages_root is None:
+        raise SystemExit(f"{input_path} is a PDF: dump its pages with ocrduet --dump-pages and pass --pages-root")
+    d = Path(pages_root) / p.stem
+    pages = sorted(str(x) for x in d.glob("page-*.png"))
+    if not pages:
+        raise SystemExit(f"no page-*.png under {d}")
+    return pages
+
+
+class Runner:
+    def __init__(self, ids_only=False):
+        self.loaded = {}
+        self.ids_only = ids_only
+
+    def get(self, kind):
+        if kind not in self.loaded:
+            log("loading", kind)
+            self.loaded[kind] = load_deepseek() if kind == "deepseek" else load_unlimited()
+            proc = self.loaded[kind][1]
+            log("tokenizer", type(proc.tokenizer).__name__, "Hello world ->",
+                proc.tokenizer.encode("Hello world", add_special_tokens=False))
+        return self.loaded[kind]
+
+    def one(self, kind, images, prompt_text, max_tokens, fused):
+        from mlx_vlm import generate
+        from mlx_vlm.generate.ar import DEFAULT_PREFILL_STEP_SIZE
+        from mlx_vlm.generate.common import _chunked_prefill_enabled
+        from mlx_vlm.prompt_utils import apply_chat_template
+
+        model, processor, _ = self.get(kind)
+        prompt = apply_chat_template(processor, model.config, prompt_text, num_images=len(images))
+        seen = {}
+        original = processor.process_one
+
+        def recording(*a, **k):
+            out = original(*a, **k)
+            ids = np.array(out["input_ids"]).tolist()[0]
+            mask = np.array(out["images_seq_mask"]).tolist()[0]
+            seen.update(n_ids=len(ids), mask_sum=int(sum(mask)),
+                        non_image=[(i, t) for i, (t, m) in enumerate(zip(ids, mask)) if not m])
+            return out
+
+        processor.process_one = recording
+        kwargs = dict(cropping=False, image_size=1024) if fused else {}
+        try:
+            if self.ids_only:
+                from mlx_vlm.utils import prepare_inputs
+
+                prepare_inputs(processor, images=images, prompts=prompt,
+                               image_token_index=getattr(model.config, "image_token_index", None), **kwargs)
+                text, n_gen = "", 0
+            else:
+                result = generate(model=model, processor=processor, image=images, prompt=prompt,
+                                  max_tokens=max_tokens, temperature=0.0, verbose=False,
+                                  logits_processors=[NoRepeatNGram()] if fused else None, **kwargs)
+                text, n_gen = result.text, getattr(result, "generation_tokens", None)
+        finally:
+            processor.process_one = original
+        chunked = seen.get("n_ids", 0) > DEFAULT_PREFILL_STEP_SIZE and _chunked_prefill_enabled(model)
+        info = dict(rendered_prompt=prompt, prompt_tokens=seen.get("n_ids"), image_tokens=seen.get("mask_sum"),
+                    non_image_ids=seen.get("non_image"), generated_tokens=n_gen, chunked_prefill=chunked)
+        log(f"{kind} pages={len(images)} prompt={prompt!r} n_ids={info['prompt_tokens']} "
+            f"mask_sum={info['image_tokens']} non_image={info['non_image_ids']} chunked_prefill={chunked} "
+            f"generated={n_gen}")
+        return text, info
+
+    def run(self, kind, pages, prompt_text, fused, max_tokens=None):
+        runs = []
+        if fused:
+            max_tokens = max_tokens or 32768
+            parts = []
+            for start in range(0, len(pages), FUSED_CHUNK_PAGES):
+                text, info = self.one(kind, pages[start:start + FUSED_CHUNK_PAGES], prompt_text, max_tokens, True)
+                parts.append(text)
+                runs.append(info)
+            return PAGE_MARKER.join(parts), runs
+        max_tokens = max_tokens or 8192
+        out = ""
+        for i, page in enumerate(pages):
+            if i > 0:
+                out += f"\n\n----- page {i + 1} -----\n\n"
+            text, info = self.one(kind, [page], prompt_text, max_tokens, False)
+            out += text
+            runs.append(info)
+        return out, runs
+
+
+def meta_for(kind, pages, prompt_text, fused, max_tokens, runs):
+    import mlx_vlm
+    import transformers
+
+    repo, rev = DEEPSEEK if kind == "deepseek" else UNLIMITED
+    return {
+        "generator": "scripts/python-reference.py",
+        "model_id": repo,
+        "hf_revision": rev,
+        "model_type_loaded": "deepseekocr" if kind == "deepseek" else "unlimited-ocr",
+        "tokenizer": "PreTrainedTokenizerFast.from_pretrained(pack) (pack tokenizer.json)",
+        "mlx_vlm_version": getattr(mlx_vlm, "__version__", "unknown"),
+        "transformers_version": transformers.__version__,
+        "prompt": prompt_text,
+        "mode": "base (cropping=False, image_size=1024)" if fused
+        else f"gundam (tile cap {9 if kind == 'deepseek' else 32})",
+        "fused_chunk_pages": FUSED_CHUNK_PAGES if fused else None,
+        "no_repeat_ngram": {"n": NGRAM_SIZE, "window": NGRAM_WINDOW} if fused else None,
+        "temperature": 0.0,
+        "max_tokens": max_tokens or (32768 if fused else 8192),
+        "pages": [Path(p).name for p in pages],
+        "generations": [{k: v for k, v in r.items() if k != "rendered_prompt"} for r in runs],
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--manifest", default="Fixtures/MANIFEST.json")
+    ap.add_argument("--name", action="append", help="manifest row(s) to regenerate (default: all)")
+    ap.add_argument("--pages-root", help="parent of per-PDF page dumps (ocrduet --dump-pages)")
+    ap.add_argument("--ids-only", action="store_true", help="print prompt ids; do not generate")
+    ap.add_argument("--input", help="ad hoc: document path instead of manifest rows")
+    ap.add_argument("--model", choices=["deepseek", "unlimited"])
+    ap.add_argument("--prompt")
+    ap.add_argument("--fused", action="store_true")
+    ap.add_argument("--max-tokens", type=int)
+    ap.add_argument("--out", help="ad hoc: output text file")
+    args = ap.parse_args()
+
+    runner = Runner(ids_only=args.ids_only)
+    if args.input:
+        kind = args.model or "unlimited"
+        prompt = args.prompt or (FUSED_PROMPT if args.fused else REGISTERED_PROMPT[kind])
+        pages = pages_for(args.input, args.pages_root)
+        t0 = time.time()
+        text, runs = runner.run(kind, pages, prompt, args.fused, args.max_tokens)
+        log(f"done in {time.time() - t0:.1f}s, {len(text.encode())} bytes")
+        if args.out and not args.ids_only:
+            Path(args.out).write_text(text, encoding="utf-8")
+            meta = meta_for(kind, pages, prompt, args.fused, args.max_tokens, runs)
+            Path(args.out.removesuffix(".txt") + ".meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        return
+
+    rows = json.load(open(args.manifest))["fixtures"]
+    done = set()
+    for row in rows:
+        if args.name and row["name"] not in args.name:
+            continue
+        target = row.get("python")
+        if not target or target in done:
+            continue
+        done.add(target)
+        kind, fused = row["model"], row["fused"]
+        prompt = row["prompt"] or (FUSED_PROMPT if fused else REGISTERED_PROMPT[kind])
+        pages = pages_for(row["input"], args.pages_root)
+        log(f"== {row['name']} -> {target}")
+        t0 = time.time()
+        text, runs = runner.run(kind, pages, prompt, fused, args.max_tokens)
+        log(f"== {row['name']} done in {time.time() - t0:.1f}s, {len(text.encode())} bytes")
+        if args.ids_only:
+            continue
+        Path(target).write_text(text, encoding="utf-8")
+        meta = meta_for(kind, pages, prompt, fused, args.max_tokens, runs)
+        meta["input"] = row["input"]
+        Path(target.removesuffix(".txt") + ".meta.json").write_text(
+            json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

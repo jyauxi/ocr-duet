@@ -1,11 +1,69 @@
 {
+  "generator": "scripts/python-reference.py",
   "model_id": "mlx-community/DeepSeek-OCR-4bit",
   "hf_revision": "4958b6b0d46d7dc3cf27556989dab659996ea426",
-  "image": "Fixtures/gold/table-quarterly.png",
-  "mlx_vlm_version": "0.6.6",
-  "prompt": "<|grounding|>Convert the document to markdown.",
   "model_type_loaded": "deepseekocr",
-  "model_type_on_hub": "deepseekocr",
-  "remapped_deepseekocr_shim_to_unlimited_ocr": false,
-  "processor_load_note": "AutoProcessor bypassed; DeepseekOCRProcessor constructed directly from LlamaTokenizerFast + processor_config.json (see script header)"
+  "tokenizer": "PreTrainedTokenizerFast.from_pretrained(pack) (pack tokenizer.json)",
+  "mlx_vlm_version": "0.6.6",
+  "transformers_version": "5.15.1",
+  "prompt": "<|grounding|>Convert the document to markdown.",
+  "mode": "gundam (tile cap 9)",
+  "fused_chunk_pages": null,
+  "no_repeat_ngram": null,
+  "temperature": 0.0,
+  "max_tokens": 8192,
+  "pages": [
+    "table-quarterly.png"
+  ],
+  "generations": [
+    {
+      "prompt_tokens": 903,
+      "image_tokens": 893,
+      "non_image_ids": [
+        [
+          0,
+          0
+        ],
+        [
+          894,
+          201
+        ],
+        [
+          895,
+          128820
+        ],
+        [
+          896,
+          21842
+        ],
+        [
+          897,
+          270
+        ],
+        [
+          898,
+          4940
+        ],
+        [
+          899,
+          304
+        ],
+        [
+          900,
+          2121
+        ],
+        [
+          901,
+          7919
+        ],
+        [
+          902,
+          16
+        ]
+      ],
+      "generated_tokens": 298,
+      "chunked_prefill": false
+    }
+  ],
+  "input": "Fixtures/gold/table-quarterly.png"
 }

@@ -1,13 +1,49 @@
 {
-  "model_dir_kind": "deepseek",
-  "pack": "4958b6b0d46d7dc3cf27556989dab659996ea426",
-  "mlx_vlm_version": "0.6.6",
-  "prompt": "Free OCR.",
-  "temperature": 0.0,
-  "pages": [
-    "Fixtures/sample.pdf#page-01 (rendered by ocrduet --dump-pages at 2x)"
-  ],
+  "generator": "scripts/python-reference.py",
   "model_id": "mlx-community/DeepSeek-OCR-4bit",
-  "max_tokens": 2048,
-  "mode": "gundam (processor default)"
+  "hf_revision": "4958b6b0d46d7dc3cf27556989dab659996ea426",
+  "model_type_loaded": "deepseekocr",
+  "tokenizer": "PreTrainedTokenizerFast.from_pretrained(pack) (pack tokenizer.json)",
+  "mlx_vlm_version": "0.6.6",
+  "transformers_version": "5.15.1",
+  "prompt": "Free OCR.",
+  "mode": "gundam (tile cap 9)",
+  "fused_chunk_pages": null,
+  "no_repeat_ngram": null,
+  "temperature": 0.0,
+  "max_tokens": 8192,
+  "pages": [
+    "page-01.png"
+  ],
+  "generations": [
+    {
+      "prompt_tokens": 908,
+      "image_tokens": 903,
+      "non_image_ids": [
+        [
+          0,
+          0
+        ],
+        [
+          904,
+          201
+        ],
+        [
+          905,
+          21431
+        ],
+        [
+          906,
+          126041
+        ],
+        [
+          907,
+          16
+        ]
+      ],
+      "generated_tokens": 105,
+      "chunked_prefill": false
+    }
+  ],
+  "input": "Fixtures/sample.pdf"
 }

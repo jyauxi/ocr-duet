@@ -1,11 +1,69 @@
 {
+  "generator": "scripts/python-reference.py",
   "model_id": "mlx-community/DeepSeek-OCR-4bit",
   "hf_revision": "4958b6b0d46d7dc3cf27556989dab659996ea426",
-  "image": "Fixtures/gold/invoice-acme.png",
-  "mlx_vlm_version": "0.6.6",
-  "prompt": "<|grounding|>Convert the document to markdown.",
   "model_type_loaded": "deepseekocr",
-  "model_type_on_hub": "deepseekocr",
-  "remapped_deepseekocr_shim_to_unlimited_ocr": false,
-  "processor_load_note": "AutoProcessor bypassed; DeepseekOCRProcessor constructed directly from LlamaTokenizerFast + processor_config.json (see script header)"
+  "tokenizer": "PreTrainedTokenizerFast.from_pretrained(pack) (pack tokenizer.json)",
+  "mlx_vlm_version": "0.6.6",
+  "transformers_version": "5.15.1",
+  "prompt": "<|grounding|>Convert the document to markdown.",
+  "mode": "gundam (tile cap 9)",
+  "fused_chunk_pages": null,
+  "no_repeat_ngram": null,
+  "temperature": 0.0,
+  "max_tokens": 8192,
+  "pages": [
+    "invoice-acme.png"
+  ],
+  "generations": [
+    {
+      "prompt_tokens": 913,
+      "image_tokens": 903,
+      "non_image_ids": [
+        [
+          0,
+          0
+        ],
+        [
+          904,
+          201
+        ],
+        [
+          905,
+          128820
+        ],
+        [
+          906,
+          21842
+        ],
+        [
+          907,
+          270
+        ],
+        [
+          908,
+          4940
+        ],
+        [
+          909,
+          304
+        ],
+        [
+          910,
+          2121
+        ],
+        [
+          911,
+          7919
+        ],
+        [
+          912,
+          16
+        ]
+      ],
+      "generated_tokens": 240,
+      "chunked_prefill": false
+    }
+  ],
+  "input": "Fixtures/gold/invoice-acme.png"
 }

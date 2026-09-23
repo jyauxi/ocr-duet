@@ -1,9 +1,49 @@
 {
+  "generator": "scripts/python-reference.py",
   "model_id": "majentik/Unlimited-OCR-MLX-6bit",
-  "image": "Fixtures/gold/dense-policy.png",
-  "mlx_vlm_version": "0.6.6",
-  "prompt": "document parsing.",
+  "hf_revision": "26a04c8aa028da42e2ac1dd8a7bc66643a1930f6",
   "model_type_loaded": "unlimited-ocr",
-  "model_type_on_hub": "deepseekocr",
-  "remapped_deepseekocr_shim_to_unlimited_ocr": true
+  "tokenizer": "PreTrainedTokenizerFast.from_pretrained(pack) (pack tokenizer.json)",
+  "mlx_vlm_version": "0.6.6",
+  "transformers_version": "5.15.1",
+  "prompt": "document parsing.",
+  "mode": "gundam (tile cap 32)",
+  "fused_chunk_pages": null,
+  "no_repeat_ngram": null,
+  "temperature": 0.0,
+  "max_tokens": 8192,
+  "pages": [
+    "dense-policy.png"
+  ],
+  "generations": [
+    {
+      "prompt_tokens": 1518,
+      "image_tokens": 1513,
+      "non_image_ids": [
+        [
+          0,
+          0
+        ],
+        [
+          1514,
+          34030
+        ],
+        [
+          1515,
+          76466
+        ],
+        [
+          1516,
+          16
+        ],
+        [
+          1517,
+          223
+        ]
+      ],
+      "generated_tokens": 716,
+      "chunked_prefill": false
+    }
+  ],
+  "input": "Fixtures/gold/dense-policy.png"
 }
