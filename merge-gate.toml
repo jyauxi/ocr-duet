@@ -1,18 +1,22 @@
 # ocr-duet's merge procedure, run by the maintainer's shared merge engine (`merge-gate`; its
 # engine.md reference documents every key). `scripts/merge.sh <branch>...` runs it.
 #
-# A docs or comments change runs nothing. Code runs the lanes of the changed paths: `unit`
+# A docs or comments change runs nothing. Code runs the lanes of the changed paths: `scripts`
+# (the gate helpers' Python tests), `unit`
 # (builds every target, the app included, and runs the non-tensor unit tests) and `duet-gate`
 # (the app gate: every manifest row through both packs, byte-exact against Fixtures/expected/;
 # the definition of done for engine work). `book-gate` (the 92-page fused book scan) runs with
 # the release lanes: `scripts/merge.sh --release-lanes`, or by itself when a code merge finds
 # them over 30 days old. The gates read the two model packs (see CLAUDE.md, Model resolution).
 #
-# Limits: about twice the lane's cold-build time; 30m until measured.
+# Limits: about twice the lane's cold-build time. Measured 2026-11-17 (Xcode 27.2, M4 Max), from
+# an empty build folder with packages cached: scripts 1 s · unit 92 s (debug build of the engine,
+# 22 tests) · duet-gate 135 s (release build, 8 rows) · book-gate 590 s (92 pages fused). A
+# first clone of the dependencies adds a few minutes.
 
 engine = 1
 main = "main"
-order = ["procedure", "unit", "duet-gate", "book-gate"]
+order = ["procedure", "scripts", "unit", "duet-gate", "book-gate"]
 doc_lanes = []
 unmapped = ["unit", "duet-gate"]
 manifest_lanes = ["unit", "duet-gate"]
@@ -24,20 +28,24 @@ ignore = ["*.md", "LICENSE", ".gitignore", "design/", "plans/", "docs/",
 command = "merge-gate check-config && merge-gate-guard check -C \"$MERGE_MAIN_WORKTREE\""
 limit = "2m"
 
+[lanes.scripts]
+command = "python3 -m unittest discover scripts/tests"
+limit = "2m"
+
 [lanes.unit]
 command = "swift build --build-tests && swift test --skip-build"
 units = "build"
-limit = "30m"
+limit = "8m"
 
 [lanes.duet-gate]
 command = "scripts/gate.sh"
 units = "build"
-limit = "30m"
+limit = "10m"
 
 [lanes.book-gate]
 command = "scripts/gate-book.sh"
 units = "build"
-limit = "30m"
+limit = "25m"
 
 [[paths]]
 glob = "merge-gate.toml"
@@ -46,6 +54,20 @@ lanes = ["procedure"]
 [[paths]]
 glob = "scripts/merge.sh"
 lanes = ["procedure"]
+
+[[paths]]
+glob = "scripts/tests/"
+lanes = ["scripts"]
+
+[[paths]]
+glob = "scripts/fixture-args.py"
+lanes = ["scripts"]
+also = true
+
+[[paths]]
+glob = "scripts/parity.py"
+lanes = ["scripts"]
+also = true
 
 [[paths]]
 glob = "scripts/gate-book.sh"
@@ -71,3 +93,4 @@ lanes = ["duet-gate"]
 OCRCore = ["unit", "duet-gate"]
 ocrduet = ["unit", "duet-gate"]
 OCRDuetApp = ["unit"]
+OCRCoreTests = ["unit"]

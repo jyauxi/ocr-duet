@@ -2,12 +2,20 @@
 """Print one fixture per line from Fixtures/MANIFEST.json as tab-separated fields:
 name, input, model, fused(0/1), require_detections(0/1), expected, python, prompt.
 Shared by gate.sh and bless.sh so both read the same manifest the same way.
-Optional argument: a fixture name to print only that one."""
+A row with a "skip" reason is left out of the full list; `--skipped` prints those rows
+instead, as name and reason. Optional argument: a fixture name to print only that one,
+skipped or not (bless.sh blesses a skipped row before its skip is removed)."""
 import json, sys
 m = json.load(open("Fixtures/MANIFEST.json"))
-want = sys.argv[1] if len(sys.argv) > 1 else None
+arg = sys.argv[1] if len(sys.argv) > 1 else None
 for f in m["fixtures"]:
-    if want and f["name"] != want:
+    if arg == "--skipped":
+        if f.get("skip"):
+            print("\t".join([f["name"], f["skip"]]))
+        continue
+    if arg and f["name"] != arg:
+        continue
+    if not arg and f.get("skip"):
         continue
     print("\t".join([f["name"], f["input"], f["model"], "1" if f["fused"] else "0",
                      "1" if f["require_detections"] else "0", f["expected"], f["python"] or "",

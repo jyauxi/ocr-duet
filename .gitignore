@@ -2,3 +2,4 @@
 .DS_Store
 default.profraw
 .claude/worktrees/
+__pycache__/
