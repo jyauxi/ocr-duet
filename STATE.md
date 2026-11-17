@@ -20,11 +20,12 @@
   `Fixtures/MANIFEST.json`: both packs, every registered prompt mode, DeepSeek grounding
   with `parseDetections` asserted, fused multipage; byte-exact against
   `Fixtures/expected/`, line distance to the mlx-vlm 0.6.6 reference in `Fixtures/python/`
-  printed beside each row. Plan: [one-gate](plans/one-gate.md). **At the pin the gate is
-  8 PASS / 2 SKIP, exit 0.** Each skipped row carries its reason in the manifest:
-  `table-quarterly.deepseek.grounding` has no expected file because `53b39ef` degenerates
-  on that page (`4.5% …` to the cap, 0 boxes) where the unpushed PR-473 head yields six, and
-  `invoice-acme.unlimited.detect` needs the layout-box parser that follows `53b39ef`.
+  printed beside each row. Plan: [one-gate](plans/one-gate.md). **On branch
+  `pr473-local-proof`, against the local engine head `069b450`, the gate is 10 PASS /
+  0 SKIP and the book scan passes (2026-11-17).** Every expected file was re-blessed there
+  because every row moved closer to Python (README lists the distances); the book's
+  chunk-2 derailment is gone (word match to the source 0.625 → 0.938, Python 0.944).
+  `main` still pins `53b39ef` (8 PASS / 2 SKIP) until the engine is pushed.
 
 - **Tests and merging (2026-11-17).** `swift test` runs `Tests/OCRCoreTests` (non-tensor
   rules: model resolution, prompts, documents, the `--check` comparison);
@@ -37,11 +38,10 @@
 
 ## Next
 
-- After PR 473's push: bump `PR_REVISION` to the pushed head, re-run the gate, bless
-  `table-quarterly.deepseek.grounding`, remove both manifest `skip` reasons, and re-bless the two DeepSeek rows whose bytes move
-  with the placeholder fix (`receipt-green-valley.deepseek`,
-  `invoice-acme.deepseek.grounding`), cause named. Then retire the standalone gold harness
-  in mlx-swift-lm's evidence tree (plan step 7).
+- After PR 473's push: on `pr473-local-proof`, switch back with `scripts/use-dependency.sh
+  fork`, bump `PR_REVISION` to the pushed head, update the docs that name the pin, re-run
+  the gate and the book scan, and merge. Then retire the standalone gold harness in
+  mlx-swift-lm's evidence tree (plan step 7).
 - App screenshots in `design/two-pane/` predate the 4-bit pack switch; the only visible
   change is the "5bit" in the per-page block label. Re-capture when the app is next
   relaunched for another reason.
@@ -50,7 +50,8 @@
 
 ## Known gaps
 
-- Two gate rows are skipped until the pin moves past `53b39ef` (see Now). (2026-11-17)
+- On `main`, two gate rows are skipped until the pin moves past `53b39ef`; the branch
+  `pr473-local-proof` removes the skips and waits for the engine push. (2026-11-17)
 - `scripts/merge.sh` needs the maintainer's merge engine (`merge-gate`), which is not part of
   this repository; the app, CLI and gate do not need it. (2026-11-17)
 - `main` is ahead of `origin/main`; the maintainer pushes. (2026-11-17)

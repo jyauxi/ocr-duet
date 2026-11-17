@@ -168,15 +168,14 @@ mlx-vlm does not, so Python's output carries long counting runs the guard suppre
 The gate needs both packs, so a first run downloads them (≈5.7 GB — see above). After that it
 is fast: about 40 s of generation across the nine runs on an M4 Max.
 
-**Two rows are skipped at the current pin, on purpose.** `invoice-acme.unlimited.detect` asks
-the port's `parseDetections` for Unlimited-OCR's layout boxes, which the pinned engine cannot
-read yet (the parser fix follows `53b39ef` on the PR branch). And `table-quarterly.deepseek.grounding` has
-no expected file: the pinned engine (`53b39ef`) degenerates on that page in grounding mode,
-emitting `4.5% 4.5% …` until the token cap and no box at all, while the PR-473 head that
-follows it — which gives DeepSeek-OCR the image placeholder mlx-vlm uses — yields six
-labelled regions. The manifest gives each row a `skip` reason, and the gate prints it as SKIP
-with that reason on every run; when the pin moves the rows run again (the grounding row is
-blessed first) and the skips are removed.
+Every row runs. The expected files were re-blessed at engine `069b450`, the PR-473 head after
+its review fixes, because every row moved closer to its Python reference (line distance,
+blessed at `53b39ef` → live): `sample.deepseek` 8 → 0, `receipt-green-valley.deepseek`
+42 → 0, `sample.unlimited` 13 → 2, `invoice-acme.unlimited` 10 → 6,
+`dense-policy.unlimited` 20 → 18, `multipage.unlimited-fused` 22 → 20,
+`multipage-demo.unlimited-fused` 264 → 154, `invoice-acme.deepseek.grounding` 26 → 15. At
+`53b39ef`, `table-quarterly.deepseek.grounding` degenerated (`4.5% …` to the token cap, no
+box) and Unlimited's layout boxes could not be parsed; both rows now run and pass.
 
 **If another row goes red on your machine, please tell me rather than reading it as a port
 bug.** The check is a byte-exact diff of the entire generation: one divergent token fails it.

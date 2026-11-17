@@ -11,8 +11,9 @@ long-document failure band in detail.
 ## The two in one paragraph
 
 They are the same model with one difference. Unlimited-OCR is DeepSeek-OCR plus a
-different KV-cache policy: in the port it is a 60-line file of typealiases and a
-single `newCache()` override returning a ring cache instead of an unbounded one.
+different KV-cache policy: in the port a `newCache()` override returns a ring cache
+instead of an unbounded one, and three processor rules differ (one bare `<image>`, no
+template-separator trim, a 32-tile cap), set by `DeepseekOCRProcessor.unlimited`.
 Same vision stack (SAM + CLIP), same 16× convolutional compressor, same MoE
 decoder, same processor. What changes is that Unlimited's cache stays a fixed size
 during decode, so output length stops driving memory — which is what makes
@@ -103,10 +104,10 @@ default regardless of what a wider sample would show.
   1–4 px apart; two rows of the gate assert it. On the 5-bit pack grounding degrades on
   both sides (Swift merges the heading regions to one untagged line; Python emits boxes
   with empty bodies), which is why this repo runs the 4-bit pack.
-- **At the pinned engine `53b39ef`, grounding degenerates on `table-quarterly`** —
-  `4.5% 4.5% …` to the token cap, no box. The PR-473 head that follows gives DeepSeek-OCR
-  the `<image>\n` placeholder mlx-vlm uses and the same page yields six regions. Real
-  page, real fix; the gate's red row is that.
+- **At engine `53b39ef`, grounding degenerated on `table-quarterly`** — `4.5% 4.5% …` to
+  the token cap, no box. The later PR-473 head gives DeepSeek-OCR the `<image>\n`
+  placeholder mlx-vlm uses; at `069b450` the page yields its regions, 12 lines from the
+  Python reference, and the gate row passes.
 
 ## Unlimited-OCR
 
