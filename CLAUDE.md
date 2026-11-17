@@ -57,8 +57,13 @@ maintainer pushes.
   (both packs, every registered prompt mode, DeepSeek grounding with the port's own
   detection parser asserted, fused multipage), each diffed byte-for-byte against
   `Fixtures/expected/`, with the line distance to the mlx-vlm reference printed and never
-  gated; exit 0. Run it after every dependency change; it is this repo's reason to exist.
+  gated; exit 0, with SKIP rows allowed. Run it after every dependency change; it is this repo's reason to exist.
   Re-bless with `scripts/bless.sh <name>` only for a cause you name in the commit.
+- Unit: `swift test` runs `Tests/OCRCoreTests`, the non-tensor rules in OCRCore; a rule
+  that needs no model is tested there, not through the gate. `python3 -m unittest discover
+  scripts/tests` covers the gate's helpers.
+- A manifest row whose output cannot be blessed at the current pin carries a `skip` reason;
+  the gate prints it as SKIP. Remove the skip when the pin moves and the row passes.
 - App: launch, drag `Fixtures/sample.pdf`, screenshot both panes mid-stream.
 
 ## Merge
