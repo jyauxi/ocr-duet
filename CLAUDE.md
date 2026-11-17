@@ -60,3 +60,9 @@ maintainer pushes.
   gated; exit 0. Run it after every dependency change; it is this repo's reason to exist.
   Re-bless with `scripts/bless.sh <name>` only for a cause you name in the commit.
 - App: launch, drag `Fixtures/sample.pdf`, screenshot both panes mid-stream.
+
+## Merge
+`scripts/merge.sh <branch>` is the only way `main` moves; its rules are `merge-gate.toml`,
+run by the maintainer's shared merge engine `merge-gate` (not needed to build, run or gate
+the app). A docs or comments change runs no build; code runs the lanes its paths map to
+(`unit`, `duet-gate`); `scripts/merge.sh --release-lanes` adds the book scan.
