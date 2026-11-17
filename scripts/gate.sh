@@ -3,7 +3,8 @@
 # branch still produces, byte for byte, the blessed output for every fixture in
 # Fixtures/MANIFEST.json: both packs, every registered prompt mode, DeepSeek
 # grounding (with the port's own detection parser asserted), and fused multipage.
-# Each row also prints the line distance to the Python mlx-vlm reference beside
+# A row with a "skip" reason in the manifest prints SKIP and is not run (its blessed
+# output waits on a pin move). Each row also prints the line distance to the Python mlx-vlm reference beside
 # the expected file — reported, never gated. Run after every dependency change.
 set -u
 cd "$(dirname "$0")/.."
@@ -29,6 +30,9 @@ while IFS=$'\t' read -r name input model fused detect expected python prompt; do
     [ -n "$python" ] && [ -f "$python" ] && parity="$(/usr/bin/python3 scripts/parity.py "$python" "$TMP/$name.txt")"
     printf '%-36s %-6s %8s %s\n' "$name" "$([ "$rc" -eq 0 ] && echo PASS || echo FAIL)" "$parity" "$note"
 done < <(/usr/bin/python3 scripts/fixture-args.py)
+while IFS=$'\t' read -r name reason; do
+    printf '%-36s %-6s %8s %s\n' "$name" SKIP - "$reason"
+done < <(/usr/bin/python3 scripts/fixture-args.py --skipped)
 
 rm -rf "$TMP"
 if [ "$fail" -eq 0 ]; then

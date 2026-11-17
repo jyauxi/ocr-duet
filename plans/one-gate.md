@@ -14,7 +14,10 @@ naming the pack revision, prompt, crop mode, token cap and the engine commit tha
 the Swift file. The gate prints, per fixture, PASS/FAIL against the Swift file and the line
 distance to Python, and exits 0 only on byte-exact PASS everywhere. The standalone gold
 harness in mlx-swift-lm's evidence tree is deleted once this gate reproduces its three
-results. Evidence of done: gate exit 0 captured directly; a fixture table in README with one
+results. One exception while PR 473's pin is `53b39ef`: `table-quarterly.deepseek.grounding`
+carries a manifest `skip` reason (the pin degenerates on it) and prints SKIP; it is blessed and
+the skip removed when the pin moves, so the gate can serve as a merge lane meanwhile.
+Evidence of done: gate exit 0 captured directly; a fixture table in README with one
 row per pack × mode; `parseDetections` returns a non-zero count on every grounding fixture,
 asserted by the gate.
 
