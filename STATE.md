@@ -25,6 +25,8 @@
   0 SKIP and the book scan passes (2026-11-17).** Every expected file was re-blessed there
   because every row moved closer to Python (README lists the distances); the book's
   chunk-2 derailment is gone (word match to the source 0.625 → 0.938, Python 0.944).
+  Re-run at engine `f644a27` (five further review fixes, detection parser and tests only):
+  10 PASS / 0 SKIP and the book scan pass, byte-identical, so the files stand.
   `main` still pins `53b39ef` (8 PASS / 2 SKIP) until the engine is pushed.
 
 - **Tests and merging (2026-11-17).** `swift test` runs `Tests/OCRCoreTests` (non-tensor
