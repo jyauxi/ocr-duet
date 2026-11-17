@@ -148,13 +148,10 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    /// Processor context: crop mode for both; Unlimited additionally raises the
-    /// gundam tiling cap to its Python default (`max_num=32` vs DeepSeek's 9).
+    /// Processor context: the crop mode. Each pack's processor owns its gundam tile cap
+    /// (9 DeepSeek, 32 Unlimited), so no cap is passed here.
     func additionalContext(mode: OCRMode) -> [String: any Sendable] {
-        switch self {
-        case .deepseek: DeepseekOCRProcessor.modeContext(mode.processorMode)
-        case .unlimited: DeepseekOCRProcessor.unlimitedContext(mode.processorMode)
-        }
+        DeepseekOCRProcessor.modeContext(mode.processorMode)
     }
 }
 
