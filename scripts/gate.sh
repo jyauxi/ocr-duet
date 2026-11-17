@@ -30,13 +30,15 @@ while IFS=$'\t' read -r name input model fused detect expected python prompt; do
     [ -n "$python" ] && [ -f "$python" ] && parity="$(/usr/bin/python3 scripts/parity.py "$python" "$TMP/$name.txt")"
     printf '%-36s %-6s %8s %s\n' "$name" "$([ "$rc" -eq 0 ] && echo PASS || echo FAIL)" "$parity" "$note"
 done < <(/usr/bin/python3 scripts/fixture-args.py)
+skipped=0
 while IFS=$'\t' read -r name reason; do
     printf '%-36s %-6s %8s %s\n' "$name" SKIP - "$reason"
+    skipped=$((skipped + 1))
 done < <(/usr/bin/python3 scripts/fixture-args.py --skipped)
 
 rm -rf "$TMP"
 if [ "$fail" -eq 0 ]; then
-    echo "[gate] PASS — every fixture byte-identical to Fixtures/expected/" >&2
+    echo "[gate] PASS — every row run is byte-identical to Fixtures/expected/ ($skipped skipped)" >&2
 else
     echo "[gate] FAIL — see the rows above" >&2
 fi

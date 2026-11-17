@@ -69,6 +69,17 @@ glob = "scripts/parity.py"
 lanes = ["scripts"]
 also = true
 
+# OCRCoreTests read these fixtures as files.
+[[paths]]
+glob = "Fixtures/multipage.pdf"
+lanes = ["unit"]
+also = true
+
+[[paths]]
+glob = "Fixtures/gold/"
+lanes = ["unit"]
+also = true
+
 [[paths]]
 glob = "scripts/gate-book.sh"
 lanes = ["book-gate"]
