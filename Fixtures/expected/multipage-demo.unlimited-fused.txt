@@ -1,9 +1,9 @@
 #| Command: swift run -c release ocrduet Fixtures/gold/multipage-demo --model unlimited --fused
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 53b39efe869278766141e2f0c64a64a434dfdc49
+#| Engine: 069b450611d3bde269311892f5d1fa8db2e2b6e3
 123 Industrial Way, Springfield, ST 00000
-<|det|>title [68, 154, 228, 184]<|/det|>INVOICE
+<|det|>title [68, 154, 228, 183]<|/det|>INVOICE
 <|det|>text [67, 208, 334, 230]<|/det|>Invoice #INV-2026-0042
 <|det|>text [68, 245, 250, 266]<|/det|>Bill To: Jane Doe
 <|det|>text [68, 281, 238, 300]<|/det|>Date: 2026-07-15
@@ -12,211 +12,98 @@
 <|det|>footer [67, 891, 497, 909]<|/det|>Payment due within 30 days. Thank you for your business.
 <PAGE><|det|>title [68, 33, 661, 60]<|/det|>GREEN VALLEY MARKET
 <|det|>text [68, 75, 289, 96]<|/det|>14 Orchard Lane
-<|det|>text [68, 103, 325, 124]<|/det|>Tel: (555) 010-2211
+<|det|>text [68, 103, 327, 124]<|/det|>Tel: (555) 010-2211
 <|det|>title [68, 152, 245, 177]<|/det|>RECEIPT
 <|det|>text [68, 195, 343, 215]<|/det|>Order #GV-88421
 <|det|>text [68, 228, 357, 248]<|/det|>2026-07-18 14:32
 <|det|>text [68, 292, 834, 316]<|/det|>Organic Apples 1lb 3.49
 <|det|>text [68, 329, 834, 351]<|/det|>Whole Milk Gallon 4.29
-<|det|>text [68, 366, 834, 389]<|/det|>Sourdough Loaf 5.50
+<|det|>text [68, 366, 834, 388]<|/det|>Sourdough Loaf 5.50
 <|det|>text [68, 403, 834, 425]<|/det|>Cheddar Block 8oz 3.99
 <|det|>text [68, 472, 850, 495]<|/det|>SUBTOTAL 17.27
 <|det|>text [68, 510, 834, 532]<|/det|>TAX 1.38
 <|det|>text [68, 560, 830, 587]<|/det|>TOTAL 18.65
-<|det|>text [68, 848, 388, 871]<|/det|>Thank you for shopping
-<|det|>text [68, 886, 405, 909]<|/det|>with Green Valley Market!
+<|det|>text [68, 848, 395, 871]<|/det|>Thank you for shopping
+<|det|>text [68, 886, 409, 909]<|/det|>with Green Valley Market!
 <PAGE><|det|>title [50, 55, 411, 94]<|/det|>Quarterly Sales Summary
-<|det|>title [50, 109, 172, 139]<|/det|>FY2026 Q2
+<|det|>title [50, 109, 172, 137]<|/det|>FY2026 Q2
 <|det|>text [49, 150, 427, 174]<|/det|>Prepared for Regional Ops. USIS thousands.
 <|det|>text [49, 224, 124, 251]<|/det|>Region
-<|det|>text [49, 274, 124, 298]<|/det|>North
-<|det|>text [49, 313, 124, 336]<|/det|>South
-<|det|>text [49, 352, 124, 375]<|/det|>East
-<|det|>text [49, 391, 124, 414]<|/det|>West
-<|det|>text [49, 430, 124, 453]<|/det|>Total
-<|det|>text [49, 454, 124, 476]<|/det|>1
-<|det|>text [49, 476, 124, 499]<|/det|>1
-<|det|>text [49, 499, 124, 522]<|/det|>1
-<|det|>text [49, 522, 124, 545]<|/det|>1
-<|det|>text [49, 545, 124, 568]<|/det|>1
-<|det|>text [49, 568, 124, 591]<|/det|>1
-<|det|>text [49, 591, 124, 614]<|/det|>1
-<|det|>text [49, 614, 124, 637]<|/det|>1
-<|det|>text [49, 637, 124, 660]<|/det|>1
-<|det|>text [49, 660, 124, 683]<|/det|>1
-<|det|>text [49, 683, 124, 706]<|/det|>1
-<|det|>text [49, 706, 124, 729]<|/det|>1
-<|det|>text [49, 729, 124, 752]<|/det|>1
-<|det|>text [49, 752, 124, 775]<|/det|>1
-<|det|>text [49, 775, 124, 798]<|/det|>1
-<|det|>text [49, 798, 124, 821]<|/det|>1
-<|det|>text [49, 821, 124, 844]<|/det|>1
-<|det|>text [49, 844, 124, 867]<|/det|>1
-<|det|>text [49, 867, 124, 890]<|/det|>1
-<|det|>text [49, 890, 124, 913]<|/det|>1
-<|det|>text [49, 913, 124, 936]<|/det|>1
-<|det|>text [49, 936, 124, 959]<|/det|>1
-<|det|>text [49, 959, 124, 982]<|/det|>1
-<|det|>text [49, 982, 124, 999]<|/det|>1
-<|det|>text [49, 29, 124, 63]<|/det|>1
-<|det|>text [49, 63, 124, 86]<|/det|>1
-<|det|>text [49, 86, 124, 109]<|/det|>1
-<|det|>text [49, 109, 124, 132]<|/det|>1
-<|det|>text [49, 132, 124, 155]<|/det|>1
-<|det|>text [49, 155, 124, 178]<|/det|>1
-<|det|>text [49, 178, 124, 201]<|/det|>1
-<|det|>text [49, 201, 124, 224]<|/det|>1
-<|det|>text [49, 224, 124, 247]<|/det|>1
-<|det|>text [49, 247, 124, 270]<|/det|>1
-<|det|>text [49, 270, 124, 293]<|/det|>1
-<|det|>text [49, 293, 124, 316]<|/det|>1
-<|det|>text [49, 316, 124, 339]<|/det|>1
-<|det|>text [49, 339, 124, 362]<|/det|>1
-<|det|>text [49, 362, 124, 385]<|/det|>1
-<|det|>text [49, 385, 124, 408]<|/det|>1
-<|det|>text [49, 408, 124, 431]<|/det|>1
-<|det|>text [49, 431, 124, 454]<|/det|>1
-<|det|>text [49, 454, 124, 477]<|/det|>1
-<|det|>text [49, 477, 124, 499]<|/det|>1
-<|det|>text [49, 499, 124, 522]<|/det|>1
-<|det|>text [49, 522 , 124, 545]<|/det|>1
-<|det|>text [49, 545, 124, 568]<|/det|>1
-<|det|>text [49, 568,  124, 591]<|/det|>1
-<|det|>text [49, 591, 124, 614]<|/det|>1
-<|det|>text [49, 614, 123, 637]<|/det|>1
-<|det|>text [49, 637, 123, 660]<|/det|>1
-<|det|>text [49, 660, 123, 683]<|/det|>1
-<|det|>text [49, 683, 123, 706]<|/det|>1
-<|det|>text [49, 706, 123, 729]<|/det|>1
-<|det|>text [49, 729, 123, 752]<|/det|>1
-<|det|>text [49, 752, 123, 775]<|/det|>1
-<|det|>text [49, 775, 123, 798]<|/det|>1
-<|det|>text [49, 798, 123, 821]<|/det|>1
-<|det|>text [49, 821, 123, 844]<|/det|>1
-<|det|>text [49, 844, 123, 867]<|/det|>1
-<|det|>text [49, 867, 123, 890]<|/det|>1
-<|det|>text [49, 890, 123, 913]<|/det|>1
-<|det|>text [49, 913, 123, 936]<|/det|>1
-<|det|>text [49, 936, 123, 959]<|/det|>1
-<|det|>text [49, 959, 123, 982]<|/det|>1
-<|det|>text [49, 982, 123, 999]<|/det|>1
-<|det|>text [49, 29, 123, 61]<|/det|>1
-<|det|>text [49, 61, 123, 84]<|/det|>1
-<|det|>text [49, 84, 123, 107]<|/det|>1
-<|det|>text [49, 107, 123, 129]<|/det|>1
-<|det|>text [49, 129, 123, 152]<|/det|>1
-<|det|>text [49, 152, 123, 175]<|/det|>1
-<|det|>text [49, 175, 123, 198]<|/det|>1
-<|det|>text [49, 198, 123, 221]<|/det|>1
-<|det|>text [49, 221, 123, 244]<|/det|>1
-<|det|>text [49, 244, 123, 267]<|/det|>1
-<|det|>text [49, 267, 123, 290]<|/det|>1
-<|det|>text [49, 290, 123, 313]<|/det|>1
-<|det|>text [49, 313, 123, 336]<|/det|>1
-<|det|>text [49, 336, 123, 359]<|/det|>1
-<|det|>text [49, 359, 123, 382]<|/det|>1
-<|det|>text [49, 382, 123, 405]<|/det|>1
-<|det|>text [49, 405, 123, 428]<|/det|>1
-<|det|>text [49, 428, 123, 451]<|/det|>1
-<|det|>text [49, 451, 123, 474]<|/det|>1
-<|det|>text [49, 474, 123, 497]<|/det|>1
-<|det|>text [49, 497, 123, 519]<|/det|>1
-<|det|>text [49, 519, 123, 542]<|/det|>1
-<|det|>text [49, 542, 123, 565]<|/det|>1
-<|det|>text [49, 565, 123, 588]<|/det|>1
-<|det|>text [49, 588, 123, 611]<|/det|>1
-<|det|>text [49, 611, 123, 634]<|/det|>1
-<|det|>text [49, 634, 123, 657]<|/det|>1
-<|det|>text [49, 657, 123, 680]<|/det|>1
-<|det|>text [49, 680, 123, 703]<|/det|>1
-<|det|>text [49, 703, 123, 726]<|/det|>1
-<|det|>text [49, 726, 123, 749]<|/det|>1
-<|det|>text [49, 749, 123, 772]<|/det|>1
-<|det|>text [49, 772, 123, 795]<|/det|>1
-<|det|>text [49, 795, 123, 818]<|/det|>1
-<|det|>text [49, 818, 123, 841]<|/det|>1
-<|det|>text [49, 841, 123, 864]<|/det|>1
-<|det|>text [49, 864, 123, 887]<|/det|>1
-<|det|>text [49, 887, 123, 909]<|/det|>1
-<|det|>text [49, 909, 123, 932]<|/det|>1
-<|det|>text [49, 932, 123, 955]<|/det|>1
-<|det|>text [49, 955, 123, 978]<|/det|>1
-<|det|>text [49, 978, 123, 999]<|/det|>1
-<|det|>text [49, 29, 123, 63]<|/det|>1
-<|det|>text [49, 63, 123, 86]<|/det|>1
-<|det|>text [49, 86, 123, 109]<|/det|>1
-<|det|>text [49, 109, 123, 132]<|/det|>1
-<|det|>text [49, 132, 123, 155]<|/det|>1
-<|det|>text [49, 155, 123, 178]<|/det|>1
-<|det|>text [49, 178, 123, 201]<|/det|>1
-<|det|>text [49, 201, 123, 224]<|/det|>1
-<|det|>text [49, 224, 123, 247]<|/det|>1
-<|det|>text [49, 247, 123, 270]<|/det|>1
-<|det|>text [49, 270, 123, 293]<|/det|>1
-<|det|>text [49, 293, 123, 316]<|/det|>1
-<|det|>text [49, 316, 123, 339]<|/det|>1
-<|det|>text [49, 339, 123, 362]<|/det|>1
-<|det|>text [49, 362, 123, 385]<|/det|>1
-<|det|>text [49, 385, 123, 408]<|/det|>1
-<|det|>text [49, 408, 123, 431]<|/det|>1
-<|det|>text [49, 431, 123, 454]<|/det|>1
-<|det|>text [49, 454, 123, 477]<|/det|>1
-<|det|>text [49, 477, 123, 499]<|/det|>1
-<|det|>text [49, 499, 123, 522]<|/det|>1
-<|det|>text [49, 522, 123, 545]<|/det|>1
-<|det|>text [49, 545, 123, 568]<|/det|>1
-<|det|>text [49, 568, 123, 591]<|/det|>1
-<|det|>text [49, 591, 123, 614]<|/det|>1
-<|det|>text [49, 614, 123, 637]<|/det|>1
-<|det|>text [49, 637, 123, 660]<|/det|>1
-<|det|>text [49, 660, 123, 683]<|/det|>1
-<|det|>text [49, 683, 123, 706]<|/det|>1
-<|det|>text [49, 706, 123, 729]<|/det|>1
-<|det|>text [49, 729, 123, 752]<|/det|>1
-<|det|>text [49, 752, 123, 775]<|/det|>1
-<|det|>text [49, 775, 123, 798]<|/det|>1
-<|det|>text [49, 798, 123, 821]<|/det|>1
-<|det|>text [49, 821, 123, 844]<|/det|>1
-<|det|>text [49, 844, 123, 867]<|/det|>1
-<|det|>text [49, 867, 123, 890]<|/det|>1
-<|det|>text [49, 890, 123, 913]<|/det|>1
-<|det|>text [49, 913, 123, 936]<|/det|>1
-<|det|>text [49, 936, 123, 959]<|/det|>1
-<|det|>text [49, 959, 123, 982]<|/det|>1
-<|det|>text [49, 982, 123, 999]<|/det|>1
-<|det|>text [49, 49, 123, 72]<|/det|>1
-<|det|>text [49, 72, 123, 95]<|/det|>1
-<|det|>text [49, 95, 123, 118]<|/det|>1
-<|det|>text [49, 118, 123, 141]<|/det|>1
-<|det|>text [49, 141, 123, 164]<|/det|>1
-<|det|>text [49, 164, 123, 187]<|/det|>1
-<|det|>text [49, 187, 123, 200]<|/det|>1
-<|det|>text [49, 200, 123, 223]<|/det|>1
-<|det|>text [49, 223, 123, 246]<|/det|>1
-<|det|>text [49, 246, 123, 269]<|/det|>1
-<|det|>text [49, 269, 123, 292]<|/det|>1
-<|det|>text [49, 292, 123, 315]<|/det|>1
-<|det|>text [49, 315, 123, 338]<|/det|>1
-<|det|>text [49, 338, 123, 361]<|/det|>1
-<|det|>text [49, 361, 123, 384]<|/det|>1
-<|det|>text [49, 384, 123, 407]<|/det|>1
-<|det|>text [49, 407, 123, 430]<|/det|>1
-<|det|>text [49, 430, 123, 453]<|/det|>1
-<|det|>text [49, 453, 123, 476]<|/det|>1
-<|det|>text [49, 476, 123, 499]<|/det|>1
-<|det|>text [49, 499, 123, 522]<|/det|>1
-<|det|>text [49, 522,
-<|det|>text [49, 522, 123, 545]<|/det|>1
-<|det|>text [49, 545, 123, 568]<|/det|>1
-<PAGE><|det|>title [49, 55, 411, 94]<|/det|>Quarterly Sales Summary
-<|det|>title [49, 115, 170, 140]<|/det|>FY2026 Q2
-<|det|>text [49, 154, 427, 180]<|/det|>Prepared for Regional Ops. Units: USD thousands.
-<|det|>text [49, 234, 631, 265]<|/det|>Region | Q1 | Q2 | Delta | YoY
-<|det|>text [49, 348, 588, 376]<|/det|>North 412 458 +46 11.2%
-<|det|>text [49, 388, 588, 414]<|/det|>South 298 275 -23 -4.1%
-<|det|>text [49, 428, 588, 454]<|/det|>East 501 533 +32 8.0%
-<|det|>text [49, 468, 588, 494]<|/det|>West 360 401 +41 14.5%
-<|det|>text [49, 508, 588, 534]<|/det|>Total 1571 1667 +96 7.8%
-<|det|>text [49, 599, 600, 626]<|/det|>Key takeaway: East and West outpaced plan; South remains under review.
-<|det|>text [49, 651, 325, 675]<|/det|>Table reference: QS-FY2026-Q2
-
+<|det|>text [49, 274, 124, 297]<|/det|>North
+<|det|>text [49, 311, 124, 334]<|/det|>South
+<|det|>text [49, 349, 124, 372]<|/det|>East
+<|det|>text [49, 388, 124, 411]<|/det|>West
+<|det|>text [49, 426, 124, 449]<|/det|>Total
+<|det|>text [49, 504, 124, 537]<|/det|>1
+<|det|>text [49, 556, 201, 584]<|/det|>Key takeaway: East and West
+<|det|>text [49, 610, 124, 634]<|/det|>Table re
+<|det|>text [49, 650, 124, 673]<|/det|>ence: QS
+<|det|>text [49, 688, 124, 711]<|/det|>[Non-Text]
+<|det|>text [49, 726, 124, 749]<|/det|>[Non-Text]
+<|det|>text [49, 764, 124, 787]<|/det|>[Non-Text]
+<|det|>text [49, 803, 124, 826]<|/det|>[Non-Text]
+<|det|>text [49, 842, 124, 865]<|/det|>[Non-Text]
+<|det|>text [49, 881, 124, 904]<|/det|>[Non-Text]
+<|det|>text [49, 920, 124, 943]<|/det|>[Non-Text]
+<|det|>text [49, 959, 124, 982]<|/det|>[Non-Text]
+<|det|>text [49, 99, 124, 137]<|/det|>14 Orchard
+<|det|>text [49, 144, 124, 167]<|/det|>Tel: (555)
+<|det|>text [49, 184, 124, 207]<|/det|>[Non-Text]
+<|det|>text [49, 223, 124, 246]<|/det|>[Non-Text]
+<|det|>text [49, 263, 124, 286]<|/det|>[Non-Text]
+<|det|>text [49, 302, 124, 325]<|/det|>[Non-Text]
+<|det|>text [49, 341, 124, 364]<|/det|>[Non-Text]
+<|det|>text [49, 380, 124, 403]<|/det|>[Non-Text]
+<|det|>text [49, 419, 124, 442]<|/det|>[Non-Text]
+<|det|>text [49, 458, 124, 481]<|/det|>[Non-Text]
+<|det|>text [49, 496, 124, 519]<|/det|>[Non-Text]
+<|det|>text [49, 535, 124, 558]<|/det|>[Non-Text]
+<|det|>text [49, 574, 124, 597]<|/det|>[Non-Text]
+<|det|>text [49, 613, 124, 636]<|/det|>[Non-Text]
+<|det|>text [49, 652, 124, 675]<|/det|>[Non-Text]
+<|det|>text [49, 691, 124, 714]<|/det|>[Non-Text]
+<|det|>text [49, 730, 124, 753]<|/det|>[Non-Text]
+<|det|>text [49, 769, 124, 792]<|/det|>[Non-Text]
+<|det|>text [49, 803, 124, 826]<|/det|>[Non-Text]
+<|det|>text [49, 842]<|/det|>[Non-Text]
+<|det|>text [49, 858, 124, 881]<|/det|>[Non-Text]
+<|det|>text [49, 899, 124, 922]<|/det|>[Non-Text]
+<|det|>text [49, 938, 124, 961]<|/det|>[Non-Text]
+<|det|>text [49, 977, 124, 999]<|/det|>[Non-Text]
+<|det|>text [49, 99, 124, 122]<|/det|>[Non-Text]
+<|det|>text [49, 138, 124, 161]<|/det|>[Non-Text]
+<|det|>text [49, 177, 124, 200]<|/det|>[Non-Text]
+<|det|>text [49, 216, 124, 240]<|/det|>[Non-Text]
+<|det|>text [49, 256, 124, 279]<|/det|>[Non-Text]
+<|det|>text [49, 296, 124, 319]<|/det|>[Non-Text]
+<|det|>text [49, 335, 124, 358]<|/det|>[Non-Text]
+<|det|>text [49, 374, 124, 397]<|/det|>[Non-Text]
+<|det|>text [49, 413, 124, 436]<|/det|>[Non-Text]
+<|det|>text [49, 452, 124, 475]<|/det|>[Non-Text]
+<|det|>text [49, 491, 124, 514]<|/det|>[Non-Text]
+<|det|>text [49, 530, 124, 553]<|/det|>[Non-Text]
+<|det|>text [49, 574, 124, 597]<|/det|>[Non-Text]
+<|det|>text [49, 613， 124, 636]<|/det|>[Non-Text]
+<|det|>text [49, 652, 124, 675]<|/det|>[Non-Text]
+<|det|>text[Non-Text]
+<|det|>text [49, 691, 124, 714]<|/det|>[Non-Text]
+<|det|>text [49, 730, 324, 753]<|/det|>[Non-Text]
+<|det|>text [49, 769, 124, 792]<|/det|>[Non-Text]
+<|det|>text [49 , 808, 124, 831]<|/det|>[Non-Text]
+<|det|>text [49, 848, 124, 871]<|/det|>[Non-Text]
+<|det|>text [49, 887, 124, 910]<|/det|>[Non-Text]
+<|det|>text [49, 926, 124, 949]<|/det|>[Non-Text]
+<|det|>text [49, 965, 124, 988]<|/det|>[Non-Text]
+<|det|>text [49, 99, 124, 124]<|/det|>[Non-Text]
+<|det|>text [49, 138, 124, 163]<|/det|>[Non-Text]
+<|det|>text [49, 178, 124, 202]<|/det|>[Non-Text]
+<|det|>text [49, 218, 124, 242]<|/det|>[Non-Text]
+<|det|>text [49, 256, 124, 279]<|/det|>[Non-Text]
+<|det|>text [49, 296， 124, 319]<|/det|>[Non-Text]
+<|det|>text [49, 335, 124, 358]<|/det|>[Non-Text]
+<|det|>text[Non-Text]
+<|det|>text [49, 374, 124, 397]<|/det|>[Non-Text]
+<|det|>text [49, 413, 123, 436]<|/det|>[Non-Text]
+<|det|>text [49, 452, 124, 475]<|/det|>[Non-Text]
+<|det|>text [49 , 491, 124, 514]<|/det|>[Non-Text]
+<|det|>text [49, 530, 124, 553]<|/det|>[Non-Text]
