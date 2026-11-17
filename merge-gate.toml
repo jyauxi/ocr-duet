@@ -9,7 +9,10 @@
 # the release lanes: `scripts/merge.sh --release-lanes`, or by itself when a code merge finds
 # them over 30 days old. The gates read the two model packs (see CLAUDE.md, Model resolution).
 #
-# Limits: about twice the lane's cold-build time; 30m until measured.
+# Limits: about twice the lane's cold-build time. Measured 2026-11-17 (Xcode 27.2, M4 Max), from
+# an empty build folder with packages cached: scripts 1 s · unit 92 s (debug build of the engine,
+# 22 tests) · duet-gate 135 s (release build, 8 rows) · book-gate 590 s (92 pages fused). A
+# first clone of the dependencies adds a few minutes.
 
 engine = 1
 main = "main"
@@ -32,17 +35,17 @@ limit = "2m"
 [lanes.unit]
 command = "swift build --build-tests && swift test --skip-build"
 units = "build"
-limit = "30m"
+limit = "8m"
 
 [lanes.duet-gate]
 command = "scripts/gate.sh"
 units = "build"
-limit = "30m"
+limit = "10m"
 
 [lanes.book-gate]
 command = "scripts/gate-book.sh"
 units = "build"
-limit = "30m"
+limit = "25m"
 
 [[paths]]
 glob = "merge-gate.toml"
