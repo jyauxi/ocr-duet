@@ -237,10 +237,8 @@ struct OCRDuetCommand: AsyncParsableCommand {
                 .appendingPathExtension("\(variant).txt")
         let expectedText = try String(contentsOf: expectedURL, encoding: .utf8)
 
-        // Trailing-newline-insensitive: the capture redirection appends one.
-        let got = output.trimmingTrailingNewlines()
-        let want = Self.strippingAnnotations(expectedText).trimmingTrailingNewlines()
-        if got == want {
+        let outcome = OCRCheck.compare(output: output, expectedFile: expectedText)
+        if outcome.passed {
             FileHandle.standardError.write(
                 Data("[ocrduet] check PASS against \(expectedURL.path)\n".utf8))
         } else {
@@ -248,27 +246,12 @@ struct OCRDuetCommand: AsyncParsableCommand {
                 Data(
                     """
                     [ocrduet] check FAIL against \(expectedURL.path)
-                    [ocrduet] expected \(want.count) characters, got \(got.count)
-                    [ocrduet] first divergence at character \(got.firstDivergence(from: want))
+                    [ocrduet] expected \(outcome.expectedCount) characters, got \(outcome.actualCount)
+                    [ocrduet] first divergence at character \(outcome.firstDivergence)
 
                     """.utf8))
             throw ExitCode(1)
         }
-    }
-
-    /// Drops a leading run of `#|` annotation lines from an expected file.
-    ///
-    /// Expected files are verbatim model output, and Unlimited-OCR's output opens with a
-    /// line that is not on the page (docs/model-notes.md). Blessing that as ground truth
-    /// with no explanation misleads anyone who opens the file first, so the files carry a
-    /// short `#|` header saying what they are. Only the leading run is stripped, so a
-    /// `#|` the model emits anywhere in the body still counts against the byte-exact diff.
-    static func strippingAnnotations(_ text: String) -> String {
-        var lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-        let header = lines.prefix { $0.hasPrefix("#|") }.count
-        guard header > 0 else { return text }
-        lines.removeFirst(header)
-        return lines.joined(separator: "\n")
     }
 }
 
@@ -303,20 +286,5 @@ private final class DownloadReporter: @unchecked Sendable {
 
     private func gb(_ bytes: Int64) -> String {
         String(format: "%.2f GB", Double(bytes) / 1_000_000_000)
-    }
-}
-
-extension String {
-    fileprivate func trimmingTrailingNewlines() -> String {
-        var s = Substring(self)
-        while s.last == "\n" || s.last == "\r" { s.removeLast() }
-        return String(s)
-    }
-
-    fileprivate func firstDivergence(from other: String) -> Int {
-        for (offset, pair) in zip(self, other).enumerated() where pair.0 != pair.1 {
-            return offset
-        }
-        return Swift.min(count, other.count)
     }
 }

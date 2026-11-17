@@ -49,5 +49,11 @@ let package = Package(
             name: "OCRDuetApp",
             dependencies: ["OCRCore"]
         ),
+        // Non-tensor logic only: SwiftPM's test bundle carries no MLX metallib, so any
+        // tensor evaluation traps here. Model runs are scripts/gate.sh's job.
+        .testTarget(
+            name: "OCRCoreTests",
+            dependencies: ["OCRCore"]
+        ),
     ]
 )
