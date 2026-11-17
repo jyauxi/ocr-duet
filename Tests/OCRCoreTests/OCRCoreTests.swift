@@ -14,6 +14,13 @@ private let root = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 private let fixtures = root.appending(path: "Fixtures")
 
+/// The directory a source resolves to, compared by path: a URL built from a path string and
+/// one appended from a directory URL differ only in a trailing slash.
+private func resolvedPath(_ source: OCRModelSource) -> String? {
+    guard case .directory(let url) = source else { return nil }
+    return url.standardizedFileURL.path
+}
+
 private func scratchDirectory() throws -> URL {
     let dir = FileManager.default.temporaryDirectory
         .appending(path: "ocrcore-tests-\(UUID().uuidString)")
@@ -40,7 +47,7 @@ private func scratchDirectory() throws -> URL {
         let source = try OCRModelKind.deepseek.resolveSource(
             explicitDirectory: dir,
             environment: ["OCRDUET_DEEPSEEK_PATH": "/elsewhere", "OCRDUET_MODELS_DIR": "/packs"])
-        #expect(source == .directory(dir))
+        #expect(resolvedPath(source) == dir.standardizedFileURL.path)
     }
 
     @Test func missingExplicitDirectoryFailsInsteadOfDownloading() {
@@ -55,7 +62,7 @@ private func scratchDirectory() throws -> URL {
         defer { try? FileManager.default.removeItem(at: dir) }
         let source = try OCRModelKind.unlimited.resolveSource(
             environment: ["OCRDUET_UNLIMITED_PATH": dir.path, "OCRDUET_MODELS_DIR": "/packs"])
-        #expect(source == .directory(dir))
+        #expect(resolvedPath(source) == dir.standardizedFileURL.path)
     }
 
     @Test func missingEnvironmentOverrideFails() {
@@ -72,7 +79,7 @@ private func scratchDirectory() throws -> URL {
         try FileManager.default.createDirectory(at: pack, withIntermediateDirectories: true)
         let source = try OCRModelKind.deepseek.resolveSource(
             environment: ["OCRDUET_MODELS_DIR": packs.path])
-        #expect(source == .directory(pack))
+        #expect(resolvedPath(source) == pack.standardizedFileURL.path)
     }
 
     @Test func noLocalPackMeansTheHubByID() throws {
