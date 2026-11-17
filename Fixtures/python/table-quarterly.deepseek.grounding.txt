@@ -1,17 +1,17 @@
-<|ref|>sub_title<|/ref|><|det|>[[51, 51, 411, 96]]<|/det|>
+<|ref|>sub_title<|/ref|><|det|>[[52, 49, 411, 92]]<|/det|>
 # Quarterly Sales Summary 
 
-<|ref|>text<|/ref|><|det|>[[51, 111, 168, 142]]<|/det|>
+<|ref|>text<|/ref|><|det|>[[52, 111, 168, 142]]<|/det|>
 ## FY2026 Q2 
 
-<|ref|>text<|/ref|><|det|>[[51, 160, 425, 187]]<|/det|>
+<|ref|>text<|/ref|><|det|>[[52, 160, 425, 186]]<|/det|>
 Prepared for Regional Ops. Units: USD thousands. 
 
-<|ref|>table<|/ref|><|det|>[[51, 241, 586, 585]]<|/det|>
+<|ref|>table<|/ref|><|det|>[[52, 241, 586, 585]]<|/det|>
 <table><tr><td>Region</td><td>Q1</td><td>Q2</td><td>Delta</td><td>YoY</td></tr><tr><td>North</td><td>412</td><td>458</td><td>+46</td><td>11.2%</td></tr><tr><td>South</td><td>298</td><td>275</td><td>-23</td><td>-4.1%</td></tr><tr><td>East</td><td>501</td><td>533</td><td>+32</td><td>8.0%</td></tr><tr><td>West</td><td>360</td><td>401</td><td>+41</td><td>14.5%</td></tr><tr><td>Total</td><td>1571</td><td>1667</td><td>+96</td><td>7.8%</td></tr></table>
 
-<|ref|>text<|/ref|><|det|>[[51, 647, 595, 672]]<|/det|>
+<|ref|>text<|/ref|><|det|>[[52, 649, 595, 673]]<|/det|>
 Key takeaway: East and West outpaced plan; South remains under review. 
 
-<|ref|>text<|/ref|><|det|>[[51, 707, 325, 735]]<|/det|>
+<|ref|>text<|/ref|><|det|>[[52, 710, 325, 737]]<|/det|>
 **Table reference: QS-FY2026-Q2**

@@ -158,7 +158,8 @@ fused multipage:
 | `multipage-demo.unlimited-fused` | `gold/multipage-demo/` | Unlimited-OCR | `Multi page parsing.`, fused | |
 
 Every row prints PASS or FAIL and a **parity** number: the line distance between the live
-Swift output and the mlx-vlm 0.6.6 output for the same pack and prompt, kept beside the
+Swift output and the mlx-vlm 0.8.0 output (the current release, the reference the maintainer
+reviews against) for the same pack and prompt, kept beside the
 expected file under `Fixtures/python/`. Parity is reported so you can watch it move; it is
 never gated, because Swift and Python differ by a handful of lines on every fixture (box
 coordinates a few pixels apart, a heading labelled `sub_title` on one side and `title` on the
@@ -277,7 +278,7 @@ data:
   and `gold/multipage-demo/`, the invoice, receipt and table again as a three-page set.
   They come from the mullev project's OCR fixture corpus, where the Python references for
   them were captured.
-- `python/` — mlx-vlm 0.6.6 output for each fixture, one `.txt` and one `.meta.json`
+- `python/` — mlx-vlm 0.8.0 output for each fixture, one `.txt` and one `.meta.json`
   naming the pack, prompt, settings and input. For the PDF fixtures the reference ran on
   the very bitmaps `ocrduet --dump-pages` produced, so both sides saw the same pixels.
 - `MANIFEST.json` — the list `scripts/gate.sh` and `scripts/bless.sh` read: input, model,

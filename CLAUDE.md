@@ -58,7 +58,13 @@ maintainer pushes.
   detection parser asserted, fused multipage), each diffed byte-for-byte against
   `Fixtures/expected/`, with the line distance to the mlx-vlm reference printed and never
   gated; exit 0, with SKIP rows allowed. Run it after every dependency change; it is this repo's reason to exist.
-  Re-bless with `scripts/bless.sh <name>` only for a cause you name in the commit.
+  Re-bless with `scripts/bless.sh <name>` only for a cause you name in the commit. The
+  commit records each row's parity before and after. A row whose parity grows is compared
+  line by line, live Swift output against its `Fixtures/python/` file. It may be re-blessed
+  only if every differing line has the same words and differs in `<|det|>` box coordinates
+  by 3 or less, or in a leading markdown marker (`#`, `**`). That is the bf16-level jitter
+  measured on the grounding rows. A changed word means a real regression: find it. The book
+  scan is judged against its source text (word match must not fall), not against Python.
 - Unit: `swift test` runs `Tests/OCRCoreTests`, the non-tensor rules in OCRCore; a rule
   that needs no model is tested there, not through the gate. `python3 -m unittest discover
   scripts/tests` covers the gate's helpers.

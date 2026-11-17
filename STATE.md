@@ -19,7 +19,7 @@
 - **One gate, ten fixture rows (2026-09-15; the tenth since 2026-09-23).** `./scripts/gate.sh` reads
   `Fixtures/MANIFEST.json`: both packs, every registered prompt mode, DeepSeek grounding
   with `parseDetections` asserted, fused multipage; byte-exact against
-  `Fixtures/expected/`, line distance to the mlx-vlm 0.6.6 reference in `Fixtures/python/`
+  `Fixtures/expected/`, line distance to the mlx-vlm 0.8.0 reference in `Fixtures/python/`
   printed beside each row. Plan: [one-gate](plans/one-gate.md). **On branch
   `pr473-local-proof`, against the local engine head `069b450`, the gate is 10 PASS /
   0 SKIP and the book scan passes (2026-11-17).** Every expected file was re-blessed there

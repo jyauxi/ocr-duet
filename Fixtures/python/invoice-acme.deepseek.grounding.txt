@@ -1,18 +1,21 @@
-<|ref|>title<|/ref|><|det|>[[68, 152, 228, 182]]<|/det|>
+<|ref|>title<|/ref|><|det|>[[67, 152, 226, 179]]<|/det|>
 # INVOICE
 
-<|ref|>text<|/ref|><|det|>[[68, 209, 332, 228]]<|/det|>
+<|ref|>text<|/ref|><|det|>[[67, 209, 332, 226]]<|/det|>
 **Invoice #INV-2026-0042**
 
-<|ref|>text<|/ref|><|det|>[[68, 245, 250, 264]]<|/det|>
+<|ref|>text<|/ref|><|det|>[[67, 245, 249, 263]]<|/det|>
 Bill To: Jane Doe
 
-<|ref|>text<|/ref|><|det|>[[68, 280, 238, 297]]<|/det|>
+<|ref|>text<|/ref|><|det|>[[67, 280, 237, 296]]<|/det|>
 Date: 2026-07-15
 
-<|ref|>table<|/ref|><|det|>[[66, 341, 930, 507]]<|/det|>
+<|ref|>table<|/ref|><|det|>[[66, 341, 930, 512]]<|/det|>
 
 <table><tr><td>Description</td><td>Qty</td><td>Unit</td><td>Amount</td></tr><tr><td>Consulting services - Phase 2</td><td>8</td><td>150.00</td><td>1,200.00</td></tr><tr><td>Document scanning kit</td><td>1</td><td>85.00</td><td>85.00</td></tr><tr><td>Rush delivery</td><td>1</td><td>40.00</td><td>40.00</td></tr></table>
 
 <|ref|>text<|/ref|><|det|>[[584, 535, 881, 557]]<|/det|>
 **Total Due** **$1,325.00**
+
+<|ref|>text<|/ref|><|det|>[[67, 890, 496, 902]]<|/det|>
+Payment due within 30 days. Thank you for your business.

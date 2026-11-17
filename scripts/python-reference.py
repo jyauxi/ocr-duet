@@ -36,7 +36,7 @@ produces those files with mlx-vlm's standard path and nothing else:
       swift run -c release ocrduet Fixtures/sample.pdf --model unlimited --fused \\
           --max-tokens 1 --dump-pages /tmp/pages/sample
 
-Usage (from the repository root, in a Python environment with mlx-vlm 0.6.6):
+Usage (from the repository root, in a Python environment with `mlx-vlm==0.8.0`, the current release):
 
     python scripts/python-reference.py --pages-root /tmp/pages            # every row
     python scripts/python-reference.py --pages-root /tmp/pages --name sample.deepseek

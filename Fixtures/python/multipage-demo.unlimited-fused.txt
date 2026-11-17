@@ -1,53 +1,31 @@
-123 Industrial Way, Springfield, ST 00000
-<|det|>title [67, 154, 225, 184]<|/det|>INVOICE
-<|det|>text [67, 208, 331, 229]<|/det|>Invoice #INV-2026-0042
-<|det|>text [67, 245, 248, 266]<|/det|>Bill To: Jane Doe
-<|det|>text [67, 281, 236, 300]<|/det|>Date: 2026-07-15
-<|det|>table [62, 342, 936, 510]<|/det|><table><tr><td>Description</td><td>Qty</td><td>Unit</td><td>Amount</td></tr><tr><td>Consulting services - Phase 2</td><td>8</td><td>150.00</td><td>1,200.00</td></tr><tr><td>Document scanning kit</td><td>1</td><td>85.00</td><td>85.00</td></tr><tr><td>Rush delivery</td><td>1</td><td>40.00</td><td>40.00</td></tr></table>
-<|det|>text [584, 535, 884, 560]<|/det|>Total Due $1,325.00
-<|det|>footer [67, 891, 496, 908]<|/det|>Payment due within 30 days. Thank you for your business.
-<PAGE><|det|>title [60, 33, 661, 63]<|/det|>GREEN VALLEY MARKET
-<|det|>text [60, 75, 289, 97]<|/det|>14 Orchard Lane
-<|det|>text [60, 103, 327, 125]<|/det|>Tel: (555) 010-2211
-<|det|>title [60, 152, 245, 178]<|/det|>RECEIPT
-<|det|>text [60, 195, 343, 216]<|/det|>Order #GV-88421
-<|det|>text [60, 228, 353, 249]<|/det|>2026-07-18 14:32
-<|det|>text [60, 292, 836, 316]<|/det|>Organic Apples 1lb 3.49
-<|det|>text [60, 329, 836, 351]<|/det|>Whole Milk Gallon 4.29
-<|det|>text [60, 366, 836, 389]<|/det|>Sourdough Loaf 5.50
-<|det|>text [60, 403, 836, 425]<|/det|>Cheddar Block 8oz 3.99
-<|det|>text [60, 472, 851, 495]<|/det|>SUBTOTAL 17.27
-<|det|>text [60, 510, 836, 532]<|/det|>TAX 1.38
-<|det|>text [60, 560, 830, 587]<|/det|>TOTAL 18.65
-<|det|>text [58, 848, 388, 871]<|/det|>Thank you for shopping
-<|det|>text [58, 886, 411, 909]<|/det|>with Green Valley Market!
-<PAGE><|det|>title [49, 56, 411, 95]<|/det|>Quarterly Sales Summary
-<|det|>title [50, 109, 172, 139]<|/det|>FY2026 Q2
-<|det|>text [49, 152, 427, 175]<|/det|>Prepared for Regional Ops. USIS thousands.
-<|det|>text [48, 244, 112, 276]<|/det|>Region
-<|det|>text [242, 246, 271, 274]<|/det|>Q1
-<|det|>text [340, 246, 369, 274]<|/det|>Q2
-<|det|>text [399, 246, 460, 274]<|/det|>Delta
-<|det|>text [544, 246, 584, 274]<|/det|>YoY
-<|det|>text [48, 292, 112, 316]<|/det|>North
-<|det|>text [234, 293, 270, 316]<|/det|>412
-<|det|>text [329, 293, 368, 316]<|/det|>458
-<|det|>text [427, 293, 465, 316]<|/det|>+46
-<|det|>text [52, 333, 112, 356]<|/det|>South
-<|det|>text [234, 333, 270, 356]<|/det|>298
-<|det|>text [329, 333, 368, 356]<|/det|>275
-<|det|>text [427, 333, 465, 356]<|/det|>-23
-<|det|>text [52, 373, 102, 395]<|/det|>East
-<|det|>text [234, 373, 270, 395]<|/det|>501
-<|det|>text [329, 373, 368, 395]<|/det|>533
-<|det|>text [427, 373, 465, 395]<|/det|>+32
-<|det|>text [52, 412, 102, 435]<|/det|>West
-<|det|>text [234, 412, 270, 435]<|/det|>360
-<|det|>text [329, 412, 368, 435]<|/det|>401
-<|det|>text [427, 412, 465, 435]<|/det|>+41
-<|det|>text [52, 452, 112, 475]<|/det|>Total
-<|det|>text [427, 452, 465, 475]<|/det|>1667
-<|det|>text [544, 452, 584, 475]<|/det|>+96
-<|det|>text [544, 452, 584, 475]<|/det|>+96
-<|det|>text [48, 523, 595, 551]<|/det|>Key takeaway: East and West outpaced plan; South remains under review.
-<|det|>text [48, 576, 325, 599]<|/det|>Table reference: QS-FY2026-Q2
+<PAGE><|det|>header [68, 37, 375, 67]<|/det|>ACME CORP
+<|det|>header [70, 78, 418, 95]<|/det|>123 Industrial Way, Springfield, ST 00000
+<|det|>title [70, 157, 225, 182]<|/det|>INVOICE
+<|det|>text [69, 204, 331, 222]<|/det|>Invoice #INV-2026-0042
+<|det|>text [70, 233, 241, 252]<|/det|>Bill To: Jane Doe
+<|det|>text [70, 262, 237, 279]<|/det|>Date: 2026-07-15
+<|det|>table [68, 339, 932, 495]<|/det|><table><tr><td>Description</td><td>Qty</td><td>Unit</td><td>Amount</td></tr><tr><td>Consulting services - Phase 2</td><td>8</td><td>150.00</td><td>1,200.00</td></tr><tr><td>Document scanning kit</td><td>1</td><td>85.00</td><td>85.00</td></tr><tr><td>Rush delivery</td><td>1</td><td>40.00</td><td>40.00</td></tr></table>
+<|det|>text [584, 523, 884, 544]<|/det|>Total Due $1,325.00
+<|det|>footer [67, 886, 497, 903]<|/det|>Payment due within 30 days. Thank you for your business.
+<PAGE><|det|>title [57, 40, 671, 65]<|/det|>GREEN VALLEY MARKET
+<|det|>text [57, 72, 264, 89]<|/det|>14 Orchard Lane
+<|det|>text [57, 92, 285, 108]<|/det|>Tel: (555) 010-2211
+<|det|>text [57, 126, 216, 145]<|/det|>RECEIPT
+<|det|>table [57, 155, 931, 201]<|/det|><table><tr><td>Order #GV-88421</td></tr><tr><td>2026-07-18 14:32</td></tr></table>
+<|det|>table [57, 219, 842, 236]<|/det|><table><tr><td>Organic Apples 1lb</td><td>3.49</td></tr></table>
+<|det|>table [57, 245, 842, 262]<|/det|><table><tr><td>Whole Milk Gallon</td><td>4.29</td></tr></table>
+<|det|>table [57, 271, 842, 288]<|/det|><table><tr><td>Sourdough Loaf</td><td>5.50</td></tr></table>
+<|det|>table [57, 297, 842, 314]<|/det|><table><tr><td>Cheddar Block 8oz</td><td>3.99</td></tr></table>
+<|det|>table [57, 339, 851, 356]<|/det|><table><tr><td>SUBTOTAL</td><td>17.27</td></tr></table>
+<|det|>table [57, 365, 842, 382]<|/det|><table><tr><td>TAX</td><td>1.38</td></tr></table>
+<|det|>title [57, 397, 187, 416]<|/det|>TOTAL
+<|det|>title [731, 397, 834, 416]<|/det|>18.65
+<|det|>text [57, 900, 376, 920]<|/det|>Thank you for shopping
+<|det|>text [57, 928, 406, 945]<|/det|>with Green Valley Market!
+<PAGE><|det|>title [57, 92, 410, 120]<|/det|>Quarterly Sales Summary
+<|det|>text [57, 130, 130, 148]<|/det|>FY2026 Q2
+<|det|>text [57, 160, 420, 176]<|/det|>Prepared for Regional Ops. Units: USD thousands.
+<|det|>table [57, 208, 585, 300]<|/det|><table><tr><td>Region</td><td>Q1</td><td>Q2</td><td>Delta</td><td>YoY</td></tr><tr><td>North</td><td>412</td><td>458</td><td>+46</td><td>11.2%</td></tr><tr><td>South</td><td>298</td><td>275</td><td>-23</td><td>-4.1%</td></tr><tr><td>East</td><td>501</td><td>533</td><td>+32</td><td>8.0%</td></tr></table>
+<|det|>table [57, 312, 585, 365]<|/det|><table><tr><td>West</td><td>360</td><td>401</td><td>+41</td><td>14.5%</td></tr><tr><td>Total</td><td>1571</td><td>1667</td><td>+96</td><td>7.8%</td></tr></table>
+<|det|>text [57, 400, 598, 418]<|/det|>Key takeaway: East and West outpaced plan; South remains under review.
+<|det|>text [57, 439, 327, 457]<|/det|>Table reference: QS-FY2026-Q2

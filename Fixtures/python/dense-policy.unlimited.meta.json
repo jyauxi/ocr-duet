@@ -4,8 +4,8 @@
   "hf_revision": "26a04c8aa028da42e2ac1dd8a7bc66643a1930f6",
   "model_type_loaded": "unlimited-ocr",
   "tokenizer": "PreTrainedTokenizerFast.from_pretrained(pack) (pack tokenizer.json)",
-  "mlx_vlm_version": "0.6.6",
-  "transformers_version": "5.15.1",
+  "mlx_vlm_version": "0.8.0",
+  "transformers_version": "5.23.0",
   "prompt": "document parsing.",
   "mode": "gundam (tile cap 32)",
   "fused_chunk_pages": null,
@@ -17,7 +17,7 @@
   ],
   "generations": [
     {
-      "prompt_tokens": 1518,
+      "prompt_tokens": 1517,
       "image_tokens": 1513,
       "non_image_ids": [
         [
@@ -35,13 +35,9 @@
         [
           1516,
           16
-        ],
-        [
-          1517,
-          223
         ]
       ],
-      "generated_tokens": 716,
+      "generated_tokens": 427,
       "chunked_prefill": false
     }
   ],

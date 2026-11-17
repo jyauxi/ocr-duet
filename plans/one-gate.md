@@ -9,7 +9,7 @@ status: active
 `./scripts/gate.sh` is the only end-to-end oracle for the PR-473 branch. It runs both packs
 through every prompt mode the port registers or advertises, plus fused multipage, and each
 fixture carries three things beside the image: the blessed Swift output the gate diffs
-byte-for-byte, the Python mlx-vlm 0.6.6 output for the same pack and prompt, and a meta file
+byte-for-byte, the Python mlx-vlm 0.8.0 output for the same pack and prompt, and a meta file
 naming the pack revision, prompt, crop mode, token cap and the engine commit that produced
 the Swift file. The gate prints, per fixture, PASS/FAIL against the Swift file and the line
 distance to Python, and exits 0 only on byte-exact PASS everywhere. The standalone gold
@@ -50,7 +50,7 @@ degrade differently (Swift merges the heading regions, Python emits six boxes wi
 bodies). So the DeepSeek pack moves to `mlx-community/DeepSeek-OCR-4bit` — the reference
 pack, and 0.5 GB smaller. This regenerates `sample.deepseek.txt`, recorded as such. Python
 references for every fixture are produced with the same pack the gate resolves, through
-mullev's `scripts/parity/python_deepseekocr_baseline.sh` (mlx-vlm 0.6.6, temperature 0),
+`scripts/python-reference.py` (mlx-vlm 0.8.0, pinned exactly; temperature 0),
 with the pack revision in the meta file.
 
 **Parity is reported, not gated.** Swift and Python differ by a known handful of lines on

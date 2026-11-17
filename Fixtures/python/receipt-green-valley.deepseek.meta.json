@@ -4,8 +4,8 @@
   "hf_revision": "4958b6b0d46d7dc3cf27556989dab659996ea426",
   "model_type_loaded": "deepseekocr",
   "tokenizer": "PreTrainedTokenizerFast.from_pretrained(pack) (pack tokenizer.json)",
-  "mlx_vlm_version": "0.6.6",
-  "transformers_version": "5.15.1",
+  "mlx_vlm_version": "0.8.0",
+  "transformers_version": "5.23.0",
   "prompt": "Free OCR.",
   "mode": "gundam (tile cap 9)",
   "fused_chunk_pages": null,
@@ -41,7 +41,7 @@
           16
         ]
       ],
-      "generated_tokens": 361,
+      "generated_tokens": 159,
       "chunked_prefill": false
     }
   ],
