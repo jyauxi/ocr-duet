@@ -27,7 +27,8 @@ produces those files with mlx-vlm's standard path and nothing else:
   prompt+generated tokens, SlidingWindowNoRepeatNGramProcessor.unlimitedOCRMultiPage).
   mlx-vlm has no such processor, so it is passed as a `logits_processors` entry.
 - Greedy (temperature 0); max tokens 8192 per page, 32768 per fused chunk (the CLI
-  defaults); mlx-vlm's default chunked prefill step (2048).
+  defaults); mlx-vlm's default chunked prefill (2048-token chunks, then the last prompt
+  token alone).
 - PDF rows run on the bitmaps the Swift CLI renders. Dump them first, one directory per
   PDF stem, and pass the parent with --pages-root:
 
@@ -159,7 +160,6 @@ class Runner:
 
     def one(self, kind, images, prompt_text, max_tokens, fused):
         from mlx_vlm import generate
-        from mlx_vlm.generate.ar import DEFAULT_PREFILL_STEP_SIZE
         from mlx_vlm.generate.common import _chunked_prefill_enabled
         from mlx_vlm.prompt_utils import apply_chat_template
 
@@ -192,7 +192,8 @@ class Runner:
                 text, n_gen = result.text, getattr(result, "generation_tokens", None)
         finally:
             processor.process_one = original
-        chunked = seen.get("n_ids", 0) > DEFAULT_PREFILL_STEP_SIZE and _chunked_prefill_enabled(model)
+        # 0.8.0 chunks every prompt over one token and runs its last token alone.
+        chunked = seen.get("n_ids", 0) > 1 and _chunked_prefill_enabled(model)
         info = dict(rendered_prompt=prompt, prompt_tokens=seen.get("n_ids"), image_tokens=seen.get("mask_sum"),
                     non_image_ids=seen.get("non_image"), generated_tokens=n_gen, chunked_prefill=chunked)
         log(f"{kind} pages={len(images)} prompt={prompt!r} n_ids={info['prompt_tokens']} "
