@@ -18,10 +18,8 @@ produces those files with mlx-vlm's standard path and nothing else:
   `from_pretrained` that builds it from the pack tokenizer plus `processor_config.json`
   (the same shape as mlx-vlm's own UnlimitedOCRProcessor.from_pretrained), then calls
   `mlx_vlm.load()` as usual. Gundam mode, tile cap 9 (mlx-vlm default).
-- Unlimited-OCR (majentik/Unlimited-OCR-MLX-6bit): the pack ships `model_type:
-  deepseekocr` with `_orig_model_type: unlimited-ocr`. The Swift port loads it as
-  Unlimited-OCR, so the script loads a symlink overlay whose config says
-  `model_type: unlimited-ocr` (weights untouched). Per-page rows run gundam with
+- Unlimited-OCR (mlx-community/Unlimited-OCR-6bit): the pack ships `model_type:
+  unlimited-ocr`, so `mlx_vlm.load()` takes it as it is. Per-page rows run gundam with
   Unlimited's tile cap 32 (mlx-vlm default for that processor).
 - Fused rows (Unlimited "Multi page parsing."): all pages of a chunk in one generation,
   base mode (`cropping=False, image_size=1024`), chunks of 28 pages joined by `<PAGE>`,
@@ -50,7 +48,6 @@ prefill ran; `--ids-only` stops there without generating (the tokenizer proof).
 import argparse
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -58,7 +55,7 @@ import mlx.core as mx
 import numpy as np
 
 DEEPSEEK = ("mlx-community/DeepSeek-OCR-4bit", "4958b6b0d46d7dc3cf27556989dab659996ea426")
-UNLIMITED = ("majentik/Unlimited-OCR-MLX-6bit", "26a04c8aa028da42e2ac1dd8a7bc66643a1930f6")
+UNLIMITED = ("mlx-community/Unlimited-OCR-6bit", "81c32b22db25652dacb0276d8d208619d2c5d7c9")
 REGISTERED_PROMPT = {"deepseek": "Free OCR.", "unlimited": "document parsing."}
 FUSED_PROMPT = "Multi page parsing."
 FUSED_CHUNK_PAGES = 28
@@ -103,19 +100,7 @@ def load_unlimited():
     from mlx_vlm import load
 
     src = snapshot(*UNLIMITED)
-    cfg = json.loads((src / "config.json").read_text(encoding="utf-8"))
-    overlay = Path(tempfile.mkdtemp(prefix="unlimited-ocr-overlay-"))
-    for entry in src.iterdir():
-        if entry.name == "config.json":
-            patched = dict(cfg, model_type="unlimited-ocr")
-            (overlay / entry.name).write_text(json.dumps(patched, indent=2) + "\n", encoding="utf-8")
-        else:
-            (overlay / entry.name).symlink_to(entry.resolve())
-    # The pack's index names a shard the snapshot does not ship.
-    shard = overlay / "model-00001-of-000001.safetensors"
-    if not shard.exists():
-        shard.symlink_to((src / "model.safetensors").resolve())
-    model, processor = load(str(overlay))
+    model, processor = load(str(src))
     return model, processor, src
 
 

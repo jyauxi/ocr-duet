@@ -93,7 +93,7 @@ and the app and the CLI download what they need on first use.
 | Model | Hub id | Download |
 |---|---|---|
 | DeepSeek-OCR | `mlx-community/DeepSeek-OCR-4bit` | ≈2.5 GB |
-| Unlimited-OCR | `majentik/Unlimited-OCR-MLX-6bit` | ≈3.2 GB |
+| Unlimited-OCR | `mlx-community/Unlimited-OCR-6bit` | ≈3.2 GB |
 
 Files land in the Python-compatible Hugging Face cache — `HF_HUB_CACHE`, else
 `$HF_HOME/hub`, else `~/.cache/huggingface/hub` — so a pack you already pulled with

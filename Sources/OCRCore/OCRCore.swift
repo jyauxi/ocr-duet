@@ -35,7 +35,7 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
     public var hubID: String {
         switch self {
         case .deepseek: "mlx-community/DeepSeek-OCR-4bit"
-        case .unlimited: "majentik/Unlimited-OCR-MLX-6bit"
+        case .unlimited: "mlx-community/Unlimited-OCR-6bit"
         }
     }
 
@@ -144,7 +144,7 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
     public var registryID: String {
         switch self {
         case .deepseek: "mlx-community/DeepSeek-OCR-5bit"
-        case .unlimited: "majentik/Unlimited-OCR-MLX-6bit"
+        case .unlimited: "mlx-community/Unlimited-OCR-6bit"
         }
     }
 

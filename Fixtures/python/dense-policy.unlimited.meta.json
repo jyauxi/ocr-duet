@@ -1,7 +1,7 @@
 {
   "generator": "scripts/python-reference.py",
-  "model_id": "majentik/Unlimited-OCR-MLX-6bit",
-  "hf_revision": "26a04c8aa028da42e2ac1dd8a7bc66643a1930f6",
+  "model_id": "mlx-community/Unlimited-OCR-6bit",
+  "hf_revision": "81c32b22db25652dacb0276d8d208619d2c5d7c9",
   "model_type_loaded": "unlimited-ocr",
   "tokenizer": "PreTrainedTokenizerFast.from_pretrained(pack) (pack tokenizer.json)",
   "mlx_vlm_version": "0.8.0",

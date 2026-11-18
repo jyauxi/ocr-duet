@@ -32,7 +32,7 @@ private func scratchDirectory() throws -> URL {
     @Test func localPackSitsUnderTheModelsDirectoryByHubID() {
         let dir = OCRModelKind.unlimited.localPackDirectory(
             environment: ["OCRDUET_MODELS_DIR": "/packs"])
-        #expect(dir.path == "/packs/majentik/Unlimited-OCR-MLX-6bit")
+        #expect(dir.path == "/packs/mlx-community/Unlimited-OCR-6bit")
     }
 
     @Test func emptyModelsDirectoryFallsBackToHomeModels() {
@@ -87,7 +87,7 @@ private func scratchDirectory() throws -> URL {
         defer { try? FileManager.default.removeItem(at: packs) }
         let source = try OCRModelKind.unlimited.resolveSource(
             environment: ["OCRDUET_MODELS_DIR": packs.path])
-        #expect(source == .hub(id: "majentik/Unlimited-OCR-MLX-6bit"))
+        #expect(source == .hub(id: "mlx-community/Unlimited-OCR-6bit"))
     }
 
     @Test func ignoringLocalPacksGoesStraightToTheHub() throws {

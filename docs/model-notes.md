@@ -32,7 +32,7 @@ The registry in mlx-swift-lm records the intended default per pack:
 | pack | `defaultPrompt` | what it selects |
 |---|---|---|
 | `mlx-community/DeepSeek-OCR-4bit` (registered as the 5-bit id) | `Free OCR.` | plain transcription |
-| `majentik/Unlimited-OCR-MLX-6bit` | `document parsing.` | grounded layout |
+| `mlx-community/Unlimited-OCR-6bit` | `document parsing.` | grounded layout |
 
 `Multi page parsing.` is the fused whole-document selector (Python Unlimited's
 `infer_multi`). Trailing whitespace matters: the packs' chat templates append their
@@ -157,9 +157,12 @@ reports it as ignored rather than throwing.
   golden, because `--check` is a byte-exact diff of the whole generation. Each of those
   files carries a `#|` header pointing back here, so nobody meets the fabricated date
   believing it is ground truth.
-- **The published pack ships a stale `model.safetensors.index.json`** naming a shard
-  that is not in the repo. The loader falls back to `model.safetensors`, so it works,
-  but a strict loader would fail.
+- **Two packs, same output.** `mlx-community/Unlimited-OCR-6bit` (registered since
+  2026-11-18) ships `model_type: unlimited-ocr` and a consistent weight index. The older
+  `majentik/Unlimited-OCR-MLX-6bit` ships `model_type: deepseekocr` with
+  `_orig_model_type: unlimited-ocr`, and its index names a shard the repo does not ship.
+  On 2026-11-18 both gave byte-identical output on every Unlimited row, Swift and mlx-vlm
+  0.8.0 alike.
 
 ## Shared quirks
 
