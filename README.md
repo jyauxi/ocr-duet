@@ -169,14 +169,19 @@ mlx-vlm does not, so Python's output carries long counting runs the guard suppre
 The gate needs both packs, so a first run downloads them (≈5.7 GB — see above). After that it
 is fast: about 40 s of generation across the nine runs on an M4 Max.
 
-Every row runs. The expected files were re-blessed at engine `069b450`, the PR-473 head after
-its review fixes, because every row moved closer to its Python reference (line distance,
-blessed at `53b39ef` → live): `sample.deepseek` 8 → 0, `receipt-green-valley.deepseek`
-42 → 0, `sample.unlimited` 13 → 2, `invoice-acme.unlimited` 10 → 6,
-`dense-policy.unlimited` 20 → 18, `multipage.unlimited-fused` 22 → 20,
-`multipage-demo.unlimited-fused` 264 → 154, `invoice-acme.deepseek.grounding` 26 → 15. At
-`53b39ef`, `table-quarterly.deepseek.grounding` degenerated (`4.5% …` to the token cap, no
-box) and Unlimited's layout boxes could not be parsed; both rows now run and pass.
+Every row runs. The expected files were re-blessed at engine `6213270` (2026-11-18), after the
+port moved to mlx-vlm 0.8.0's vision fixes. Line distance to the mlx-vlm 0.8.0 reference,
+blessed at `f644a27` → now: `sample.deepseek` 0 → 0, `sample.unlimited` 12 → 0,
+`receipt-green-valley.deepseek` 47 → 12, `dense-policy.unlimited` 19 → 6,
+`multipage-demo.unlimited-fused` 136 → 90, `invoice-acme.unlimited` 11 → 10,
+`multipage.unlimited-fused` 22 → 21, `invoice-acme.deepseek.grounding` 14 → 15,
+`table-quarterly.deepseek.grounding` 8 → 16. The last two moved away from Python but pass the
+re-bless rule in `CLAUDE.md`:
+- their words equal mlx-vlm 0.8.0 run with the port's single-shot prefill;
+- their boxes are within 10 units.
+
+The invoice's last region is dropped by mlx-vlm itself under that prefill. The book's word
+match to its source text is 0.977 (0.976 before).
 
 **If another row goes red on your machine, please tell me rather than reading it as a port
 bug.** The check is a byte-exact diff of the entire generation: one divergent token fails it.

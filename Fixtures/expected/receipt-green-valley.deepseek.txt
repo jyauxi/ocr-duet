@@ -1,23 +1,32 @@
 #| Command: swift run -c release ocrduet Fixtures/gold/receipt-green-valley.png --model deepseek
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 069b450611d3bde269311892f5d1fa8db2e2b6e3
-<table><tr><th colspan="2" rowspan="2">GREEN VALLEY MARKET</th></tr>
-<tr></tr>
-<tr><td colspan="2" rowspan="1">14 Orchard Lane</td></tr>
-<tr><td colspan="2" rowspan="1">Tel: (555) 010-2211</td></tr>
-<tr><td colspan="2" rowspan="1">RECEIPT</td></tr>
-<tr><td colspan="2" rowspan="1">Order #GV-88421</td></tr>
-<tr><td colspan="2" rowspan="1">2026-07-18 14:32</td></tr>
-<tr><td colspan="2" rowspan="1"></td></tr>
-<tr><td colspan="2" rowspan="1">Organic Apples 1lb</td><td>3.49</td></tr>
-<tr><td colspan="2" rowspan="1">Whole Milk Gallon</td><td>4.29</td></tr>
-<tr><td colspan="2" rowspan="1">Sourdough Loaf</td><td>5.50</td></tr>
-<tr><td colspan="2" rowspan="1">Cheddar Block 8oz</td><td>3.99</td></tr>
-<tr><td colspan="2" rowspan="1"></td></tr>
-<tr><td colspan="2" rowspan="1">SUBTOTAL</td><td>17.27</td></tr>
-<tr><td colspan="2" rowspan="1">TAX</td><td>1.38</td></tr>
-<tr><td colspan="2" rowspan="1">TOTAL</td><td>18.65</td></tr>
-<tr><td colspan="2" rowspan="1">Thank you for shopping</td><td></td></tr>
-<tr><td colspan="2" rowspan="1">with Green Valley Market!</td><td></td></tr>
-</table>
+#| Engine: 62132705acb0354d638897817b8d3ba6cc6e7051
+# GREEN VALLEY MARKET
+
+14 Orchard Lane  
+Tel: (555) 010-2211  
+
+## RECEIPT
+
+**Order #GV-88421**  
+2026-07-18 14:32  
+
+|    |    |
+|---|---|
+| Organic Apples 1lb    | 3.49    |
+| Whole Milk Gallon    | 4.29    |
+| Sourdough Loaf    | 5.50    |
+| Cheddar Block 8oz    | 3.99    |
+
+**SUBTOTAL**  
+17.27  
+
+**TAX**  
+1.38  
+
+**TOTAL**  
+18.65  
+
+Thank you for shopping  
+with Green Valley Market!
