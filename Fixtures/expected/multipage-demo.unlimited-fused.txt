@@ -1,22 +1,22 @@
 #| Command: swift run -c release ocrduet Fixtures/gold/multipage-demo --model unlimited --fused
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 62132705acb0354d638897817b8d3ba6cc6e7051
-<PAGE><|det|>header [67, 39, 375, 75]<|/det|>ACME CORP
+#| Engine: 882aad42914e1b730e2b77a6f107da1bdc37a32b
+<PAGE><|det|>header [67, 39, 374, 75]<|/det|>ACME CORP
 <|det|>header [68, 84, 421, 106]<|/det|>123 Industrial Way, Springfield, ST 00000
 <|det|>title [68, 155, 228, 185]<|/det|>INVOICE
 <|det|>text [67, 209, 334, 230]<|/det|>Invoice #INV-2026-0042
-<|det|>text [68, 246, 250, 267]<|/det|>Bill To: Jane Doe
-<|det|>text [68, 282, 238, 302]<|/det|>Date: 2026-07-15
-<|det|>table [68, 344, 932, 501]<|/det|><table><tr><td>Description</td><td>Qty</td><td>Unit</td><td>Amount</td></tr><tr><td>Consulting services - Phase 2</td><td>8</td><td>150.00</td><td>1,200.00</td></tr><tr><td>Document scanning kit</td><td>1</td><td>85.00</td><td>85.00</td></tr><tr><td>Rush delivery</td><td>1</td><td>40.00</td><td>40.00</td></tr></table>
+<|det|>text [68, 246, 250, 266]<|/det|>Bill To: Jane Doe
+<|det|>text [68, 282, 238, 300]<|/det|>Date: 2026-07-15
+<|det|>table [68, 344, 930, 500]<|/det|><table><tr><td>Description</td><td>Qty</td><td>Unit</td><td>Amount</td></tr><tr><td>Consulting services - Phase 2</td><td>8</td><td>150.00</td><td>1,200.00</td></tr><tr><td>Document scanning kit</td><td>1</td><td>85.00</td><td>85.00</td></tr><tr><td>Rush delivery</td><td>1</td><td>40.00</td><td>40.00</td></tr></table>
 <|det|>text [584, 535, 884, 560]<|/det|>Total Due $1,325.00
 <|det|>footer [67, 890, 497, 908]<|/det|>Payment due within 30 days. Thank you for your business.
-<PAGE><|det|>title [68, 33, 667, 60]<|/det|>GREEN VALLEY MARKET
+<PAGE><|det|>title [68, 33, 667, 61]<|/det|>GREEN VALLEY MARKET
 <|det|>text [68, 76, 289, 96]<|/det|>14 Orchard Lane
 <|det|>text [68, 103, 327, 125]<|/det|>Tel: (555) 010-2211
 <|det|>title [68, 153, 245, 178]<|/det|>RECEIPT
 <|det|>text [68, 196, 343, 216]<|/det|>Order #GV-88421
-<|det|>text [68, 230, 357, 249]<|/det|>2026-07-18 14:32
+<|det|>text [68, 230, 357, 250]<|/det|>2026-07-18 14:32
 <|det|>text [68, 293, 841, 316]<|/det|>Organic Apples 1lb 3.49
 <|det|>text [68, 330, 839, 352]<|/det|>Whole Milk Gallon 4.29
 <|det|>text [68, 368, 839, 390]<|/det|>Sourdough Loaf 5.50
@@ -27,38 +27,38 @@
 <|det|>text [68, 848, 388, 870]<|/det|>Thank you for shopping
 <|det|>text [68, 886, 411, 908]<|/det|>with Green Valley Market!
 <PAGE><|det|>title [50, 54, 411, 93]<|/det|>Quarterly Sales Summary
-<|det|>title [50, 110, 170, 139]<|/det|>FY2026 Q2
-<|det|>text [49, 152, 427, 177]<|/det|>Prepared for Regional Ops. Units: USD thousands.
-<|det|>text [50, 248, 112, 277]<|/det|>Region
-<|det|>text [245, 249, 270, 274]<|/det|>Q1
-<|det|>text [340, 249, 369, 274]<|/det|>Q2
-<|det|>text [401, 249, 462, 274]<|/det|>Delta
-<|det|>text [544, 249, 585, 274]<|/det|>YoY
+<|det|>title [50, 112, 170, 139]<|/det|>FY2026 Q2
+<|det|>text [49, 152, 427, 178]<|/det|>Prepared for Regional Ops. Units: USD thousands.
+<|det|>text [50, 248, 147, 277]<|/det|>Region
+<|det|>text [247, 250, 270, 274]<|/det|>Q1
+<|det|>text [342, 250, 367, 274]<|/det|>Q2
+<|det|>text [401, 250, 464, 274]<|/det|>Delta
+<|det|>text [544, 250, 584, 274]<|/det|>YoY
 <|det|>text [50, 349, 117, 375]<|/det|>North
 <|det|>text [234, 349, 270, 374]<|/det|>412
-<|det|>text [329, 349, 368, 374]<|/det|>458
-<|det|>text [428, 349, 464, 374]<|/det|>+46
-<|det|>text [525, 349, 584, 374]<|/det|>11.2%
-<|det|>text [51, 400, 115, 424]<|/det|>South
+<|det|>text [329, 349, 366, 374]<|/det|>458
+<|det|>text [425, 349, 461, 374]<|/det|>+46
+<|det|>text [526, 349, 584, 374]<|/det|>11.2%
+<|det|>text [51, 400, 116, 424]<|/det|>South
 <|det|>text [234, 400, 270, 424]<|/det|>298
-<|det|>text [329, 400, 368, 424]<|/det|>275
-<|det|>text [428, 400, 464, 424]<|/det|>-23
-<|det|>text [525, 400, 584, 424]<|/det|>-4.1%
-<|det|>text [51, 451, 105, 474]<|/det|>East
-<|det|>text [234, 451, 269, 474]<|/det|>501
-<|det|>text [329, 451, 368, 474]<|/det|>533
-<|det|>text [428, 451, 464, 474]<|/det|>+32
-<|det|>text [534, 451, 584, 474]<|/det|>8.0%
-<|det|>text [50, 501, 104, 524]<|/det|>West
-<|det|>text [234, 501, 270, 524]<|/det|>360
-<|det|>text [329, 501, 368, 524]<|/det|>401
-<|det|>text [428, 501, 464, 524]<|/det|>+41
-<|det|>text [525, 501, 584, 524]<|/det|>14.5%
-<|det|>text [51, 542, 115, 565]<|/det|>Total
-<|det|>text [227, 542, 270, 565]<|/det|>1571
-<|det|>text [316, 542, 370, 565]<|/det|>1667
-<|det|>text [428, 542, 464, 565]<|/det|>+96
-<|det|>text [534, 542, 584, 565]<|/det|>7.8%
-<|det|>text [49, 649, 595, 672]<|/det|>Key takeaway: East and West outpaced plan; South remains under review.
+<|det|>text [329, 400, 366, 424]<|/det|>275
+<|det|>text [425, 400, 461, 424]<|/det|>-23
+<|det|>text [526, 400, 584, 424]<|/det|>-4.1%
+<|det|>text [51, 451, 105, 473]<|/det|>East
+<|det|>text [234, 451, 269, 473]<|/det|>501
+<|det|>text [329, 451, 366, 473]<|/det|>533
+<|det|>text [425, 451, 461, 473]<|/det|>+32
+<|det|>text [536, 451, 584, 473]<|/det|>8.0%
+<|det|>text [50, 500, 104, 522]<|/det|>West
+<|det|>text [234, 500, 270, 522]<|/det|>360
+<|det|>text [329, 500, 366, 522]<|/det|>401
+<|det|>text [425, 500, 461, 522]<|/det|>+41
+<|det|>text [526, 500, 584, 522]<|/det|>14.5%
+<|det|>text [51, 540, 114, 562]<|/det|>Total
+<|det|>text [228, 540, 270, 562]<|/det|>1571
+<|det|>text [321, 540, 366, 562]<|/det|>1667
+<|det|>text [425, 540, 461, 562]<|/det|>+96
+<|det|>text [536, 540, 584, 562]<|/det|>7.8%
+<|det|>text [49, 648, 595, 672]<|/det|>Key takeaway: East and West outpaced plan; South remains under review.
 <|det|>text [49, 700, 325, 724]<|/det|>Table reference: QS-FY2026-Q2
 

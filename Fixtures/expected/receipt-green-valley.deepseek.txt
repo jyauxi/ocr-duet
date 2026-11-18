@@ -1,7 +1,7 @@
 #| Command: swift run -c release ocrduet Fixtures/gold/receipt-green-valley.png --model deepseek
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 62132705acb0354d638897817b8d3ba6cc6e7051
+#| Engine: 882aad42914e1b730e2b77a6f107da1bdc37a32b
 # GREEN VALLEY MARKET
 
 14 Orchard Lane  

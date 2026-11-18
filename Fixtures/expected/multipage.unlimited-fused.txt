@@ -1,12 +1,12 @@
 #| Command: swift run -c release ocrduet Fixtures/multipage.pdf --model unlimited --fused
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 62132705acb0354d638897817b8d3ba6cc6e7051
-<PAGE><|det|>title [117, 65, 597, 99]<|/det|>Fused Demo — Page One
+#| Engine: 882aad42914e1b730e2b77a6f107da1bdc37a32b
+<PAGE><|det|>title [117, 65, 597, 98]<|/det|>Fused Demo — Page One
 <|det|>text [116, 130, 597, 152]<|/det|>This is the first page of a three page document.
 <|det|>text [116, 160, 718, 182]<|/det|>The fused pipeline reads every page in a single generation.
-<|det|>text [116, 220, 524, 241]<|/det|>Marker check: alpha bravo charlie delta.
-<PAGE><|det|>title [116, 65, 595, 98]<|/det|>Fused Demo — Page Two
+<|det|>text [116, 221, 524, 242]<|/det|>Marker check: alpha bravo charlie delta.
+<PAGE><|det|>title [116, 65, 597, 98]<|/det|>Fused Demo — Page Two
 <|det|>text [114, 131, 666, 152]<|/det|>The second page carries different words than the first.
 <|det|>text [114, 160, 721, 182]<|/det|>A ring shaped cache keeps memory flat while output grows.
 <|det|>text [114, 221, 495, 242]<|/det|>Marker check: echo foxtrot golf hotel.

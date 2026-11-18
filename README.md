@@ -169,19 +169,23 @@ mlx-vlm does not, so Python's output carries long counting runs the guard suppre
 The gate needs both packs, so a first run downloads them (≈5.7 GB — see above). After that it
 is fast: about 40 s of generation across the nine runs on an M4 Max.
 
-Every row runs. The expected files were re-blessed at engine `6213270` (2026-11-18), after the
-port moved to mlx-vlm 0.8.0's vision fixes. Line distance to the mlx-vlm 0.8.0 reference,
-blessed at `f644a27` → now: `sample.deepseek` 0 → 0, `sample.unlimited` 12 → 0,
-`receipt-green-valley.deepseek` 47 → 12, `dense-policy.unlimited` 19 → 6,
-`multipage-demo.unlimited-fused` 136 → 90, `invoice-acme.unlimited` 11 → 10,
-`multipage.unlimited-fused` 22 → 21, `invoice-acme.deepseek.grounding` 14 → 15,
-`table-quarterly.deepseek.grounding` 8 → 16. The last two moved away from Python but pass the
-re-bless rule in `CLAUDE.md`:
-- their words equal mlx-vlm 0.8.0 run with the port's single-shot prefill;
-- their boxes are within 10 units.
+Every row runs. The expected files were re-blessed at engine `882aad4` (2026-11-18), after the
+port moved to mlx-vlm 0.8.0's prefill (2048-token chunks, then the last prompt token alone)
+and its bf16 MoE gate. Line distance to the mlx-vlm 0.8.0 reference, before → now:
+`sample.deepseek` 0 → 0, `receipt-green-valley.deepseek` 12 → 12,
+`invoice-acme.unlimited` 10 → 8, `multipage.unlimited-fused` 21 → 21,
+`multipage-demo.unlimited-fused` 90 → 90, `table-quarterly.deepseek.grounding` 16 → 16,
+`sample.unlimited` 0 → 6, `dense-policy.unlimited` 6 → 8,
+`invoice-acme.deepseek.grounding` 15 → 24. Three moved away from Python:
+- `sample.unlimited` and `dense-policy.unlimited` have mlx-vlm's words, with boxes within 2
+  units;
+- `invoice-acme.deepseek.grounding` drops the invoice's last line, as it did before. A trace
+  to the end of the page puts that on one step: after the `Total` line, mlx-vlm gives 0.56
+  to going on and 0.44 to ending the page; the port gives an exact bf16 tie, and the
+  tie-break ends the page.
 
-The invoice's last region is dropped by mlx-vlm itself under that prefill. The book's word
-match to its source text is 0.977 (0.976 before).
+The book has no differing run longer than 4 words against its source text, and its
+word-sequence match is 0.943 (0.942 before).
 
 **If another row goes red on your machine, please tell me rather than reading it as a port
 bug.** The check is a byte-exact diff of the entire generation: one divergent token fails it.

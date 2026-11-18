@@ -1,8 +1,8 @@
 #| Command: swift run -c release ocrduet Fixtures/gold/dense-policy.png --model unlimited
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 62132705acb0354d638897817b8d3ba6cc6e7051
-<|det|>header [68, 47, 490, 73]<|/det|>DATA RETENTION POLICY
+#| Engine: 882aad42914e1b730e2b77a6f107da1bdc37a32b
+<|det|>header [68, 48, 490, 73]<|/det|>DATA RETENTION POLICY
 <|det|>header [67, 85, 524, 101]<|/det|>Document ID: POL-DR-2024-07 · Classification: CONFIDENTIAL
 <|det|>ref_text [67, 135, 888, 174]<|/det|>1. Purpose. This policy defines how the Organization retains, archives, and securely disposes of records containing personally identifiable information (PII) and other regulated data classes.
 <|det|>ref_text [66, 188, 867, 227]<|/det|>2. Scope. Applies to all employees, contractors, and systems that create or process business records, including email, databases, scanned paper, and cloud object storage.
