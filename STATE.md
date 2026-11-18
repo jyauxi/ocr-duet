@@ -21,9 +21,10 @@
   with `parseDetections` asserted, fused multipage; byte-exact against
   `Fixtures/expected/`, line distance to the mlx-vlm 0.8.0 reference in `Fixtures/python/`
   printed beside each row. Plan: [one-gate](plans/one-gate.md). **On branch
-  `pr473-local-proof`, against the local engine head `6213270`, the gate is 10 PASS /
-  0 SKIP and the book scan passes (2026-11-18).** Every file was re-blessed there under the
-  re-bless rule in `CLAUDE.md`; the README lists the distances. The Unlimited rows run
+  `pr473-local-proof`, against the local engine head `882aad4` (mlx-vlm 0.8.0's prefill
+  and MoE gate), the gate is 10 PASS / 0 SKIP and the book scan passes (2026-11-18).**
+  Every file was re-blessed there under the re-bless rule in `CLAUDE.md`; the README lists
+  the distances. The Unlimited rows run
   `mlx-community/Unlimited-OCR-6bit`, the engine's registered pack.
   `main` still pins `53b39ef` (8 PASS / 2 SKIP) until the engine is pushed.
 
@@ -41,8 +42,10 @@
   manifest's new `pack` field, which the gate resolves from the Hugging Face cache and passes
   as `--model-path`. The rows have no `python` reference, because `python-reference.py` runs
   only the two PR 473 packs. The mlx-vlm 0.8.0 comparison is in the engine's notes.
-  - With the dependency `swift package edit`ed to the OCR-2 engine `cdb92b6`, the gate is
-    12 PASS / 0 SKIP, and the ten PR 473 rows stay byte-identical.
+  - With the dependency `swift package edit`ed to the OCR-2 engine `dfa99d6` (which merges
+    PR 473's `f5a6dbf`), the gate is 12 PASS / 0 SKIP. The ten PR 473 rows equal their
+    blessings at `882aad4`. `sample.unlimited-ocr-2` was re-blessed for that merge's bf16
+    gate and chunked prefill: same words, three boxes moved by 1 unit.
   - `gate.sh` and `bless.sh` now read rows on 0x1F instead of tab: tab is IFS whitespace, so
     a row with an empty middle field shifted its prompt and pack.
   - The branch stays local until the OCR-2 engine is pushed.

@@ -1,14 +1,14 @@
 #| Command: swift run -c release ocrduet Fixtures/gold/table-quarterly.png --model deepseek --require-detections --prompt \<\|grounding\|\>Convert\ the\ document\ to\ markdown.
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 62132705acb0354d638897817b8d3ba6cc6e7051
+#| Engine: 882aad42914e1b730e2b77a6f107da1bdc37a32b
 <|ref|>sub_title<|/ref|><|det|>[[52, 47, 411, 92]]<|/det|>
 # Quarterly Sales Summary 
 
 <|ref|>text<|/ref|><|det|>[[52, 109, 168, 140]]<|/det|>
 FY2026 Q2 
 
-<|ref|>text<|/ref|><|det|>[[52, 158, 425, 185]]<|/det|>
+<|ref|>text<|/ref|><|det|>[[52, 158, 425, 186]]<|/det|>
 Prepared for Regional Ops. Units: USD thousands. 
 
 <|ref|>table<|/ref|><|det|>[[52, 241, 586, 579]]<|/det|>

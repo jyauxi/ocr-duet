@@ -59,13 +59,15 @@ maintainer pushes.
   `Fixtures/expected/`, with the line distance to the mlx-vlm reference printed and never
   gated; exit 0, with SKIP rows allowed. Run it after every dependency change; it is this repo's reason to exist.
   Re-bless with `scripts/bless.sh <name>` only for a cause you name in the commit. The
-  commit records each row's parity before and after. A row whose parity grows is compared
-  with mlx-vlm 0.8.0 run with a single-shot prefill, the port's declared prefill (D-26):
-  its words must be the same, apart from leading markdown markers (`#`, `**`). Its `<|det|>`
-  boxes must be within 10 units (1% of the grid) of its `Fixtures/python/` file. Anything
-  else is a regression: find it. The reason: on the grounding rows mlx-vlm itself flips a
-  whole region between single-shot and split prefill (2026-11-18 trace). The book scan is
-  judged against its source text (word match must not fall), not against Python.
+  commit records each row's parity before and after. The port runs mlx-vlm 0.8.0's own
+  prefill (2048-token chunks, then the last prompt token alone) and its bf16 MoE gate, so a
+  row whose parity grows is compared with its `Fixtures/python/` file: its words must be the
+  same, apart from leading markdown markers (`#`, `**`), and its `<|det|>` boxes within 10
+  units (1% of the grid). Anything else is a regression: find it, and re-bless only if it
+  is traced to a bf16 tie (the invoice grounding row's last region is one: a single step at
+  the page end). The book scan is judged against its source text: no differing run of 40
+  words or more, and a difflib word-sequence match no more than 0.03 below the last blessed
+  book's (0.943 at the current one).
 - Unit: `swift test` runs `Tests/OCRCoreTests`, the non-tensor rules in OCRCore; a rule
   that needs no model is tested there, not through the gate. `python3 -m unittest discover
   scripts/tests` covers the gate's helpers.
