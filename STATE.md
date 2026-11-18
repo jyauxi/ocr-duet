@@ -36,6 +36,17 @@
 - DeepSeek-OCR runs `mlx-community/DeepSeek-OCR-4bit` (2.46 GB) since 2026-09-15; the
   mode selector still comes from the branch's registered 5-bit id (`registryID`).
 
+- **OCR-2 rows, local branch `ocr2-rows` (2026-11-18).** Two rows run the PR after 473:
+  `sample.deepseek-ocr-2` and `sample.unlimited-ocr-2`. Each pins its pack with the
+  manifest's new `pack` field, which the gate resolves from the Hugging Face cache and passes
+  as `--model-path`. The rows have no `python` reference, because `python-reference.py` runs
+  only the two PR 473 packs. The mlx-vlm 0.8.0 comparison is in the engine's notes.
+  - With the dependency `swift package edit`ed to the OCR-2 engine `cdb92b6`, the gate is
+    12 PASS / 0 SKIP, and the ten PR 473 rows stay byte-identical.
+  - `gate.sh` and `bless.sh` now read rows on 0x1F instead of tab: tab is IFS whitespace, so
+    a row with an empty middle field shifted its prompt and pack.
+  - The branch stays local until the OCR-2 engine is pushed.
+
 ## Next
 
 - After PR 473's push: on `pr473-local-proof`, switch back with `scripts/use-dependency.sh

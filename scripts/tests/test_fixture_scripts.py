@@ -38,9 +38,9 @@ class FixtureArgs(unittest.TestCase):
         rows = self.run_args()
         self.assertEqual([r[0] for r in rows], ["plain", "grounded"])
         self.assertEqual(rows[0], ["plain", "Fixtures/a.pdf", "unlimited", "0", "0",
-                                   "Fixtures/expected/plain.txt", "", ""])
+                                   "Fixtures/expected/plain.txt", "", "", ""])
         self.assertEqual(rows[1][3:5], ["1", "1"])
-        self.assertEqual(rows[1][6:], ["Fixtures/python/g.txt", "<|grounding|>x"])
+        self.assertEqual(rows[1][6:], ["Fixtures/python/g.txt", "<|grounding|>x", ""])
 
     def test_skipped_lists_name_and_reason(self):
         self.assertEqual(self.run_args("--skipped"), [["waiting", "no expected file yet"]])
@@ -48,6 +48,59 @@ class FixtureArgs(unittest.TestCase):
     def test_a_name_prints_that_row_even_when_skipped(self):
         self.assertEqual([r[0] for r in self.run_args("waiting")], ["waiting"])
         self.assertEqual(self.run_args("absent"), [])
+
+
+class FixturePack(unittest.TestCase):
+    """A row's "pack" resolves to that revision's snapshot in the Hub cache."""
+
+    def run_with(self, pack, cached):
+        with tempfile.TemporaryDirectory() as t:
+            root, hf = Path(t, "repo"), Path(t, "hf")
+            (root / "Fixtures").mkdir(parents=True)
+            row = {**ROW, "name": "pinned", "expected": "e.txt", "pack": pack}
+            (root / "Fixtures" / "MANIFEST.json").write_text(json.dumps({"fixtures": [row]}))
+            snapshot = hf / "hub" / "models--org--pack" / "snapshots" / "abc123"
+            if cached:
+                snapshot.mkdir(parents=True)
+                (snapshot / "config.json").write_text("{}")
+            out = subprocess.run(["/usr/bin/python3", str(SCRIPTS / "fixture-args.py")],
+                                 cwd=root, env={"HF_HOME": str(hf)}, check=True,
+                                 capture_output=True, text=True).stdout
+            return out.rstrip("\n").split("\t")[8], str(snapshot)
+
+    def test_a_cached_pack_resolves_to_its_snapshot(self):
+        path, snapshot = self.run_with("org/pack@abc123", cached=True)
+        self.assertEqual(path, snapshot)
+
+    def test_an_uncached_pack_is_named_as_missing(self):
+        path, _ = self.run_with("org/pack@abc123", cached=False)
+        self.assertEqual(path, "MISSING:org/pack@abc123")
+
+
+class ShellRead(unittest.TestCase):
+    """gate.sh and bless.sh read rows on 0x1F: a row without a python reference must
+    not shift its prompt and pack into the wrong fields, as a tab read does."""
+
+    READ = ('{ IFS=$%s read -r name input model fused detect expected python prompt pack; '
+            'printf "%%s|%%s|%%s" "$python" "$prompt" "$pack"; }')
+
+    def read_row(self, separator):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "Fixtures").mkdir()
+            row = {**ROW, "name": "r", "expected": "e.txt", "prompt": "Multi page parsing."}
+            (root / "Fixtures" / "MANIFEST.json").write_text(json.dumps({"fixtures": [row]}))
+            translate = "| tr '\\t' '\\037' " if separator == "'\\037'" else ""
+            script = (f"/usr/bin/python3 {SCRIPTS / 'fixture-args.py'} {translate}| "
+                      + self.READ % separator)
+            return subprocess.run(["bash", "-c", script], cwd=root, check=True,
+                                  capture_output=True, text=True).stdout
+
+    def test_reading_on_0x1f_keeps_empty_fields(self):
+        self.assertEqual(self.read_row("'\\037'"), "|Multi page parsing.|")
+
+    def test_reading_on_tab_shifts_fields(self):
+        self.assertNotEqual(self.read_row("'\\t'"), "|Multi page parsing.|")
 
 
 class Parity(unittest.TestCase):

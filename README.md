@@ -156,6 +156,14 @@ fused multipage:
 | `dense-policy.unlimited` | `gold/dense-policy.png` | Unlimited-OCR | `document parsing.` | |
 | `multipage.unlimited-fused` | `multipage.pdf` | Unlimited-OCR | `Multi page parsing.`, fused | |
 | `multipage-demo.unlimited-fused` | `gold/multipage-demo/` | Unlimited-OCR | `Multi page parsing.`, fused | |
+| `sample.deepseek-ocr-2` | `sample.pdf` | DeepSeek-OCR-2 (pack row) | `Free OCR.` | |
+| `sample.unlimited-ocr-2` | `sample.pdf` | Unlimited-OCR-2 (pack row) | `Multi page parsing.` | |
+
+The last two rows cover the OCR-2 models, which the PR after 473 ports. Each names an exact
+`pack` (`org/name@revision`) in the manifest. The gate runs it from the Hugging Face cache
+through `--model-path` and fails the row if that revision is not cached; fetch it with
+`hf download <org/name> --revision <revision>`. They need an engine with the OCR-2 port, so
+they pass only on a branch that points at one.
 
 Every row prints PASS or FAIL and a **parity** number: the line distance between the live
 Swift output and the mlx-vlm 0.8.0 output (the current release, the reference the maintainer
