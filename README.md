@@ -299,12 +299,9 @@ data:
   strips that leading header and diffs everything below it byte for byte. Keep the header
   if you ever re-bless a file.
 
-  **The Unlimited-OCR files are verbatim model output, hallucination included.** All three
-  open with a line that is not on the page — `2014年1月1日`, `2013-10-20 10:00 AM`, `2.2.2`.
-  That is a deterministic quirk of the model, not of the port and not of the fixture; each
-  file's header says so, and [docs/model-notes.md](docs/model-notes.md) has the detail. The
-  gate blesses what the model actually emits, because a gate that quietly edited the output
-  would stop being able to see a regression.
+  **The expected files are verbatim model output.** The gate blesses what the model
+  actually emits, mistakes included, because a gate that quietly edited the output would
+  stop being able to see a regression.
 
 Regenerate any PDF by running its script, for example
 `swift Fixtures/make-sample.swift Fixtures/sample.pdf`.

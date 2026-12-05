@@ -150,13 +150,6 @@ reports it as ignored rather than throwing.
   Full elimination table in [fused-long-doc-findings.md](fused-long-doc-findings.md).
 - **Single fused generations of ~48+ pages drift mid-decode**, separately from the
   band above. Same mitigation.
-- **Every run so far opens with a line that is not on the page** — `2014年1月1日`
-  on the sample fixture, `2013-10-20 10:00 AM` on the multipage one, `2.2.2` on the
-  book. DeepSeek runs show nothing equivalent. Not investigated; cause unknown.
-  These lines are checked in as the first line of each `Fixtures/expected/*.unlimited*.txt`
-  golden, because `--check` is a byte-exact diff of the whole generation. Each of those
-  files carries a `#|` header pointing back here, so nobody meets the fabricated date
-  believing it is ground truth.
 - **Two packs, same output.** `mlx-community/Unlimited-OCR-6bit` (registered since
   2026-11-18) ships `model_type: unlimited-ocr` and a consistent weight index. The older
   `majentik/Unlimited-OCR-MLX-6bit` ships `model_type: deepseekocr` with
