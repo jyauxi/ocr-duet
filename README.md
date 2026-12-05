@@ -169,7 +169,8 @@ mlx-vlm does not, so Python's output carries long counting runs the guard suppre
 The gate needs both packs, so a first run downloads them (≈5.7 GB — see above). After that it
 is fast: about 40 s of generation across the nine runs on an M4 Max.
 
-Every row runs. The expected files were re-blessed at engine `882aad4` (2026-11-18), after the
+Every row runs. The pinned engine `9931c80` reproduces every expected file byte for byte.
+They were re-blessed at engine `882aad4` (2026-11-18), after the
 port moved to mlx-vlm 0.8.0's prefill (2048-token chunks, then the last prompt token alone)
 and its bf16 MoE gate. Line distance to the mlx-vlm 0.8.0 reference, before → now:
 `sample.deepseek` 0 → 0, `receipt-green-valley.deepseek` 12 → 12,
@@ -227,7 +228,7 @@ Full elimination table and repro commands:
 ```swift
 .package(
     url: "https://github.com/jyauxi/mlx-swift-lm",
-    revision: "53b39efe869278766141e2f0c64a64a434dfdc49"),
+    revision: "9931c804eb08fd006b13b3e6cd7bc76c85be9800"),
 ```
 
 That pin is the point. Neither model exists in mlx-swift-lm `main` yet, so this app can
