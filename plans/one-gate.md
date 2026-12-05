@@ -1,5 +1,8 @@
 ---
-status: active
+status: done
+outcome: Done 2026-12-06. At the pushed PR-473 head 9931c80 the gate is 10 PASS / 0 SKIP
+  and the book scan passes, byte-identical to the files blessed at 882aad4. The standalone
+  gold harness in mlx-swift-lm's evidence tree is deleted (archived by the maintainer).
 ---
 
 # Plan — one gate for both packs, every mode
@@ -70,9 +73,9 @@ the fixture layout with `MANIFEST.json`, Python references at the gate's packs, 
 the pin `53b39ef`, and the manifest-driven `scripts/gate.sh` (8 of 9 rows PASS at the pin;
 the ninth is red by design until the pin moves).
 
-7. **Retire the harness.** Delete `.claude/pr473-audit-evidence/harness/gold-harness-diag/`
+7. **Retire the harness.** Done 2026-12-06. Delete `.claude/pr473-audit-evidence/harness/gold-harness-diag/`
    in mlx-swift-lm once step 8's gate is green; update the memory entry that points at it.
-8. **Bump the pin** to the pushed PR-473 head, run the gate, bless
+8. **Bump the pin** (done 2026-12-06, `9931c80`) to the pushed PR-473 head, run the gate, bless
    `table-quarterly.deepseek.grounding` and re-bless the two DeepSeek rows the placeholder
    fix moves, each with its cause in the commit; that run is the receipt the PR comment
    cites.

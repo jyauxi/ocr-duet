@@ -39,7 +39,6 @@
 
 - When PR 473's branch advances: bump `PR_REVISION` to the pushed head, re-run the gate and
   the book scan, update the docs that name the pin, and merge.
-- Retire the standalone gold harness in mlx-swift-lm's evidence tree (plan step 7).
 - App screenshots in `design/two-pane/` predate the 4-bit pack switch; the only visible
   change is the "5bit" in the per-page block label. Re-capture when the app is next
   relaunched for another reason.
@@ -58,7 +57,8 @@
 - 2026-12-06 — **Pin moved to `9931c80`**, PR 473's review round 1 head (mlx-swift 0.33.0).
   Gate 10 PASS / 0 SKIP and the book scan pass, byte-identical to the files blessed at
   `882aad4`; both former skips run. The Unlimited rows and references use
-  `mlx-community/Unlimited-OCR-6bit`.
+  `mlx-community/Unlimited-OCR-6bit`. The standalone gold harness in mlx-swift-lm's
+  evidence tree is deleted, so the [one-gate](plans/one-gate.md) plan is done.
 
 - 2026-09-15 — **One gate.** Three overlapping oracles (engine unit tests, mullev's gold
   harness, this gate) all ran the model on an image and compared bytes; this one is the
