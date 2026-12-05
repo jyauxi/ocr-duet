@@ -11,8 +11,9 @@
   document here is written for a stranger, not for this machine.
 
 - **Pin:** `https://github.com/jyauxi/mlx-swift-lm` at
-  `revision: 53b39efe869278766141e2f0c64a64a434dfdc49` — the head of
-  `feature/deepseek-unlimited-ocr` and the fork commit PR 473 is open from. Held by
+  `revision: 9931c804eb08fd006b13b3e6cd7bc76c85be9800` — the head of
+  `feature/deepseek-unlimited-ocr` and the fork commit PR 473 is open from (review round 1,
+  published 2026-12-05). Held by
   revision, not branch, while the PR is under review. Bump `PR_REVISION` in
   `scripts/use-dependency.sh` to advance it.
 
@@ -20,13 +21,10 @@
   `Fixtures/MANIFEST.json`: both packs, every registered prompt mode, DeepSeek grounding
   with `parseDetections` asserted, fused multipage; byte-exact against
   `Fixtures/expected/`, line distance to the mlx-vlm 0.8.0 reference in `Fixtures/python/`
-  printed beside each row. Plan: [one-gate](plans/one-gate.md). **On branch
-  `pr473-local-proof`, against the local engine head `882aad4` (mlx-vlm 0.8.0's prefill
-  and MoE gate), the gate is 10 PASS / 0 SKIP and the book scan passes (2026-11-18).**
-  Every file was re-blessed there under the re-bless rule in `CLAUDE.md`; the README lists
-  the distances. The Unlimited rows run
-  `mlx-community/Unlimited-OCR-6bit`, the engine's registered pack.
-  `main` still pins `53b39ef` (8 PASS / 2 SKIP) until the engine is pushed.
+  printed beside each row. Plan: [one-gate](plans/one-gate.md). **At the pin `9931c80`
+  the gate is 10 PASS / 0 SKIP and the book scan passes, byte-identical to the files
+  blessed at engine `882aad4` (2026-12-06).** The README lists each row's distance. The
+  Unlimited rows run `mlx-community/Unlimited-OCR-6bit`, the engine's registered pack.
 
 - **Tests and merging (2026-11-17).** `swift test` runs `Tests/OCRCoreTests` (non-tensor
   rules: model resolution, prompts, documents, the `--check` comparison);
@@ -42,20 +40,18 @@
   manifest's new `pack` field, which the gate resolves from the Hugging Face cache and passes
   as `--model-path`. The rows have no `python` reference, because `python-reference.py` runs
   only the two PR 473 packs. The mlx-vlm 0.8.0 comparison is in the engine's notes.
-  - With the dependency `swift package edit`ed to the OCR-2 engine `dfa99d6` (which merges
-    PR 473's `f5a6dbf`), the gate is 12 PASS / 0 SKIP. The ten PR 473 rows equal their
-    blessings at `882aad4`. `sample.unlimited-ocr-2` was re-blessed for that merge's bf16
-    gate and chunked prefill: same words, three boxes moved by 1 unit.
+  - With the dependency `swift package edit`ed to the OCR-2 engine `c364343` (two commits on
+    PR 473's round 1 head `9931c80`), the gate is 12 PASS / 0 SKIP, every row byte-identical
+    to its blessing (2026-12-06). No row was re-blessed for the move from `dfa99d6`.
   - `gate.sh` and `bless.sh` now read rows on 0x1F instead of tab: tab is IFS whitespace, so
     a row with an empty middle field shifted its prompt and pack.
   - The branch stays local until the OCR-2 engine is pushed.
 
 ## Next
 
-- After PR 473's push: on `pr473-local-proof`, switch back with `scripts/use-dependency.sh
-  fork`, bump `PR_REVISION` to the pushed head, update the docs that name the pin, re-run
-  the gate and the book scan, and merge. Then retire the standalone gold harness in
-  mlx-swift-lm's evidence tree (plan step 7).
+- When PR 473's branch advances: bump `PR_REVISION` to the pushed head, re-run the gate and
+  the book scan, update the docs that name the pin, and merge.
+- Retire the standalone gold harness in mlx-swift-lm's evidence tree (plan step 7).
 - App screenshots in `design/two-pane/` predate the 4-bit pack switch; the only visible
   change is the "5bit" in the per-page block label. Re-capture when the app is next
   relaunched for another reason.
@@ -64,15 +60,17 @@
 
 ## Known gaps
 
-- On `main`, two gate rows are skipped until the pin moves past `53b39ef`; the branch
-  `pr473-local-proof` removes the skips and waits for the engine push. (2026-11-17)
 - `scripts/merge.sh` needs the maintainer's merge engine (`merge-gate`), which is not part of
   this repository; the app, CLI and gate do not need it. (2026-11-17)
-- `main` is ahead of `origin/main`; the maintainer pushes. (2026-11-17)
 
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
+
+- 2026-12-06 — **Pin moved to `9931c80`**, PR 473's review round 1 head (mlx-swift 0.33.0).
+  Gate 10 PASS / 0 SKIP and the book scan pass, byte-identical to the files blessed at
+  `882aad4`; both former skips run. The Unlimited rows and references use
+  `mlx-community/Unlimited-OCR-6bit`.
 
 - 2026-09-15 — **One gate.** Three overlapping oracles (engine unit tests, mullev's gold
   harness, this gate) all ran the model on an image and compared bytes; this one is the

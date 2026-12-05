@@ -3,7 +3,7 @@
 ## Hard invariant — the dependency IS the experiment
 This app exists to run the PR #473 branch of mlx-swift-lm end to end. Package.swift pins
 `https://github.com/jyauxi/mlx-swift-lm` at `revision:` — the exact fork commit PR 473 is
-opened from (`53b39ef`), so a reviewer's clone runs what the PR proposes and no
+opened from (`9931c80`), so a reviewer's clone runs what the PR proposes and no
 `swift package update` can move it. Never repoint it at upstream or at `stable` while
 PR 473 is open — garbage output here is SIGNAL (it caught a BOS regression once), not a
 demo bug to paper over. After the PR merges upstream, switch to

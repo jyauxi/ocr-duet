@@ -1,6 +1,6 @@
 {
   "_comment": "Every fixture scripts/gate.sh runs. expected: the blessed Swift output (byte-exact gate). python: mlx-vlm 0.8.0 output for the same pack and prompt, reported as a line distance, never gated. prompt null = the model's registered selector. require_detections: the port's parseDetections must find a box. skip: a reason the gate prints as SKIP instead of running the row; removed when the row is blessed. pack: an exact Hub pack (org/name@revision) run from the Hugging Face cache instead of the model's default pack; the OCR-2 rows use it.",
-  "engine": "dfa99d6ed0601ec34daabc6cfa4953d0b005b57e",
+  "engine": "c3643432526b7f513d8d40684471a657095fffef",
   "fixtures": [
     {"name": "sample.deepseek", "input": "Fixtures/sample.pdf", "model": "deepseek", "prompt": null, "fused": false, "require_detections": false, "expected": "Fixtures/expected/sample.deepseek.txt", "python": "Fixtures/python/sample.deepseek.txt"},
     {"name": "sample.unlimited", "input": "Fixtures/sample.pdf", "model": "unlimited", "prompt": null, "fused": false, "require_detections": false, "expected": "Fixtures/expected/sample.unlimited.txt", "python": "Fixtures/python/sample.unlimited.txt"},
