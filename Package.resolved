@@ -24,7 +24,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/jyauxi/mlx-swift-lm",
       "state" : {
-        "revision" : "9931c804eb08fd006b13b3e6cd7bc76c85be9800"
+        "revision" : "4de96de3e583abb8f235f4b6d7b277ed3bd1736d"
       }
     },
     {

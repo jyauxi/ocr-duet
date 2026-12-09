@@ -11,9 +11,9 @@
   document here is written for a stranger, not for this machine.
 
 - **Pin:** `https://github.com/jyauxi/mlx-swift-lm` at
-  `revision: 9931c804eb08fd006b13b3e6cd7bc76c85be9800` — the head of
-  `feature/deepseek-unlimited-ocr` and the fork commit PR 473 is open from (review round 1,
-  published 2026-12-05). Held by
+  `revision: 4de96de3e583abb8f235f4b6d7b277ed3bd1736d` — the head of
+  `feature/deepseek-unlimited-ocr` and the fork commit PR 473 is open from (review round 2:
+  round 1's `9931c80` plus `0a936a5` and `4de96de`). Held by
   revision, not branch, while the PR is under review. Bump `PR_REVISION` in
   `scripts/use-dependency.sh` to advance it.
 
@@ -21,7 +21,7 @@
   `Fixtures/MANIFEST.json`: both packs, every registered prompt mode, DeepSeek grounding
   with `parseDetections` asserted, fused multipage; byte-exact against
   `Fixtures/expected/`, line distance to the mlx-vlm 0.8.0 reference in `Fixtures/python/`
-  printed beside each row. Plan: [one-gate](plans/one-gate.md). **At the pin `9931c80`
+  printed beside each row. Plan: [one-gate](plans/one-gate.md). **At the pin `4de96de`
   the gate is 10 PASS / 0 SKIP and the book scan passes, byte-identical to the files
   blessed at engine `882aad4` (2026-12-06).** The README lists each row's distance. The
   Unlimited rows run `mlx-community/Unlimited-OCR-6bit`, the engine's registered pack.
@@ -54,6 +54,10 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-12-10 — **Pin moved to `4de96de`**, PR 473's review round 2 head (two fixes on top of
+  `9931c80`: sanitize drops per-expert keys once stacked; the ring cache's restore uses the
+  shared prompt-cache checks). Gate 10 PASS / 0 SKIP and the book scan pass, byte-identical;
+  no row is re-blessed.
 - 2026-12-06 — **Pin moved to `9931c80`**, PR 473's review round 1 head (mlx-swift 0.33.0).
   Gate 10 PASS / 0 SKIP and the book scan pass, byte-identical to the files blessed at
   `882aad4`; both former skips run. The Unlimited rows and references use
