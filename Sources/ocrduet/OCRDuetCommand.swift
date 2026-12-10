@@ -5,6 +5,7 @@
 // Streamed text goes to stdout; diagnostics go to stderr so captured output stays clean.
 
 import ArgumentParser
+import Darwin
 import Foundation
 import OCRCore
 
@@ -49,6 +50,9 @@ struct OCRDuetCommand: AsyncParsableCommand {
             "Prompt — a mode selector for these models, not an instruction. Default: the selected model's registered ModelConfiguration.defaultPrompt (DeepSeek-OCR 'Free OCR.', Unlimited-OCR 'document parsing.'; fused runs use 'Multi page parsing.')."
     )
     var prompt: String?
+
+    @Flag(help: "Use the model authors' per-page evaluation settings. --prompt can override the prompt.")
+    var authorsEval = false
 
     @Flag(
         help: "Fused multipage: ONE generation over all pages (Unlimited only; Python infer_multi)."
@@ -97,6 +101,12 @@ struct OCRDuetCommand: AsyncParsableCommand {
     }
 
     func validate() throws {
+        if authorsEval && maxTokens != nil {
+            throw ValidationError("--authors-eval sets the length limit and cannot be combined with --max-tokens.")
+        }
+        if authorsEval && (fused || textFile != nil || !countTokens.isEmpty) {
+            throw ValidationError("--authors-eval is for per-page OCR and cannot be combined with --fused, --text-file, or --count-tokens.")
+        }
         if outDir != nil && (fused || check || textFile != nil) {
             throw ValidationError("--out-dir cannot be combined with --fused, --check, or --text-file.")
         }
@@ -218,16 +228,21 @@ struct OCRDuetCommand: AsyncParsableCommand {
 
         let generateStart = Date()
         var output = ""
-        // With no --prompt, each model gets the selector its mlx-swift-lm registry entry
-        // declares, so the canary exercises both packs in their registered mode; fused
-        // runs get the fused selector instead. --prompt overrides either.
-        let effectivePrompt = prompt ?? (fused ? OCRPipeline.fusedPrompt : kind.registeredDefaultPrompt)
+        // --prompt overrides the authors' preset, the fused selector, or the
+        // model's registered default, depending on the selected mode.
+        let eval = authorsEval ? try await pipeline.authorsEval(mode: mode, prompt: prompt) : nil
+        let effectivePrompt = eval?.settings.prompt ?? prompt
+            ?? (fused ? OCRPipeline.fusedPrompt : kind.registeredDefaultPrompt)
         stderr.write(Data("[ocrduet] prompt \"\(effectivePrompt)\"\n".utf8))
+        let outputDirectory = outDir.map { URL(fileURLWithPath: $0) }
+        if let eval {
+            try reportAuthorsEval(eval.settings, outputDirectory: outputDirectory)
+        }
         let stream: AsyncThrowingStream<String, Error>
-        if let outDir {
+        if let outputDirectory {
             let pages = pipeline.transcribePages(
                 documentAt: pdfURL, mode: mode, prompt: effectivePrompt,
-                maxTokens: maxTokens ?? 8192, outputDirectory: URL(fileURLWithPath: outDir)
+                maxTokens: maxTokens ?? 8192, outputDirectory: outputDirectory, authorsEval: eval
             ) { stem in
                 stderr.write(Data("[ocrduet] skip \(stem)\n".utf8))
             }
@@ -239,7 +254,7 @@ struct OCRDuetCommand: AsyncParsableCommand {
         } else {
             stream = pipeline.transcribe(
                 documentAt: pdfURL, mode: mode, prompt: effectivePrompt,
-                maxTokens: maxTokens ?? 8192)
+                maxTokens: maxTokens ?? 8192, authorsEval: eval)
         }
         for try await chunk in stream {
             output += chunk
@@ -264,6 +279,41 @@ struct OCRDuetCommand: AsyncParsableCommand {
         }
         if check {
             try runCheck(model: kind, output: output, pdfURL: pdfURL)
+        }
+    }
+
+    private func reportAuthorsEval(
+        _ settings: OCRAuthorsEval.Settings, outputDirectory: URL?
+    ) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        let json = try encoder.encode(settings)
+        FileHandle.standardError.write(
+            Data("[ocrduet] authors-eval \(String(decoding: json, as: UTF8.self))\n".utf8))
+        guard let outputDirectory else { return }
+
+        let files = FileManager.default
+        try files.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+        let destination = outputDirectory.appending(path: "settings.json")
+        if !files.fileExists(atPath: destination.path) {
+            let hasPages = try files.contentsOfDirectory(atPath: outputDirectory.path)
+                .contains { $0.hasSuffix(".md") }
+            if hasPages && !files.fileExists(atPath: destination.path) {
+                throw ValidationError("Existing page output has no settings.json in \(outputDirectory.path). Move the old run before starting another.")
+            }
+            let temporary = outputDirectory.appending(path: ".settings-\(UUID().uuidString).tmp")
+            defer { try? files.removeItem(at: temporary) }
+            try (json + Data([0x0A])).write(to: temporary)
+            // Publish complete metadata before any page. Concurrent runs must agree on it.
+            if renamex_np(temporary.path, destination.path, UInt32(RENAME_EXCL)) != 0 {
+                let code = errno
+                guard code == EEXIST else { throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO) }
+            }
+        }
+        let previous = try JSONDecoder().decode(
+            OCRAuthorsEval.Settings.self, from: Data(contentsOf: destination))
+        guard previous == settings else {
+            throw ValidationError("Evaluation settings differ from \(destination.path). Move the old run before starting another.")
         }
     }
 

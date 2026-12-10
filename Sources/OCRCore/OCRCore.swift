@@ -211,6 +211,8 @@ public enum OCRError: LocalizedError {
     case overrideMissing(String, URL)
     case invalidHubID(String)
     case tokenizerSnapshotMissing(String)
+    case authorsEvalMissingToken(String)
+    case authorsEvalMissingEOS
 
     public var errorDescription: String? {
         switch self {
@@ -224,6 +226,10 @@ public enum OCRError: LocalizedError {
             "Invalid Hugging Face repository id: '\(id)'. Expected 'namespace/name'."
         case .tokenizerSnapshotMissing(let id):
             "No cached tokenizer snapshot for \(id). Use --model-path to point to a local pack."
+        case .authorsEvalMissingToken(let token):
+            "The pack's tokenizer lacks the token '\(token)' required by --authors-eval."
+        case .authorsEvalMissingEOS:
+            "The pack has no end-of-sequence token for --authors-eval."
         }
     }
 }
@@ -369,6 +375,22 @@ public struct OCRPipeline: Sendable {
         self.container = container
     }
 
+    /// Resolve the settings against the tokenizer of the loaded pack.
+    public func authorsEval(mode: OCRMode, prompt: String? = nil) async throws -> OCRAuthorsEval {
+        let tokenizer = await container.tokenizer
+        let settings = try kind.authorsEvalSettings(mode: mode, prompt: prompt) { token in
+            guard let id = tokenizer.convertTokenToId(token),
+                tokenizer.convertIdToToken(id) == token
+            else { return nil }
+            return id
+        }
+        let configuration = await container.configuration
+        guard let eosTokenID = tokenizer.eosTokenId ?? configuration.eosTokenIds.min() else {
+            throw OCRError.authorsEvalMissingEOS
+        }
+        return OCRAuthorsEval(settings: settings, eosTokenID: eosTokenID, kind: kind)
+    }
+
     /// Number of pages in the PDF (0 if unreadable — callers that need an error
     /// should render instead).
     public static func pageCount(of url: URL) -> Int {
@@ -452,10 +474,12 @@ public struct OCRPipeline: Sendable {
         pageIndex: Int? = nil,
         mode: OCRMode = .gundam,
         prompt: String? = nil,
-        maxTokens: Int = 8192
+        maxTokens: Int = 8192,
+        authorsEval: OCRAuthorsEval? = nil
     ) -> AsyncThrowingStream<String, Error> {
         Self.flattenPages(transcribePages(
-            documentAt: url, pageIndex: pageIndex, mode: mode, prompt: prompt, maxTokens: maxTokens))
+            documentAt: url, pageIndex: pageIndex, mode: mode, prompt: prompt,
+            maxTokens: maxTokens, authorsEval: authorsEval))
     }
 
     /// Streams page boundaries and text with zero-based document indices.
@@ -467,21 +491,28 @@ public struct OCRPipeline: Sendable {
         prompt: String? = nil,
         maxTokens: Int = 8192,
         outputDirectory: URL? = nil,
+        authorsEval: OCRAuthorsEval? = nil,
         onSkip: @escaping @Sendable (String) -> Void = { _ in }
     ) -> AsyncThrowingStream<OCRPageEvent, Error> {
         let kind = kind
         let container = container
-        let prompt = prompt ?? kind.registeredDefaultPrompt
+        let prompt = authorsEval?.settings.prompt ?? prompt ?? kind.registeredDefaultPrompt
+        let maxTokens = authorsEval?.settings.totalLength ?? maxTokens
+        var context = kind.additionalContext(mode: mode)
+        if kind == .deepseek, mode == .gundam, let authorsEval {
+            context[DeepseekOCRProcessor.maxNumTilesContextKey] = authorsEval.settings.tileCap
+        }
         return OCRPageOutput.stream(
             documentAt: url, pageIndex: pageIndex, outputDirectory: outputDirectory, onSkip: onSkip
-        ) { document, index in
+        ) { [context] document, index in
             let page = try document.pageInput(at: index)
             // Keep native resolution for the processor's own resizing and tiling.
             let session = ChatSession(
                 container,
                 generateParameters: GenerateParameters(maxTokens: maxTokens, temperature: 0),
+                components: authorsEval?.components ?? .init(),
                 processing: .init(),
-                additionalContext: kind.additionalContext(mode: mode))
+                additionalContext: context)
             return session.streamResponse(to: prompt, images: [page])
         }
     }

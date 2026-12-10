@@ -292,3 +292,61 @@ private func scratchDirectory() throws -> URL {
         #expect(outcome.firstDivergence == 3)
     }
 }
+
+@Suite struct AuthorsEval {
+    @Test func deepSeekSettingsResolveExemptionsAndCapGundamTiles() throws {
+        let ids = ["<td>": 91, "</td>": 52]
+        let settings = try OCRModelKind.deepseek.authorsEvalSettings(mode: .gundam, prompt: nil) {
+            ids[$0]
+        }
+        #expect(settings.prompt == "<|grounding|>Convert the document to markdown.")
+        #expect(settings.ngramSize == 40)
+        #expect(settings.windowSize == 90)
+        #expect(settings.exemptTokenIDs == [52, 91])
+        #expect(settings.totalLength == 8192)
+        #expect(settings.tileCap == 6)
+
+        let base = try OCRModelKind.deepseek.authorsEvalSettings(mode: .base, prompt: "override") {
+            ids[$0]
+        }
+        #expect(base.prompt == "override")
+        #expect(base.tileCap == 0)
+    }
+
+    @Test func unlimitedSettingsUseTheSingleImageGuardAndPackTileCap() throws {
+        let settings = try OCRModelKind.unlimited.authorsEvalSettings(mode: .gundam, prompt: nil) { _ in
+            Issue.record("Unlimited should not look up exempt tokens")
+            return nil
+        }
+        #expect(settings.prompt == "document parsing.")
+        #expect(settings.ngramSize == 35)
+        #expect(settings.windowSize == 128)
+        #expect(settings.exemptTokenIDs.isEmpty)
+        #expect(settings.totalLength == 32768)
+        #expect(settings.tileCap == 32)
+    }
+
+    @Test(arguments: ["<td>", "</td>"])
+    func aMissingDeepSeekExemptionNamesTheToken(_ missing: String) {
+        do {
+            _ = try OCRModelKind.deepseek.authorsEvalSettings(mode: .gundam, prompt: nil) {
+                $0 == missing ? nil : 10
+            }
+            Issue.record("Missing token \(missing) did not fail")
+        } catch OCRError.authorsEvalMissingToken(let token) {
+            #expect(token == missing)
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+    }
+
+    @Test(arguments: [8192, 32768])
+    func forcesEOSWhenThePromptAndGeneratedTokensReachTheLimit(_ limit: Int) {
+        let prompt = 795
+        let budget = limit - prompt
+        #expect(!TotalLengthStop.shouldForceEOS(promptTokens: prompt, generatedTokens: budget - 1, limit: limit))
+        #expect(TotalLengthStop.shouldForceEOS(promptTokens: prompt, generatedTokens: budget, limit: limit))
+        #expect(TotalLengthStop.shouldForceEOS(promptTokens: limit, generatedTokens: 0, limit: limit))
+        #expect(TotalLengthStop.shouldForceEOS(promptTokens: limit + 1, generatedTokens: 0, limit: limit))
+    }
+}
