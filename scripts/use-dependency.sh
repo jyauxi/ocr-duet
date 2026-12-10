@@ -19,7 +19,7 @@ cd "$(dirname "$0")/.."
 
 PR_BRANCH="feature/deepseek-unlimited-ocr"
 # Head of PR_BRANCH on the fork, and what the committed Package.resolved holds.
-PR_REVISION="4de96de3e583abb8f235f4b6d7b277ed3bd1736d"
+PR_REVISION="a07b5feb1ece5bad1bfea8ec428e09e9159ca0c5"
 FORK_URL="https://github.com/jyauxi/mlx-swift-lm"
 UPSTREAM_URL="https://github.com/ml-explore/mlx-swift-lm"
 
