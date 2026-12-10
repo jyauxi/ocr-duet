@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: approved
 ---
 
 # Plan — accuracy benchmarks stage 2: OmniDocBench, against the authors' published scores
