@@ -65,7 +65,7 @@
   regexes before loading, because swift-transformers drops them (Fox token counts were off
   until it did). The model's own tokenizer is not patched; whether any prompt here contains
   a character those patterns would split on was not checked. (2026-12-10)
-- Benchmark speed: the plan assumed about 3 s a page; measured 3–8 s a Fox page alone on the
+- Benchmark speed: estimated at about 3 s a page before the runs; measured 3–8 s a Fox page alone on the
   machine, more when two runs share it. Not tuned. (2026-12-10)
 - The benchmark pages are scored by our reading of Fox's script and of the Wikisource
   templates; Fox's ground truth and the paper's output format do not fully match, so its

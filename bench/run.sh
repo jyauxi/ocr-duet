@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run from any directory. Fetch the benchmark first with bench/fetch.py.
-# For Fox, run bench/run.sh fox-counts once using the cached DeepSeek-OCR-4bit pack.
+# For Fox, run bench/run.sh fox-counts before scoring; it needs the cached DeepSeek-OCR-4bit pack.
 # After OCR completes, run python3 bench/score.py <benchmark> <run dir>.
 set -euo pipefail
 
@@ -41,11 +41,8 @@ build_cli() {
 
 if [[ $# == 1 && "$1" == fox-counts ]]; then
     fox_dir="$(python3 -B -c 'from bench.fetch import data_root; print(data_root() / "fox")')"
+    # Always recount: it takes seconds, and a kept file would hide a tokenizer change.
     counts="$fox_dir/counts.tsv"
-    if [[ -f "$counts" ]]; then
-        printf '%s\n' "$counts"
-        exit 0
-    fi
     pack_dir="$(snapshot mlx-community/DeepSeek-OCR-4bit)"
     python3 -B - "$fox_dir" <<'PY'
 from pathlib import Path

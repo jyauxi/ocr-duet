@@ -198,10 +198,13 @@ hf download mlx-community/DeepSeek-OCR-bf16
 hf download mlx-community/DeepSeek-OCR-8bit
 hf download mlx-community/Unlimited-OCR-bf16
 hf download mlx-community/Unlimited-OCR-8bit
+hf download mlx-community/DeepSeek-OCR-4bit
+hf download mlx-community/Unlimited-OCR-6bit
 ```
 
-(The 4-bit DeepSeek and 6-bit Unlimited packs are the gate's; the CLI fetches them on first
-use.) Then:
+`bench/run.sh` reads packs only from that cache and does not download them. The 4-bit
+DeepSeek and 6-bit Unlimited packs are the app's; `fox-counts` uses the 4-bit pack's
+tokenizer. Then:
 
 ```bash
 python3 bench/fetch.py fox
@@ -210,6 +213,9 @@ bench/run.sh fox-counts
 bench/run.sh fox deepseek mlx-community/DeepSeek-OCR-bf16 base
 python3 bench/score.py fox ~/.cache/ocr-duet/bench/runs/fox.deepseek.DeepSeek-OCR-bf16.base
 ```
+
+`ocrduet --count-tokens` takes every argument up to the next option as a file, so put the files
+last: `ocrduet --model deepseek --model-path <pack> --count-tokens a.txt b.txt`.
 
 `bench/run.sh <fox|alice-scan> <deepseek|unlimited> <org/pack> <gundam|base>` builds the CLI,
 links the benchmark's page images into a run folder in a fixed order, and runs
