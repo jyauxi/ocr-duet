@@ -11,9 +11,9 @@
   document here is written for a stranger, not for this machine.
 
 - **Pin:** `https://github.com/jyauxi/mlx-swift-lm` at
-  `revision: 4de96de3e583abb8f235f4b6d7b277ed3bd1736d` — the head of
+  `revision: a07b5feb1ece5bad1bfea8ec428e09e9159ca0c5` — the head of
   `feature/deepseek-unlimited-ocr` and the fork commit PR 473 is open from (review round 2:
-  round 1's `9931c80` plus `0a936a5` and `4de96de`). Held by
+  round 1's `9931c80` plus `0a936a5`, `4de96de` and `a07b5fe`). Held by
   revision, not branch, while the PR is under review. Bump `PR_REVISION` in
   `scripts/use-dependency.sh` to advance it.
 
@@ -21,7 +21,7 @@
   `Fixtures/MANIFEST.json`: both packs, every registered prompt mode, DeepSeek grounding
   with `parseDetections` asserted, fused multipage; byte-exact against
   `Fixtures/expected/`, line distance to the mlx-vlm 0.8.0 reference in `Fixtures/python/`
-  printed beside each row. Plan: [one-gate](plans/one-gate.md). **At the pin `4de96de`
+  printed beside each row. Plan: [one-gate](plans/one-gate.md). **At the pin `a07b5fe`
   the gate is 10 PASS / 0 SKIP and the book scan passes, byte-identical to the files
   blessed at engine `882aad4` (2026-12-06).** The README lists each row's distance. The
   Unlimited rows run `mlx-community/Unlimited-OCR-6bit`, the engine's registered pack.
@@ -35,10 +35,10 @@
 - **Accuracy benchmarks (2026-12-10), run by hand, not a gate.** `bench/` fetches Fox
   (English pages) and the Wikisource scan of the 1866 *Alice*, runs `ocrduet --out-dir`
   page by page (resumable) and scores with `bench/score.py`; results in `bench/results/`,
-  method and tables in [docs/benchmarks.md](docs/benchmarks.md). At `4de96de`: DeepSeek-OCR
-  `base` on Fox's 600–1300-token pages 91.8% against the paper's 95.5% (Table 2, Small);
+  method and tables in [docs/benchmarks.md](docs/benchmarks.md). At `a07b5fe`: DeepSeek-OCR
+  `base` on Fox's 600–1300-token pages 93.0% against the paper's 95.5% (Table 2, Small);
   `gundam` 95.5% (DeepSeek) and 96.3% (Unlimited); scanned Alice word recall 99.4% and 99.0%.
-  8-bit costs nothing; DeepSeek 4-bit costs 2.7 points in `base`, 0.5 in `gundam`.
+  8-bit costs nothing; DeepSeek 4-bit costs 2.4 points in `base`, 0.5 in `gundam`.
 
 - DeepSeek-OCR runs `mlx-community/DeepSeek-OCR-4bit` (2.46 GB) since 2026-09-15; the
   mode selector still comes from the branch's registered 5-bit id (`registryID`).
@@ -80,6 +80,10 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-12-10 — **Pin moved to `a07b5fe`**: `base` stretches a single page to 640² as the
+  reference does, instead of letterboxing it; found by the Fox benchmark. Fox `base` reruns
+  for all six packs (DeepSeek bf16 91.8% → 93.0%). Gate 10 PASS / 0 SKIP and the book scan
+  pass, byte-identical; no row is re-blessed.
 - 2026-12-10 — **Accuracy benchmarks.** `ocrduet --out-dir` (one file per page, temp file
   then rename, resume by skipping finished pages) and `--count-tokens`; `bench/fetch.py`,
   `bench/run.sh`, `bench/score.py` with unit tests; Fox and scanned-Alice results for both

@@ -18,14 +18,16 @@ scores.
 
 ## Results
 
-Measured on 2026-12-10 at the pinned engine commit `4de96de`. The per-run files are in
-[`bench/results/`](../bench/results/).
+Measured on 2026-12-10. The `base` runs are at the pinned engine commit `a07b5fe`; the
+`gundam` and Alice runs were made at `4de96de`, and `a07b5fe` changes only how `base` resizes
+a single page, so they stand (the gate's `gundam` rows are byte-identical across the two).
+The per-run files are in [`bench/results/`](../bench/results/).
 
 **In short.** On the one row the paper lets us check, the port scores a few points below the
-authors (91.8% against about 95.5% over the same 100 pages), and the gap widens on the
+authors (93.0% against about 95.5% over the same 100 pages), and the gap widens on the
 densest pages. The tiled `gundam` mode, which the paper does not report on Fox, scores 95–96%
 for both models. On a real scanned book both models read 99% of the words. Shrinking the
-weights to 8-bit costs nothing measurable; DeepSeek's 4-bit pack costs about 3 points in
+weights to 8-bit costs nothing measurable; DeepSeek's 4-bit pack costs about 2.5 points in
 `base` mode and under 1 point in `gundam`; Unlimited's 6-bit pack costs nothing.
 
 ### Fox: DeepSeek-OCR `base` against the paper
@@ -35,18 +37,22 @@ in the page's ground truth.
 
 | Text tokens | Pages | Paper (Small, 100 vision tokens) | This port, bf16 | 8-bit | 4-bit |
 |---|---|---|---|---|---|
-| 600-700 | 7 | 98.5% | 97.4% | 97.4% | 96.6% |
-| 700-800 | 28 | 97.3% | 94.3% | 94.1% | 93.0% |
-| 800-900 | 28 | 96.8% | 94.1% | 94.1% | 92.4% |
-| 900-1000 | 14 | 96.8% | 93.2% | 93.0% | 88.1% |
-| 1000-1100 | 11 | 91.5% | 86.2% | 87.1% | 81.1% |
-| 1100-1200 | 8 | 89.8% | 83.4% | 81.0% | 78.3% |
-| 1200-1300 | 4 | 87.1% | 75.2% | 78.7% | 73.3% |
-| 600-1300 | 100 | — | 91.8% | 91.8% | 89.1% |
+| 600-700 | 7 | 98.5% | 97.4% | 97.9% | 96.4% |
+| 700-800 | 28 | 97.3% | 94.7% | 94.7% | 93.1% |
+| 800-900 | 28 | 96.8% | 94.7% | 94.7% | 93.2% |
+| 900-1000 | 14 | 96.8% | 94.8% | 94.8% | 93.7% |
+| 1000-1100 | 11 | 91.5% | 89.4% | 89.5% | 83.2% |
+| 1100-1200 | 8 | 89.8% | 84.9% | 87.4% | 82.8% |
+| 1200-1300 | 4 | 87.1% | 81.4% | 78.8% | 69.4% |
+| 600-1300 | 100 | — | 93.0% | 93.1% | 90.6% |
 
 The paper's per-bucket numbers, weighted by its page counts, average 95.5%; it does not
 print an overall figure. The port's gap is 1 point on the shortest pages and grows to about
-12 on the longest, where the 100 vision tokens hold the most text each.
+6 on the longest, where the 100 vision tokens hold the most text each. Until `a07b5fe` the
+port letterboxed the page into the 640² view where the reference stretches it, which cost
+1.2 points overall and 6 on the longest pages (91.8% before). The rest is not explained:
+missed words on these pages are mostly line-end hyphens joined, case and punctuation, and
+footnote marks written as LaTeX, which the paper's caveat below also covers.
 
 ### Fox: every run
 
@@ -56,15 +62,15 @@ rows have no published counterpart.
 
 | Model | Mode | Pack | 600-1300 precision | 600-1300 edit dist. | All 112 precision | All 112 edit dist. |
 |---|---|---|---|---|---|---|
-| deepseek | base | bf16 | 91.8% | 0.080 | 89.7% | 0.094 |
-| deepseek | base | 8bit | 91.8% | 0.080 | 89.7% | 0.095 |
-| deepseek | base | 4bit | 89.1% | 0.106 | 85.9% | 0.137 |
+| deepseek | base | bf16 | 93.0% | 0.062 | 91.4% | 0.070 |
+| deepseek | base | 8bit | 93.1% | 0.064 | 91.2% | 0.077 |
+| deepseek | base | 4bit | 90.6% | 0.095 | 87.9% | 0.118 |
 | deepseek | gundam | bf16 | 95.5% | 0.038 | 95.1% | 0.037 |
 | deepseek | gundam | 8bit | 95.4% | 0.038 | 95.0% | 0.037 |
 | deepseek | gundam | 4bit | 95.0% | 0.047 | 94.7% | 0.047 |
-| unlimited | base | bf16 | 90.4% | 0.116 | 88.0% | 0.133 |
-| unlimited | base | 8bit | 90.5% | 0.094 | 87.7% | 0.117 |
-| unlimited | base | 6bit | 90.1% | 0.112 | 87.5% | 0.135 |
+| unlimited | base | bf16 | 92.7% | 0.088 | 89.1% | 0.127 |
+| unlimited | base | 8bit | 92.9% | 0.086 | 89.7% | 0.118 |
+| unlimited | base | 6bit | 93.1% | 0.078 | 89.9% | 0.111 |
 | unlimited | gundam | bf16 | 96.3% | 0.036 | 95.7% | 0.041 |
 | unlimited | gundam | 8bit | 96.3% | 0.036 | 95.7% | 0.041 |
 | unlimited | gundam | 6bit | 96.3% | 0.036 | 95.8% | 0.036 |
@@ -98,10 +104,10 @@ and the scanned Alice. 0.0 means a difference under 0.05 points.
 
 | Model | Pack | Fox `base` | Fox `gundam` | Alice `gundam` |
 |---|---|---|---|---|
-| DeepSeek-OCR | 8-bit | 0.0 | −0.1 | 0.0 |
-| DeepSeek-OCR | 4-bit (the app's) | −2.7 | −0.5 | −0.1 |
-| Unlimited-OCR | 8-bit | +0.1 | 0.0 | 0.0 |
-| Unlimited-OCR | 6-bit (the app's) | −0.3 | 0.0 | 0.0 |
+| DeepSeek-OCR | 8-bit | +0.1 | −0.1 | 0.0 |
+| DeepSeek-OCR | 4-bit (the app's) | −2.4 | −0.5 | −0.1 |
+| Unlimited-OCR | 8-bit | +0.2 | 0.0 | 0.0 |
+| Unlimited-OCR | 6-bit (the app's) | +0.4 | 0.0 | 0.0 |
 
 8-bit is as good as full size for both models. DeepSeek's 4-bit pack loses most where the
 page is shrunk hardest (`base`, one 640² view); with `gundam`'s higher-resolution tiles the

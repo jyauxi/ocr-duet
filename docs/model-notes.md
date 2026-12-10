@@ -86,9 +86,10 @@ default regardless of what a wider sample would show.
   boxes: with Unlimited at cap 9 the invoice table box is `[62, 342, 932, 511]`, at cap
   32 it is `[66, 344, 932, 507]` against Python's `[68, 344, 932, 507]`. This repo uses
   32; goldens captured elsewhere at 9 do not reproduce here for that reason.
-- `base` — global view only, no tiling. A single page is padded to 640² (100 vision
-  tokens: the DeepSeek-OCR paper's "Small" setting); a multi-image input, such as
-  Unlimited's fused run, pads each page to 1024² (273 tokens a page). The paper's Tiny
+- `base` — global view only, no tiling. A single page is stretched to 640² (100 vision
+  tokens: the DeepSeek-OCR paper's "Small" setting, which resizes rather than pads); a
+  multi-image input, such as Unlimited's fused run, pads each page to 1024² (273 tokens a
+  page). The paper's Tiny
   (512²), 1024² Base and Large single-page settings have no mode here.
 
 **Quirks**

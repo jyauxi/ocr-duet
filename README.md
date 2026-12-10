@@ -95,12 +95,12 @@ run and how to repeat it are in [docs/benchmarks.md](docs/benchmarks.md).
 
 | Test | DeepSeek-OCR | Unlimited-OCR | Published |
 |---|---|---|---|
-| Fox English pages, 600–1300 tokens, `base` (the paper's 100-token "Small" setting) | 91.8% | 90.4% | 95.5% (DeepSeek-OCR paper, Table 2, averaged over its buckets) |
+| Fox English pages, 600–1300 tokens, `base` (the paper's 100-token "Small" setting) | 93.0% | 92.7% | 95.5% (DeepSeek-OCR paper, Table 2, averaged over its buckets) |
 | Fox English pages, 600–1300 tokens, `gundam` | 95.5% | 96.3% | none |
 | Scanned *Alice* (1866), 192 pages, word recall, `gundam` | 99.4% | 99.0% | none |
 
 Full-size (bf16) weights. The packs this app downloads score within a point of these, except
-DeepSeek's 4-bit pack in `base` mode, about 3 points lower. On Fox the port scores a few
+DeepSeek's 4-bit pack in `base` mode, about 2.5 points lower. On Fox the port scores a few
 points under the paper, most on the densest pages; Fox's "precision" is the share of the
 reference's distinct words the output contains.
 
@@ -188,7 +188,7 @@ mlx-vlm does not, so Python's output carries long counting runs the guard suppre
 The gate needs both packs, so a first run downloads them (≈5.7 GB — see above). After that it
 is fast: about 40 s of generation across the nine runs on an M4 Max.
 
-Every row runs. The pinned engine `4de96de` reproduces every expected file byte for byte.
+Every row runs. The pinned engine `a07b5fe` reproduces every expected file byte for byte.
 They were re-blessed at engine `882aad4` (2026-11-18), after the
 port moved to mlx-vlm 0.8.0's prefill (2048-token chunks, then the last prompt token alone)
 and its bf16 MoE gate. Line distance to the mlx-vlm 0.8.0 reference, before → now:
@@ -255,7 +255,7 @@ Full elimination table and repro commands:
 ```swift
 .package(
     url: "https://github.com/jyauxi/mlx-swift-lm",
-    revision: "4de96de3e583abb8f235f4b6d7b277ed3bd1736d"),
+    revision: "a07b5feb1ece5bad1bfea8ec428e09e9159ca0c5"),
 ```
 
 That pin is the point. Neither model exists in mlx-swift-lm `main` yet, so this app can
