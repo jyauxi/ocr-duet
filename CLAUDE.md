@@ -40,11 +40,8 @@ the pipeline first — CLI-logic-first.
   parsing.`, fused `Multi page parsing.`) — never hard-code one selector for both. The
   lookup keys on `registryID` (the one quantization the branch registers per family), not
   on the downloaded pack: DeepSeek runs the 4-bit pack, the registry knows the 5-bit id. No
-  trailing space. Crop modes: `gundam` (default) / `base` via
-  `DeepseekOCRProcessor.modeContext(_:)`. The one exception: `--authors-eval` (the
-  OmniDocBench benchmark only) applies each model's published evaluation settings,
-  `OCRModelKind.authorsEvalSettings`, which set DeepSeek's prompt to its grounding selector
-  when `--prompt` is not given.
+  trailing space. Crop modes `gundam` (default) / `base`: `DeepseekOCRProcessor.modeContext`.
+  Exception: `--authors-eval` (OmniDocBench only) uses `OCRModelKind.authorsEvalSettings`.
 
 ## Published — write for the stranger who cloned it
 This repo is public at https://github.com/jyauxi/ocr-duet (default branch `main`), and
@@ -79,11 +76,10 @@ maintainer pushes.
   made-up samples (the `scripts` lane). `bench/score.py` owns every scoring rule,
   `bench/fetch.py` every fetch and checksum. Commit no dataset content: no Fox pages, ground
   truth or output on them (CC BY-NC-SA), no Alice scan pages, texts or outputs, no
-  OmniDocBench pages, ground truth, page names or outputs (its data is "for research
-  purposes only and not for commercial use"; its toolkit is Apache-2.0, downloaded, not
-  vendored, and run by `score.py` in its own pinned Python 3.10 environment); only
-  scripts, pins and the scores in `bench/results/`. Data and runs live under
-  `$OCRDUET_BENCH_DIR`. Python never runs a model.
+  OmniDocBench data, page names or outputs ("for research purposes only and not for
+  commercial use"; its toolkit Apache-2.0, downloaded, not vendored); only scripts, pins and
+  the scores in `bench/results/`. Data and runs live under `$OCRDUET_BENCH_DIR`. Python
+  never runs a model.
 - A manifest row whose output cannot be blessed at the current pin carries a `skip` reason;
   the gate prints it as SKIP. Remove the skip when the pin moves and the row passes.
 - App: launch, drag `Fixtures/sample.pdf`, screenshot both panes mid-stream.
