@@ -1,13 +1,16 @@
 # OCR Duet
 
-A two-pane macOS app and a CLI that run **two OCR models side by side** on the same PDF:
-DeepSeek-OCR and Unlimited-OCR, each in its native shape.
+Run **DeepSeek-OCR** and **Unlimited-OCR** on a Mac, in Swift, through
+[MLX](https://github.com/ml-explore/mlx-swift): a two-pane macOS app and a command-line tool
+(`ocrduet`) that read the same PDF or page images with both models, each in its native shape.
 
-The repo exists for one reason: to let you check that
-[ml-explore/mlx-swift-lm#473](https://github.com/ml-explore/mlx-swift-lm/pull/473) works.
-That PR ports both models to mlx-swift-lm. This is a real consumer of the branch — a
-document app, not a test harness — plus a one-command gate that diffs live output against
-committed expected files. When the port breaks, the gate goes red.
+Both models run on a pending change:
+[ml-explore/mlx-swift-lm#473](https://github.com/ml-explore/mlx-swift-lm/pull/473), which ports
+them to mlx-swift-lm. Until it merges, this repository builds against that pull request's
+branch, pinned to one commit (see [The dependency pin](#the-dependency-pin)). The repository
+is also how that change is checked: a real document app, a benchmark against the model
+authors' published scores, and a gate that diffs live output against committed expected
+files. When the port breaks, the gate goes red.
 
 ![The two-pane app before a document is loaded](design/two-pane/duet-empty-state.png)
 
@@ -22,7 +25,7 @@ visible instead of flattening it.
 | Flow | User-paced, one page at a time | Fused: the whole document in one generation |
 | In the app | Pick a page, press **OCR Page N**, that page streams into its own block | Press **Start Fused** once; the left pane follows the stream |
 | Session | A fresh session per page — the model's actual contract | One session per chunk of up to 28 pages |
-| Crop mode | `gundam` (1024² view + 640² tiles) or `base` | `base` by definition |
+| Crop mode | `gundam` (1024² view + 640² tiles) or `base` (one 640² view) | the same per page; fused runs read every page at 1024² `base` |
 | Prompt | `Free OCR.` | `document parsing.`, or `Multi page parsing.` fused |
 
 The prompt is a mode selector for these models, not an instruction, and each pack has its
@@ -85,6 +88,22 @@ out, pass the PDF as an argument:
 The first run downloads a model — gigabytes, not megabytes — so read the next section
 before deciding it has hung.
 
+## How accurate it is
+
+Measured by hand on two public test sets at the pinned engine commit; the method, every
+run and how to repeat it are in [docs/benchmarks.md](docs/benchmarks.md).
+
+| Test | DeepSeek-OCR | Unlimited-OCR | Published |
+|---|---|---|---|
+| Fox English pages, 600–1300 tokens, `base` (the paper's 100-token "Small" setting) | 91.8% | 90.4% | 95.5% (DeepSeek-OCR paper, Table 2, averaged over its buckets) |
+| Fox English pages, 600–1300 tokens, `gundam` | 95.5% | 96.3% | none |
+| Scanned *Alice* (1866), 192 pages, word recall, `gundam` | 99.4% | 99.0% | none |
+
+Full-size (bf16) weights. The packs this app downloads score within a point of these, except
+DeepSeek's 4-bit pack in `base` mode, about 3 points lower. On Fox the port scores a few
+points under the paper, most on the densest pages; Fox's "precision" is the share of the
+reference's distinct words the output contains.
+
 ## Where the models come from
 
 You do not have to fetch anything by hand. Both packs are public on the Hugging Face Hub,
@@ -132,7 +151,7 @@ If you keep model packs somewhere of your own, resolution checks these in order:
 To see what a first-time user gets even though you already have the packs, add
 `--from-hub`, which ignores local copies.
 
-## The gate
+## How we check: the gate
 
 `scripts/gate.sh` is the reason this repo exists. It runs every fixture in
 `Fixtures/MANIFEST.json` and diffs each full generation, byte for byte, against the
@@ -201,12 +220,20 @@ To re-bless one fixture after a change you can name, run `scripts/bless.sh <fixt
 and say why in the commit message; a changed expected file is a recorded event, never a
 silent update.
 
-`scripts/gate-book.sh` is the slow one: the entire 92-page *Alice in Wonderland* through
-chunked fused generation, diffed against blessed output. It takes about 5 minutes of
+`scripts/gate-book.sh` is the slow one, the **long-document test**: the entire 92-page
+*Alice in Wonderland*, generated here from the Project Gutenberg text (see
+[Fixtures](#fixtures)), read by Unlimited-OCR in one chunked fused run and diffed against
+blessed output. It tests stamina and "nothing changed": that a long fused generation stays on
+the rails, and that the port still produces the same output. It takes about 5 minutes of
 generation (485 s and 13.0 GB peak on an M4 Max). Run it before changing anything that
 touches generation, caches, or the processor.
 
 Both scripts print PASS or FAIL and exit with a status you can gate on.
+
+The other *Alice* in this repository is the **scanned-book test** under
+[How accurate it is](#how-accurate-it-is): a real 1866 printing, photographed page by page,
+scored against a human-proofread transcription. That one measures accuracy on real paper,
+is run by hand, and gates nothing.
 
 ## Fused runs are chunked at 28 pages
 
@@ -310,3 +337,8 @@ Regenerate any PDF by running its script, for example
 
 MIT — see [LICENSE](LICENSE). Same license as mlx-swift-lm. The model packs are covered by
 their own licenses on the Hub.
+
+The accuracy benchmarks commit no dataset content, only scores. They download the Fox
+benchmark (Liu et al., CC BY-NC-SA 4.0) and the scanned *Alice* with its transcription by
+Wikisource contributors (CC BY-SA 4.0); credits are in
+[docs/benchmarks.md](docs/benchmarks.md#credits).

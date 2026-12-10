@@ -71,6 +71,13 @@ maintainer pushes.
 - Unit: `swift test` runs `Tests/OCRCoreTests`, the non-tensor rules in OCRCore; a rule
   that needs no model is tested there, not through the gate. `python3 -m unittest discover
   scripts/tests` covers the gate's helpers.
+- Benchmarks (`bench/`, docs/benchmarks.md) are run by hand, never a gate: hours of
+  generation. `python3 -m unittest discover -s bench/tests -t .` tests their rules on
+  made-up samples (the `scripts` lane). `bench/score.py` owns every scoring rule,
+  `bench/fetch.py` every fetch and checksum. Commit no dataset content: no Fox pages, ground
+  truth or output on them (CC BY-NC-SA), no Alice scan pages, texts or outputs; only
+  scripts, pins and the scores in `bench/results/`. Data and runs live under
+  `$OCRDUET_BENCH_DIR`. Python never runs a model.
 - A manifest row whose output cannot be blessed at the current pin carries a `skip` reason;
   the gate prints it as SKIP. Remove the skip when the pin moves and the row passes.
 - App: launch, drag `Fixtures/sample.pdf`, screenshot both panes mid-stream.

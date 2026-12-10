@@ -32,6 +32,14 @@
   way `main` moves (`merge-gate.toml`): docs run nothing, code runs `unit` and `duet-gate`,
   `--release-lanes` adds the book scan.
 
+- **Accuracy benchmarks (2026-12-10), run by hand, not a gate.** `bench/` fetches Fox
+  (English pages) and the Wikisource scan of the 1866 *Alice*, runs `ocrduet --out-dir`
+  page by page (resumable) and scores with `bench/score.py`; results in `bench/results/`,
+  method and tables in [docs/benchmarks.md](docs/benchmarks.md). At `4de96de`: DeepSeek-OCR
+  `base` on Fox's 600–1300-token pages 91.8% against the paper's 95.5% (Table 2, Small);
+  `gundam` 95.5% (DeepSeek) and 96.3% (Unlimited); scanned Alice word recall 99.4% and 99.0%.
+  8-bit costs nothing; DeepSeek 4-bit costs 2.7 points in `base`, 0.5 in `gundam`.
+
 - DeepSeek-OCR runs `mlx-community/DeepSeek-OCR-4bit` (2.46 GB) since 2026-09-15; the
   mode selector still comes from the branch's registered 5-bit id (`registryID`).
 
@@ -42,6 +50,10 @@
 - App screenshots in `design/two-pane/` predate the 4-bit pack switch; the only visible
   change is the "5bit" in the per-page block label. Re-capture when the app is next
   relaunched for another reason.
+- Roadmap, benchmarks stage 2: OmniDocBench v1.6 (1,651 pages), where Unlimited-OCR's
+  published scores and DeepSeek-OCR's Gundam rows can be compared. Needs its own plan: the
+  toolkit's formula score needs TeX Live and ImageMagick 7 (or the project's Docker image),
+  and one model and pack is days of generation.
 - After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
   delete the hard-invariant section in CLAUDE.md.
 
@@ -49,11 +61,25 @@
 
 - `scripts/merge.sh` needs the maintainer's merge engine (`merge-gate`), which is not part of
   this repository; the app, CLI and gate do not need it. (2026-11-17)
+- `ocrduet --count-tokens` escapes literal CR/LF characters inside the tokenizer's Split
+  regexes before loading, because swift-transformers drops them (Fox token counts were off
+  until it did). The model's own tokenizer is not patched; whether any prompt here contains
+  a character those patterns would split on was not checked. (2026-12-10)
+- Benchmark speed: the plan assumed about 3 s a page; measured 3–8 s a Fox page alone on the
+  machine, more when two runs share it. Not tuned. (2026-12-10)
+- The benchmark pages are scored by our reading of Fox's script and of the Wikisource
+  templates; Fox's ground truth and the paper's output format do not fully match, so its
+  numbers and ours both understate the models. (2026-12-10)
 
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-12-10 — **Accuracy benchmarks.** `ocrduet --out-dir` (one file per page, temp file
+  then rename, resume by skipping finished pages) and `--count-tokens`; `bench/fetch.py`,
+  `bench/run.sh`, `bench/score.py` with unit tests; Fox and scanned-Alice results for both
+  models at bf16, 8-bit and the app's packs; README leads with how to run and how accurate
+  it is. Gate and book scan unchanged.
 - 2026-12-10 — **Pin moved to `4de96de`**, PR 473's review round 2 head (two fixes on top of
   `9931c80`: sanitize drops per-expert keys once stacked; the ring cache's restore uses the
   shared prompt-cache checks). Gate 10 PASS / 0 SKIP and the book scan pass, byte-identical;
