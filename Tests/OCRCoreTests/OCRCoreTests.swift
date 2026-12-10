@@ -5,9 +5,24 @@
 // no MLX metallib, so tensor work is scripts/gate.sh's job.
 
 import Foundation
+import Hub
 import Testing
 
 @testable import OCRCore
+
+@Test func counterEscapesOnlySplitRegexNewlines() {
+    let unchanged: [Config] = [
+        ["type": "Split", "pattern": ["Regex": #"\s+"#]],
+        ["type": "Split", "pattern": ["String": "\n"]],
+    ]
+    func sequence(_ regex: Config) -> Config {
+        let split: Config = ["type": "Split", "pattern": ["Regex": regex]]
+        return ["type": "Sequence", "pretokenizers": Config(unchanged + [
+            ["type": "Sequence", "pretokenizers": [split]],
+        ])]
+    }
+    #expect(OCRTokenCounter.escapeSplitNewlines(sequence("[\r\n\r]+")) == sequence(#"[\r\n\r]+"#))
+}
 
 /// The repository root, found from this file so the tests read the committed fixtures.
 private let root = URL(fileURLWithPath: #filePath)

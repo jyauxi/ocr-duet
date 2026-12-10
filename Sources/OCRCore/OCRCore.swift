@@ -9,9 +9,11 @@
 import CoreGraphics
 import CoreImage
 import Foundation
+import Hub
 import MLXLMCommon
 import MLXVLM
 import PDFKit
+import Tokenizers
 
 /// The two model packs this demo exercises.
 public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
@@ -228,7 +230,7 @@ public enum OCRError: LocalizedError {
 
 /// Counts raw text with the pack's tokenizer, including its configured special tokens.
 public struct OCRTokenCounter: Sendable {
-    private let tokenizer: any Tokenizer
+    private let tokenizer: any Tokenizers.Tokenizer
 
     /// Loads only the tokenizer from a local pack or an existing Hub snapshot.
     public static func load(
@@ -245,7 +247,34 @@ public struct OCRTokenCounter: Sendable {
             }
             tokenizerDirectory = snapshot
         }
-        return Self(tokenizer: try await TransformersTokenizerLoader().load(from: tokenizerDirectory))
+        let configuration = LanguageModelConfigurationFromHub(modelFolder: tokenizerDirectory)
+        guard let tokenizerConfig = try await configuration.tokenizerConfig else {
+            throw Tokenizers.TokenizerError.missingConfig
+        }
+        let tokenizerData = try await configuration.tokenizerData
+        var data = tokenizerData.dictionary(or: [:])
+        if let preTokenizer = data["pre_tokenizer"] {
+            data["pre_tokenizer"] = escapeSplitNewlines(preTokenizer)
+        }
+        return Self(tokenizer: try AutoTokenizer.from(
+            tokenizerConfig: tokenizerConfig, tokenizerData: Config(data)))
+    }
+
+    /// swift-transformers drops literal newlines in character classes, causing counts to
+    /// disagree with the Hugging Face tokenizer used for the paper's token buckets.
+    static func escapeSplitNewlines(_ preTokenizer: Config) -> Config {
+        guard var fields = preTokenizer.dictionary() else { return preTokenizer }
+        if fields["type"] == "Split", var pattern = fields["pattern"]?.dictionary(),
+            let regex = pattern["Regex"]?.string()
+        {
+            pattern["Regex"] = Config(regex
+                .replacingOccurrences(of: "\r", with: #"\r"#, options: .literal)
+                .replacingOccurrences(of: "\n", with: #"\n"#, options: .literal))
+            fields["pattern"] = Config(pattern)
+        } else if fields["type"] == "Sequence", let children = fields["pretokenizers"]?.array() {
+            fields["pretokenizers"] = Config(children.map(escapeSplitNewlines))
+        }
+        return Config(fields)
     }
 
     public func count(in text: String) -> Int {
