@@ -50,6 +50,28 @@ which mode produced which output.
 Until 2026-09-10 the demo sent `document parsing.` to both models, which ran the
 canary's DeepSeek leg outside the mode PR 473 registers for it.
 
+### `--authors-eval`: the per-page repetition guard
+
+For the OmniDocBench benchmark, `ocrduet --authors-eval` applies what each author's own
+evaluation code uses, on the per-page path, and nothing else changes without it
+(`OCRModelKind.authorsEvalSettings`):
+
+- **DeepSeek-OCR:** prompt `<|grounding|>Convert the document to markdown.` (unless
+  `--prompt` is given), a no-repeat n-gram guard of 40 tokens over a 90-token window with
+  `<td>` and `</td>` exempt (their ids looked up in the pack's tokenizer; a tokenizer without
+  them is an error), a total length of 8,192 tokens and a `gundam` tile cap of 6.
+- **Unlimited-OCR:** its registered prompt, the guard 35 over 128
+  (`SlidingWindowNoRepeatNGramProcessor.unlimitedOCRSingleImage()`), a total length of
+  32,768 tokens and the pack's tile cap of 32.
+
+The guard uses the engine's `SlidingWindowNoRepeatNGramProcessor`. The total length counts
+prompt plus output, as the references' `max_model_len` and `max_length` do, and is enforced
+by a logit processor that forces end-of-sequence when it is reached; `--max-tokens` is
+refused with the flag. Without the guard, DeepSeek looped on 1 of 20 sample pages (one line
+598 times, to the cap) and Unlimited on 2, so a run without it scores a different decoder
+from the authors'. The resolved settings are printed on stderr as
+`[ocrduet] authors-eval {…}` and written to `settings.json` in the `--out-dir` folder.
+
 ### Measured: does `Free OCR.` change DeepSeek output here?
 
 **No — not on this repo's fixtures.** Both prompts were run through DeepSeek-OCR at

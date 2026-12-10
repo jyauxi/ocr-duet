@@ -39,6 +39,12 @@
   `base` on Fox's 600–1300-token pages 93.0% against the paper's 95.5% (Table 2, Small);
   `gundam` 95.5% (DeepSeek) and 96.3% (Unlimited); scanned Alice word recall 99.4% and 99.0%.
   8-bit costs nothing; DeepSeek 4-bit costs 2.4 points in `base`, 0.5 in `gundam`.
+  **OmniDocBench (2026-12-11):** `bench/run.sh omnidocbench|omnidocbench-v1.0` runs each
+  model with its authors' evaluation settings (`ocrduet --authors-eval`) and `bench/score.py`
+  drives the official toolkit at pinned commits. Unlimited-OCR bf16 `gundam`: v1.5 text edit
+  0.041, TEDS 89.66, TEDS-S 93.18, order 0.044 (paper 0.038 / 90.93 / 94.07 / 0.045); v1.6
+  0.041 / 89.41 / 92.99 / 0.128 (paper 0.042 / 90.16 / 93.32 / 0.129); 8-bit also run. Seven
+  runs are not yet made (Known gaps).
 
 - DeepSeek-OCR runs `mlx-community/DeepSeek-OCR-4bit` (2.46 GB) since 2026-09-15; the
   mode selector still comes from the branch's registered 5-bit id (`registryID`).
@@ -50,10 +56,9 @@
 - App screenshots in `design/two-pane/` predate the 4-bit pack switch; the only visible
   change is the "5bit" in the per-page block label. Re-capture when the app is next
   relaunched for another reason.
-- Roadmap, benchmarks stage 2: OmniDocBench v1.6 (1,651 pages), where Unlimited-OCR's
-  published scores and DeepSeek-OCR's Gundam rows can be compared. Needs its own plan: the
-  toolkit's formula score needs TeX Live and ImageMagick 7 (or the project's Docker image),
-  and one model and pack is days of generation.
+- Roadmap, benchmarks stage 3: formula CDM on OmniDocBench. Needs a CDM environment: the
+  toolkit's image with the container store moved to the external SSD, or a native TeX Live
+  and ImageMagick 7; then Unlimited's FormulaCDM and Overall can be set beside its paper.
 - After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
   delete the hard-invariant section in CLAUDE.md.
 
@@ -75,6 +80,19 @@
 - The benchmark pages are scored by our reading of Fox's script and of the Wikisource
   templates; Fox's ground truth and the paper's output format do not fully match, so its
   numbers and ours both understate the models. (2026-12-10)
+- OmniDocBench: seven of the nine runs are not yet made (Unlimited-OCR 6-bit `gundam`;
+  DeepSeek-OCR `gundam` and `base` in bf16, 8-bit and 4-bit on v1.0). John stopped the
+  matrix after two runs ("Yes, pause and land", 2026-12-11); the remaining seven are to be run
+  overnight. The 6-bit run holds 614 of 1,651 pages and resumes with its `bench/run.sh`
+  command; commands in docs/benchmarks.md, "Running it". (2026-12-11)
+- OmniDocBench: parity with the authors' runs is unverified (settings copied from their
+  released code; neither paper prints them all), the Unlimited paper does not state its mode
+  (`gundam` used), and DeepSeek's use of v1.0 is inferred. (2026-12-11)
+- OmniDocBench: formula CDM, and so Unlimited's Overall, is not scored (Roadmap stage 3); the
+  v1.5 toolkit does not report timeout fallbacks (`timeout_fallback_counts` is null). (2026-12-11)
+- OmniDocBench speed: the two runs shared the machine with an Android emulator, with the
+  previous run's scoring and with other projects' builds, so their 7.3–7.7 s a page is not a
+  clean timing. (2026-12-11)
 
 ## Done
 

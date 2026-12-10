@@ -1,6 +1,6 @@
 # Accuracy benchmarks
 
-How accurate the Swift port of DeepSeek-OCR and Unlimited-OCR is, measured two ways:
+How accurate the Swift port of DeepSeek-OCR and Unlimited-OCR is, measured three ways:
 
 - **Fox**, the English page benchmark the DeepSeek-OCR paper reports in its Table 2. One row
   of that table can be run here exactly as the paper describes it, so the port's score sits
@@ -8,6 +8,11 @@ How accurate the Swift port of DeepSeek-OCR and Unlimited-OCR is, measured two w
 - **The scanned Alice**: the 1866 Macmillan printing of *Alice's Adventures in Wonderland*,
   scanned, with a page-by-page transcription that Wikisource volunteers have proofread twice.
   A real book on real paper, read one page at a time.
+- **OmniDocBench**, the document-parsing benchmark (text, tables, formulas and reading order
+  on 1,651 real pages) where both model authors publish scores: Unlimited-OCR in its paper's
+  Table 1, DeepSeek-OCR in its paper's Table 3. Each model is run with the evaluation
+  settings its authors' own code uses (`ocrduet --authors-eval`), so the port's scores sit
+  beside the published ones.
 
 Each is run at full size (bf16) and with the smaller packs (8-bit, and the 4-bit and 6-bit
 packs the gate uses), so the cost of compression is a number, not a guess.
@@ -18,10 +23,15 @@ scores.
 
 ## Results
 
-Measured on 2026-12-10. The `base` runs are at the pinned engine commit `a07b5fe`; the
+All runs were made on one Mac: Apple M4 Max, macOS 27.2.1 (26B131), Xcode 27.2 (27B52),
+Swift 6.4.2.
+
+Fox and Alice were measured on 2026-12-10. The `base` runs are at the pinned engine commit `a07b5fe`; the
 `gundam` and Alice runs were made at `4de96de`, and `a07b5fe` changes only how `base` resizes
 a single page, so they stand (the gate's `gundam` rows are byte-identical across the two).
-The per-run files are in [`bench/results/`](../bench/results/).
+OmniDocBench was measured on 2026-12-10 and 11 at engine
+commit `a07b5fe` and ocr-duet commit `1ff000d`; two of its nine runs are made so far (see
+"Not yet run" below). The per-run files are in [`bench/results/`](../bench/results/).
 
 **In short.** On the one row the paper lets us check, the port scores a few points below the
 authors (93.0% against about 95.5% over the same 100 pages), and the gap widens on the
@@ -29,6 +39,9 @@ densest pages. The tiled `gundam` mode, which the paper does not report on Fox, 
 for both models. On a real scanned book both models read 99% of the words. Shrinking the
 weights to 8-bit costs nothing measurable; DeepSeek's 4-bit pack costs about 2.5 points in
 `base` mode and under 1 point in `gundam`; Unlimited's 6-bit pack costs nothing.
+On OmniDocBench, Unlimited-OCR (`gundam`, full size) matches its paper on text and
+reading order and sits about 1 point under it on tables (TEDS 89.7 against 90.9 on v1.5,
+89.4 against 90.2 on v1.6); the 8-bit pack costs a further 0.2–0.6 points on tables.
 
 ### Fox: DeepSeek-OCR `base` against the paper
 
@@ -97,6 +110,76 @@ returns 6 of the page's 61 words. Without that page
 its recall is 99.5%. The pages both models miss most are scan page 57, the Mouse's tale set as a
 winding tail, and scan page 123, verse under an illustration.
 
+### OmniDocBench: Unlimited-OCR against its paper
+
+`gundam`, full-size (bf16) weights, the authors' evaluation settings (`--authors-eval`).
+Text and reading order are edit distances (lower is better); table TEDS and TEDS-S
+(structure only) are tree-edit similarities × 100 (higher is better). One 1,651-page run
+(v1.6) is scored as v1.6 and, on the 1,355 pages v1.5 holds, as v1.5.
+
+| Version | Pages | | Text edit | Table TEDS | Table TEDS-S | Reading order |
+|---|---|---|---|---|---|---|
+| v1.5 | 1,355 | Paper (Table 1) | 0.038 | 90.93 | 94.07 | 0.045 |
+| | | This port, bf16 | 0.041 | 89.66 | 93.18 | 0.044 |
+| v1.6 | 1,651 | Paper (Table 1) | 0.042 | 90.16 | 93.32 | 0.129 |
+| | | This port, bf16 | 0.041 | 89.41 | 92.99 | 0.128 |
+
+Text and reading order match the paper to within 0.003. Tables score about 1 point under
+it (1.3 TEDS and 0.9 TEDS-S on v1.5, 0.8 and 0.3 on v1.6). The paper's FormulaCDM and Overall
+columns are not scored here (see "What is not compared").
+
+### OmniDocBench: every run
+
+Every metric the toolkit reports without CDM. Formula edit has no published counterpart.
+Each row's file also holds the breakdowns by document type and language.
+
+| Version | Model | Mode | Pack | Text edit | Formula edit | Table edit | Table TEDS | Table TEDS-S | Reading order | Results file |
+|---|---|---|---|---|---|---|---|---|---|---|
+| v1.5 | unlimited | gundam | bf16 | 0.041 | 0.180 | 0.085 | 89.66 | 93.18 | 0.044 | [json](../bench/results/omnidocbench-v1.5.unlimited.Unlimited-OCR-bf16.gundam.json) |
+| v1.5 | unlimited | gundam | 8bit | 0.043 | 0.189 | 0.087 | 89.44 | 92.95 | 0.047 | [json](../bench/results/omnidocbench-v1.5.unlimited.Unlimited-OCR-8bit.gundam.json) |
+| v1.5 | unlimited | gundam | 6bit | not yet run | | | | | | |
+| v1.6 | unlimited | gundam | bf16 | 0.041 | 0.099 | 0.089 | 89.41 | 92.99 | 0.128 | [json](../bench/results/omnidocbench-v1.6.unlimited.Unlimited-OCR-bf16.gundam.json) |
+| v1.6 | unlimited | gundam | 8bit | 0.043 | 0.105 | 0.094 | 88.92 | 92.43 | 0.131 | [json](../bench/results/omnidocbench-v1.6.unlimited.Unlimited-OCR-8bit.gundam.json) |
+| v1.6 | unlimited | gundam | 6bit | not yet run | | | | | | |
+
+On v1.6 the toolkit fell back from its fast matcher on one page in each run, and from its
+table matcher on one table in the bf16 run (`timeout_fallback_counts` in the file); the v1.5
+toolkit does not report this.
+
+### OmniDocBench: DeepSeek-OCR against its paper (not yet run)
+
+v1.0, 981 pages, edit distances (lower is better): overall (the mean of the four
+categories), text, formula, table and reading order, English and Chinese pages apart, as the
+paper's Table 3 prints them. `gundam` is set beside the paper's Gundam row and `base` (one
+640² view, 100 vision tokens) beside its Small row. Our columns are pending: these six runs
+are not yet made, and no number is estimated for them.
+
+| Mode | Pack | Lang. | Overall | Text | Formula | Table | Order |
+|---|---|---|---|---|---|---|---|
+| Paper, Gundam | | En | 0.127 | 0.043 | 0.269 | 0.134 | 0.062 |
+| Paper, Gundam | | Zh | 0.181 | 0.097 | 0.432 | 0.089 | 0.103 |
+| `gundam` | bf16, 8bit, 4bit | En, Zh | pending | pending | pending | pending | pending |
+| Paper, Small | | En | 0.221 | 0.142 | 0.373 | 0.242 | 0.125 |
+| Paper, Small | | Zh | 0.284 | 0.24 | 0.53 | 0.159 | 0.205 |
+| `base` | bf16, 8bit, 4bit | En, Zh | pending | pending | pending | pending | pending |
+
+Which OmniDocBench version DeepSeek used is our inference: Table 3 names none, but its other
+rows match the v1.0 leaderboard exactly (Marker-1.7.1 0.296/0.497, Mathpix 0.191/0.364,
+MinerU2.0 0.133/0.238, GOT-OCR 0.287/0.411), and v1.5 dropped the English/Chinese split.
+
+### Not yet run
+
+Seven OmniDocBench runs are not made yet: the run matrix was stopped after the first two on
+2026-12-11 and the rest are to be run later. Each is one `bench/run.sh` command and one
+`bench/score.py` command (see "Running it"); their cells above stay empty until their
+results files exist.
+
+| Run | Pages | Results it will write |
+|---|---|---|
+| Unlimited-OCR 6bit `gundam` | 1,651 | `omnidocbench-v1.5…` and `omnidocbench-v1.6.unlimited.Unlimited-OCR-6bit.gundam.json` |
+| DeepSeek-OCR bf16, 8bit, 4bit `gundam` | 981 each | `omnidocbench-v1.0.deepseek.DeepSeek-OCR-<pack>.gundam.json` |
+| DeepSeek-OCR bf16, 8bit, 4bit `base` | 981 each | `omnidocbench-v1.0.deepseek.DeepSeek-OCR-<pack>.base.json` |
+
 ### What the smaller packs cost
 
 Points lost against the same model's full-size (bf16) weights, on Fox's 600–1300-token pages
@@ -109,15 +192,32 @@ and the scanned Alice. 0.0 means a difference under 0.05 points.
 | Unlimited-OCR | 8-bit | +0.2 | 0.0 | 0.0 |
 | Unlimited-OCR | 6-bit (the app's) | +0.4 | 0.0 | 0.0 |
 
-8-bit is as good as full size for both models. DeepSeek's 4-bit pack loses most where the
+On OmniDocBench (Unlimited-OCR, `gundam`), the 8-bit pack against bf16: text edit
++0.002 on both versions, table TEDS −0.2 (v1.5) and −0.5 (v1.6), TEDS-S −0.2 and −0.6,
+reading order +0.003 (worse). The 6-bit and DeepSeek rows are not yet run.
+
+8-bit is as good as full size for both models on Fox and Alice. DeepSeek's 4-bit pack loses most where the
 page is shrunk hardest (`base`, one 640² view); with `gundam`'s higher-resolution tiles the
 loss is half a point.
 
 ### Speed
 
-A Fox page took 3–8 seconds on the test Mac (Apple silicon), depending on pack and
-mode, measured on runs that had the machine to themselves; the bf16 `base` runs shared it
-with the Alice runs and took longer. These are not tuned speed numbers.
+A Fox page took 3–8 seconds on the test Mac (Apple M4 Max, macOS 27.2.1, Swift 6.4.2),
+depending on pack and mode, measured on runs that had the machine to themselves; the bf16
+`base` runs shared it with the Alice runs and took longer. These are not tuned speed numbers.
+
+OmniDocBench wall-clock times, from the first page to the last (these are not tuned speed
+numbers either):
+
+| Run | Pages | Generation | Seconds a page | Scoring (v1.6 and v1.5) |
+|---|---|---|---|---|
+| Unlimited-OCR bf16 `gundam` | 1,651 | 3 h 32 min (2026-12-10 14:58–18:30 UTC) | 7.7 | 74 min |
+| Unlimited-OCR 8bit `gundam` | 1,651 | 3 h 21 min (18:30–21:51 UTC) | 7.3 | 74 min |
+
+Neither run had the machine to itself: an Android emulator belonging to other work ran
+throughout, the bf16 run's scoring overlapped the first 74 minutes of the 8-bit run, and other
+projects' builds ran at times. Each run went in 60-minute chunks, resuming where the last
+stopped.
 
 ## What is compared with what
 
@@ -126,6 +226,9 @@ with the Alice runs and took longer. These are not tuned speed numbers.
 | Fox, English pages with 600–1300 ground-truth tokens | DeepSeek-OCR `--mode base`, prompt `Free OCR.` | DeepSeek-OCR paper, Table 2, the 100-vision-token ("Small") column, per token bucket | Yes: same mode, prompt and page set |
 | Fox, the same pages | DeepSeek-OCR `gundam`; Unlimited-OCR `gundam` and `base` | none | New numbers |
 | Alice scan, 192 pages | both models, `gundam`, one page at a time | none | New numbers |
+| OmniDocBench v1.5 and v1.6: text edit, table TEDS and TEDS-S, reading order | Unlimited-OCR `gundam`, `--authors-eval` (prompt `document parsing.`) | Unlimited-OCR paper (arXiv 2606.23050), Table 1 | Four of its six columns, under the settings stated here; parity with the authors' run is unverified |
+| OmniDocBench v1.0, English and Chinese edit distances | DeepSeek-OCR `gundam` and `base`, `--authors-eval` (prompt `<\|grounding\|>Convert the document to markdown.`) | DeepSeek-OCR paper, Table 3, Gundam and Small rows | Yes, under the settings stated here (not yet run) |
+| OmniDocBench: formula edit distance, the 8-bit and app packs, per-group breakdowns | as above | none | New numbers |
 
 Only the model authors' own numbers for these two models are quoted. This is not a ranking
 against other OCR models.
@@ -134,8 +237,26 @@ against other OCR models.
 other tables use 1024² ("Base"), 1280² ("Large") and the tiled "Gundam" settings. The port
 has two reading modes, `gundam` and `base`, and `base` on a single page is the paper's Small
 (640², 100 vision tokens; see [model-notes.md](model-notes.md)). Tiny, Base and Large have no
-Swift counterpart, so they are not run. OmniDocBench, where Unlimited-OCR's own scores are
-published, is a later stage.
+Swift counterpart, so they are not run.
+
+**What is not compared, or not known.**
+
+- **Formula CDM, and so Overall.** OmniDocBench scores formulas with CDM, which renders both
+  formulas with LaTeX and compares the images. It needs TeX Live, ImageMagick 7 and
+  Ghostscript (the toolkit's reference is a 13.65 GB Docker image), none of which is set up
+  here. So Unlimited-OCR's FormulaCDM (92.61 on v1.5, 95.79 on v1.6) and Overall (93.23,
+  93.92), which averages it in, are not set beside its paper. That is the next stage.
+  Formula edit distance is reported instead, as a new number.
+- **Unlimited-OCR's mode.** Its paper does not state which reading mode Table 1 used (it
+  names Base only for a throughput figure). `gundam` is used here because it is the model
+  card's single-image example. Unlimited's `base` is not run: its authors define it for one
+  page as a 1024² view, and the port's single-page `base` is 640².
+- **Parity with the authors' runs** is not verified. The settings are copied from each
+  author's released evaluation code (below), but neither paper prints them all; DeepSeek's
+  tile cap of 6 comes from its released config, not the paper.
+- **DeepSeek's version** (v1.0) is our inference, as said above.
+- Only the authors' own numbers are quoted: not OmniDocBench's leaderboard row for
+  Unlimited-OCR, which is the benchmark team's run.
 
 ## Method
 
@@ -194,6 +315,52 @@ published, is a later stage.
 - **Scores.** Word recall (the share of the page's words, counted with repeats, found in the
   output) and edit distance, per page and averaged.
 
+### OmniDocBench
+
+- **Data.** `opendatalab/OmniDocBench` on Hugging Face at three pinned revisions, and its
+  scoring toolkit from GitHub (`opendatalab/OmniDocBench`) at three pinned commits, one per
+  version. [`bench/omnidocbench.json`](../bench/omnidocbench.json) holds every pin: each
+  revision, the sha256 and page count of each version's ground truth, each toolkit commit and
+  its tarball's sha256.
+
+  | Version | Pages | Hub revision | Toolkit commit | Scored for |
+  |---|---|---|---|---|
+  | v1.6 | 1,651 | `aa1ee96d106dbe53d0ae59474d75c6e6d9b53fec` | `ae0617a6d15daadc7f80ccb26dfee7f25503bca3` (`main`) | Unlimited-OCR |
+  | v1.5 | 1,355 | `91fe284bbfacfa687959ae3eb00846ca852aa907` | `59b103c4b47d3a01fada83491585d6512a40c0bc` (`v1_5`) | Unlimited-OCR |
+  | v1.0 | 981 | `f5f559bddf50e36f7f9899d842d0006f13ce8afc` | `337cc26965893db3ef53ddc119a6d6bb5bde096f` (`v1_0`) | DeepSeek-OCR |
+
+  Every image is checked against the sha256 the Hub lists for it at that revision. The v1.5
+  pages are 1,355 of the v1.6 pages with byte-identical images, so one v1.6 run is scored as
+  both; v1.0 re-rendered 227 of its pages differently, so it is its own run. The data is "for
+  research purposes only and not for commercial use", so none of it, no page name and no
+  model output on it is committed. Each toolkit (Apache-2.0) is downloaded, not vendored, and
+  installed into its own Python 3.10 environment from that version's exact pins. The toolkit
+  loads no model, and scoring runs offline (`HF_HUB_OFFLINE=1`).
+- **Each model's evaluation settings** (`ocrduet --authors-eval`), copied from the authors'
+  own evaluation code; without the flag nothing changes. The CLI prints them on stderr and the
+  run records them in `run.json` and in each results file.
+
+  | | DeepSeek-OCR | Unlimited-OCR |
+  |---|---|---|
+  | Prompt | `<\|grounding\|>Convert the document to markdown.` | `document parsing.` |
+  | Repetition guard (no repeated n-gram) | 40 tokens over a 90-token window, `<td>` and `</td>` exempt | 35 tokens over a 128-token window |
+  | Total length (prompt plus output) | 8,192 tokens | 32,768 tokens |
+  | Tile cap (`gundam`) | 6 | 32 (the pack's own) |
+  | Source | `DeepSeek-OCR-vllm/config.py` and `run_dpsk_ocr_eval_batch.py` | the model card and `modeling_unlimitedocr.py` |
+
+  The total length bounds prompt plus output, as the references do: once they reach it the
+  next token is forced to end the page. The guard matters: on 20 sample pages without it,
+  DeepSeek looped on one page (one line 598 times) and Unlimited on two.
+- **Post-processing before scoring**, each copied from the authors' code: for DeepSeek, its
+  batch script's `clean_formula`, removal of `<|ref|>…<|/ref|><|det|>…<|/det|>` pairs and
+  `<center>` tags, and its blank-line folding; for Unlimited, the model card's `remove_det`
+  (drop the `<|det|>` markers and `image` blocks).
+- **Scores.** `bench/score.py` runs that version's `pdf_validation.py` end to end
+  (`quick_match`; text, formula, table and reading-order edit distance, plus table TEDS on
+  v1.5 and v1.6; no CDM; the version's default timeouts) and reads `metric_result.json` the
+  way the toolkit's own result tables do: on v1.5 and v1.6 the page averages (`ALL_page_avg`)
+  and TEDS × 100; on v1.0 each edit distance by language, with overall the mean of the four.
+
 ### Running it
 
 Everything lives under `$OCRDUET_BENCH_DIR` (default `~/.cache/ocr-duet/bench`), never in the
@@ -238,6 +405,83 @@ Wikisource and Commons APIs; do that only to move to newer revisions, and say so
 `python3 -m unittest discover -s bench/tests -t .` tests every scoring and fetching rule on
 made-up samples.
 
+#### OmniDocBench
+
+Needs `python3.10` on the `PATH` for the scoring toolkit, and about 4.4 GB under
+`$OCRDUET_BENCH_DIR` (pages, ground truth and the three toolkit environments). The packs, at
+the revisions these results used:
+
+```bash
+hf download mlx-community/Unlimited-OCR-bf16 --revision 6d9f675e3fa73dd49cd03f630868b1941c72803f
+hf download mlx-community/Unlimited-OCR-8bit --revision 6d2a0677ec509c87b16eb18be4b761e6fb2830c6
+hf download mlx-community/Unlimited-OCR-6bit --revision 81c32b22db25652dacb0276d8d208619d2c5d7c9
+hf download mlx-community/DeepSeek-OCR-bf16 --revision 320479c70a9d235942d1bd55038184dc8630019b
+hf download mlx-community/DeepSeek-OCR-8bit --revision 0e2b0e49226b5d9efc4799f4c5b1a5f423a90178
+hf download mlx-community/DeepSeek-OCR-4bit --revision 4958b6b0d46d7dc3cf27556989dab659996ea426
+```
+
+The 6-bit Unlimited and the DeepSeek revisions are the ones in the cache when the matrix
+started; their runs record the revision they actually use. Then fetch the data and the
+toolkits:
+
+```bash
+python3 bench/fetch.py omnidocbench
+```
+
+The nine runs, in the order they were made. `bench/run.sh` passes `--authors-eval` for these
+benchmarks, refuses to start from a checkout with uncommitted engine changes, and resumes an
+interrupted run when the same command is run again (the runs here went in 60-minute chunks).
+The first two are done; the other seven are not yet run.
+
+```bash
+bench/run.sh omnidocbench unlimited mlx-community/Unlimited-OCR-bf16 gundam
+bench/run.sh omnidocbench unlimited mlx-community/Unlimited-OCR-8bit gundam
+bench/run.sh omnidocbench unlimited mlx-community/Unlimited-OCR-6bit gundam
+bench/run.sh omnidocbench-v1.0 deepseek mlx-community/DeepSeek-OCR-bf16 gundam
+bench/run.sh omnidocbench-v1.0 deepseek mlx-community/DeepSeek-OCR-8bit gundam
+bench/run.sh omnidocbench-v1.0 deepseek mlx-community/DeepSeek-OCR-4bit gundam
+bench/run.sh omnidocbench-v1.0 deepseek mlx-community/DeepSeek-OCR-bf16 base
+bench/run.sh omnidocbench-v1.0 deepseek mlx-community/DeepSeek-OCR-8bit base
+bench/run.sh omnidocbench-v1.0 deepseek mlx-community/DeepSeek-OCR-4bit base
+```
+
+Score each run when it finishes. An `omnidocbench` run writes both its v1.6 and v1.5
+results; an `omnidocbench-v1.0` run writes its v1.0 results.
+
+```bash
+python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench.unlimited.Unlimited-OCR-bf16.gundam
+python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench.unlimited.Unlimited-OCR-8bit.gundam
+python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench.unlimited.Unlimited-OCR-6bit.gundam
+python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench-v1.0.deepseek.DeepSeek-OCR-bf16.gundam
+python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench-v1.0.deepseek.DeepSeek-OCR-8bit.gundam
+python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench-v1.0.deepseek.DeepSeek-OCR-4bit.gundam
+python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench-v1.0.deepseek.DeepSeek-OCR-bf16.base
+python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench-v1.0.deepseek.DeepSeek-OCR-8bit.base
+python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench-v1.0.deepseek.DeepSeek-OCR-4bit.base
+```
+
+`bench/run.sh <benchmark> <model> <org/pack> <mode> --sample 5` runs only the first five
+pages, into a separate `.sample5` folder, to check the whole chain in minutes; its results
+are not committed.
+
+#### Checks
+
+```bash
+python3 -m unittest discover -s bench/tests -t .
+```
+
+```bash
+swift test
+```
+
+```bash
+scripts/gate.sh
+```
+
+The first tests every fetching and scoring rule on made-up samples, the second the CLI's
+rules (the `--authors-eval` settings and the total-length stop among them), and the third
+checks that the app's default output is byte-identical to the committed fixtures.
+
 ## Credits
 
 - Fox: Liu et al., *Focus Anywhere for Fine-grained Multi-page Document Understanding*,
@@ -245,5 +489,10 @@ made-up samples.
 - *Alice's Adventures in Wonderland* (Lewis Carroll, Macmillan, 1866): the scan is in the
   public domain; the transcription is by Wikisource contributors, CC BY-SA 4.0,
   [Index:Lewis Carroll - Alice's Adventures in Wonderland.djvu](https://en.wikisource.org/wiki/Index:Lewis_Carroll_-_Alice%27s_Adventures_in_Wonderland.djvu).
+- OmniDocBench: Ouyang et al., *OmniDocBench: Benchmarking Diverse PDF Document Parsing
+  with Comprehensive Annotations*, [arXiv 2412.07626](https://arxiv.org/abs/2412.07626);
+  [github.com/opendatalab/OmniDocBench](https://github.com/opendatalab/OmniDocBench). The
+  data is for research purposes only and not for commercial use; the toolkit is Apache-2.0.
 - Published scores: Wei et al., *DeepSeek-OCR: Contexts Optical Compression*,
-  [arXiv 2510.18234](https://arxiv.org/abs/2510.18234), Table 2.
+  [arXiv 2510.18234](https://arxiv.org/abs/2510.18234), Tables 2 and 3; Yin et al.,
+  *Unlimited OCR Works*, [arXiv 2606.23050](https://arxiv.org/abs/2606.23050), Table 1.

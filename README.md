@@ -32,7 +32,10 @@ The prompt is a mode selector for these models, not an instruction, and each pac
 own vocabulary of them — `Free OCR.` selects plain transcription, `document parsing.`
 selects grounded layout, and a caption-style prompt asks for something else entirely. With
 no `--prompt`, each model gets the selector its mlx-swift-lm registry entry declares, and
-the CLI prints which one it used.
+the CLI prints which one it used. The one exception is `--authors-eval`, used only by the
+OmniDocBench benchmark: it applies each model's own published evaluation settings, which
+for DeepSeek-OCR include the prompt `<|grounding|>Convert the document to markdown.` (see
+[docs/benchmarks.md](docs/benchmarks.md#omnidocbench)).
 
 What each model does, what Unlimited's grounded output looks like, and every quirk found
 so far — including the ones that will bite you — are in
@@ -90,19 +93,29 @@ before deciding it has hung.
 
 ## How accurate it is
 
-Measured by hand on two public test sets at the pinned engine commit; the method, every
-run and how to repeat it are in [docs/benchmarks.md](docs/benchmarks.md).
+Measured by hand on three public test sets at the pinned engine commit, on an Apple M4 Max
+(macOS 27.2.1, Xcode 27.2, Swift 6.4.2); the method, every run, the exact commits and data
+revisions, and copy-paste commands to repeat each run are in
+[docs/benchmarks.md](docs/benchmarks.md).
 
 | Test | DeepSeek-OCR | Unlimited-OCR | Published |
 |---|---|---|---|
 | Fox English pages, 600–1300 tokens, `base` (the paper's 100-token "Small" setting) | 93.0% | 92.7% | 95.5% (DeepSeek-OCR paper, Table 2, averaged over its buckets) |
 | Fox English pages, 600–1300 tokens, `gundam` | 95.5% | 96.3% | none |
 | Scanned *Alice* (1866), 192 pages, word recall, `gundam` | 99.4% | 99.0% | none |
+| OmniDocBench v1.5 (1,355 pages), `gundam`, `--authors-eval`: text edit / table TEDS / TEDS-S / reading order | not yet run | 0.041 / 89.66 / 93.18 / 0.044 | Unlimited: 0.038 / 90.93 / 94.07 / 0.045 (Unlimited-OCR paper, Table 1) |
+| OmniDocBench v1.6 (1,651 pages), the same | not yet run | 0.041 / 89.41 / 92.99 / 0.128 | Unlimited: 0.042 / 90.16 / 93.32 / 0.129 (Table 1) |
+| OmniDocBench v1.0 (981 pages), English and Chinese edit distances, `gundam` and `base` | not yet run | not run (DeepSeek only) | DeepSeek-OCR paper, Table 3, Gundam and Small rows |
 
 Full-size (bf16) weights. The packs this app downloads score within a point of these, except
 DeepSeek's 4-bit pack in `base` mode, about 2.5 points lower. On Fox the port scores a few
 points under the paper, most on the densest pages; Fox's "precision" is the share of the
-reference's distinct words the output contains.
+reference's distinct words the output contains. On OmniDocBench (lower edit distance and
+higher TEDS are better) Unlimited-OCR matches its paper on text and reading order and sits
+about 1 point under it on tables; the 8-bit pack costs a further 0.2–0.6 points on tables.
+Formula CDM, and so the paper's Overall score, is not compared yet, and the paper does not
+say which mode it used (`gundam` here). Not yet run: Unlimited-OCR's 6-bit pack and all six
+DeepSeek-OCR runs; their commands are in [docs/benchmarks.md](docs/benchmarks.md#not-yet-run).
 
 ## Where the models come from
 
@@ -339,6 +352,8 @@ MIT — see [LICENSE](LICENSE). Same license as mlx-swift-lm. The model packs ar
 their own licenses on the Hub.
 
 The accuracy benchmarks commit no dataset content, only scores. They download the Fox
-benchmark (Liu et al., CC BY-NC-SA 4.0) and the scanned *Alice* with its transcription by
-Wikisource contributors (CC BY-SA 4.0); credits are in
+benchmark (Liu et al., CC BY-NC-SA 4.0), the scanned *Alice* with its transcription by
+Wikisource contributors (CC BY-SA 4.0), and OmniDocBench (Ouyang et al.; its data is for
+research purposes only and not for commercial use, its scoring toolkit Apache-2.0,
+downloaded, not vendored); credits are in
 [docs/benchmarks.md](docs/benchmarks.md#credits).
