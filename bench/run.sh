@@ -62,7 +62,7 @@ PY
     build_cli
     temporary="$(mktemp "$fox_dir/counts.XXXXXXXX")"
     trap 'rm -f -- "$temporary"' EXIT
-    "$bin" --count-tokens --model deepseek --model-path "$pack_dir" \
+    "$bin" --model deepseek --model-path "$pack_dir" --count-tokens \
         "$fox_dir"/ground-truth/*.txt > "$temporary"
     mv -- "$temporary" "$counts"
     printf '%s\n' "$counts"
