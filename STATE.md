@@ -93,6 +93,11 @@
 - OmniDocBench speed: the two runs shared the machine with an Android emulator, with the
   previous run's scoring and with other projects' builds, so their 7.3–7.7 s a page is not a
   clean timing. (2026-12-11)
+- `--authors-eval` edges left open (2026-12-11 review, kept out so `Sources/` stays as the
+  paused 6-bit run was made): `--check` is not refused with it; `transcribePages` takes the
+  prompt from `authorsEval` over its own `prompt` argument; `bench/score.py` leaves each
+  scoring's `score-<version>-*` folder (a toolkit copy and predictions) in the run folder.
+  (2026-12-11)
 
 ## Done
 
