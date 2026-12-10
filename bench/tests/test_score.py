@@ -1,4 +1,7 @@
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -59,6 +62,272 @@ class MarkupTests(unittest.TestCase):
         text = ("<|ref|>heading<|/ref|><|det|>[[0, 1,\n2, 3]]<|/det|>"
                 "<center>Read <|ref|>this<|/ref|></center>")
         self.assertEqual(score.strip_model_markup(text), "Read this")
+
+
+class OmniDocMarkupTests(unittest.TestCase):
+    def test_deepseek_removes_equation_labels_only_inside_displays(self):
+        text = (r"Inline \quad (keep)" "\n" r"\[ x^2 \quad (1) + y \quad (2) \]"
+                "\n" r"\[z" "\n" r"\quad (3)\]")
+        self.assertEqual(score.omnidoc_deepseek(text),
+                         "Inline \\quad (keep)\n\\[x^2  + y\\]\n\\[z\n\\quad (3)\\]")
+
+    def test_deepseek_removes_paired_layout_tags_and_folds_blank_lines(self):
+        text = ("<|ref|>title<|/ref|><|det|>[[1, 2,\n3, 4]]<|/det|>\n"
+                "<center>Title</center>\n\n"
+                "<|ref|>text<|/ref|><|det|>[[5, 6, 7, 8]]<|/det|>\nBody\n")
+        self.assertEqual(score.omnidoc_deepseek(text), "\nTitle\n\nBody\n")
+
+    def test_deepseek_uses_batch_cleanup_only_when_an_adjacent_pair_matches(self):
+        text = "<|ref|>title<|/ref|>\n<|det|>[[1, 2, 3, 4]]<|/det|>\n\n\n<center>Title</center>"
+        self.assertEqual(score.omnidoc_deepseek(text), text)
+
+    def test_unlimited_joins_text_blocks_and_skips_the_image_marker_line(self):
+        text = ("<|det|>title<|/det|> Title \n"
+                "<|det|>image [2, 3, 4, 5]<|/det|>![image](synthetic.png)\n"
+                "Untagged continuation  \n"
+                "<|det|>ref_text [3, 4, 5, 6]<|/det|>First line\n\n  Second line\t\n"
+                "<|det|>table [4, 5, 6, 7]<|/det|><table>\n<tr></tr>\n</table>")
+        self.assertEqual(score.omnidoc_unlimited(text),
+                         "Title\nUntagged continuation\n\nFirst line\n  Second line"
+                         "\n\n<table>\n<tr></tr>\n</table>")
+
+    def test_unlimited_handles_untagged_text_and_empty_blocks(self):
+        self.assertEqual(score.omnidoc_unlimited("plain text"), "plain text")
+        self.assertEqual(score.omnidoc_unlimited("<|det|>image [0, 0, 1, 1]<|/det|>"), "")
+
+
+def synthetic_metrics():
+    metrics = {
+        category: {
+            "all": {"Edit_dist": {"ALL_page_avg": index / 20}},
+            "page": {"Edit_dist": {
+                "ALL": 0.99, "language: english": index / 10,
+                "language: simplified_chinese": index / 5, "data_source: book": 0.33,
+                "layout: single_column": 0.34, "language: synthetic-0000.png": 0.77,
+                "synthetic-0000.png": 0.8,
+            }},
+            "group": {"Edit_dist": {"language: english": 0.88}},
+        }
+        for index, category in enumerate(("text_block", "display_formula", "table", "reading_order"), 1)
+    }
+    metrics["table"]["page"]["TEDS"] = {"ALL": 0.81, "data_source: book": 0.84}
+    metrics["table"]["page"]["TEDS_structure_only"] = {"ALL": 0.92}
+    metrics["table"]["metric_debug"] = {"TEDS": {
+        "timeout_case_count": 3, "timeout_cases": ["synthetic-0000.png"],
+    }}
+    metrics["match_debug"] = {
+        "text_match_fallback_counts": {"quick_match_timeout": 2, "page_timeout": 1},
+        "text_match_fallback_pages": {"page_timeout": ["synthetic-0000.png"]},
+    }
+    return metrics
+
+
+class OmniDocReaderTests(unittest.TestCase):
+    def test_v10_reads_the_language_splits_and_means_four_edit_distances(self):
+        scores, groups = score.omnidoc_scores("v1.0", synthetic_metrics(),
+                                             {"language: english", "data_source: book"})
+        self.assertEqual(scores, {
+            "english": {"text_block": 0.1, "display_formula": 0.2, "table": 0.3,
+                        "reading_order": 0.4, "overall": 0.25},
+            "simplified_chinese": {"text_block": 0.2, "display_formula": 0.4, "table": 0.6,
+                                   "reading_order": 0.8, "overall": 0.5},
+        })
+        self.assertEqual(groups["table"], {"Edit_dist": {
+            "language: english": 0.3, "data_source: book": 0.33,
+        }})
+
+    def test_v15_and_v16_read_page_averages_and_scale_overall_table_scores(self):
+        for version in ("v1.5", "v1.6"):
+            with self.subTest(version=version):
+                scores, groups = score.omnidoc_scores(version, synthetic_metrics(),
+                                                      {"data_source: book"})
+                self.assertEqual(scores, {
+                    "text_block": 0.05, "display_formula": 0.1, "table": 0.15, "reading_order": 0.2,
+                    "TEDS": 81.0, "TEDS_structure_only": 92.0,
+                })
+                self.assertEqual(groups["table"]["TEDS"], {"data_source: book": 0.84})
+
+    def test_sample_can_lack_a_language_or_table_scores(self):
+        metrics = synthetic_metrics()
+        metrics["table"]["page"] = {}
+        metrics["table"]["all"]["Edit_dist"]["ALL_page_avg"] = "NaN"
+        scores, _ = score.omnidoc_scores("v1.0", metrics, set())
+        self.assertIsNone(scores["english"]["overall"])
+        scores, _ = score.omnidoc_scores("v1.5", metrics, set())
+        self.assertIsNone(scores["table"])
+        self.assertIsNone(scores["TEDS"])
+
+
+FAKE_TOOLKIT = """
+import argparse
+import json
+import os
+from pathlib import Path
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--config", type=Path, required=True)
+args = parser.parse_args()
+assert os.environ["HF_HUB_OFFLINE"] == "1"
+assert Path.cwd() == Path(__file__).resolve().parent
+assert Path.cwd().parent == args.config.parent
+task = json.loads(args.config.read_text())["end2end_eval"]
+dataset = task["dataset"]
+assert dataset["dataset_name"] == "end2end_dataset"
+assert dataset["match_method"] == "quick_match"
+predictions = Path(dataset["prediction"]["data_path"])
+pages = json.loads(Path(dataset["ground_truth"]["data_path"]).read_text())
+assert set(p.name for p in predictions.iterdir()) == {
+    Path(p["page_info"]["image_path"]).stem + ".md" for p in pages
+}
+version = predictions.name.removeprefix("pred-")
+metrics = task["metrics"]
+for name in ("text_block", "display_formula", "reading_order"):
+    assert metrics[name]["metric"] == ["Edit_dist"]
+assert metrics["table"]["metric"] == (["Edit_dist"] if version == "v1.0" else ["TEDS", "Edit_dist"])
+if version == "v1.6":
+    assert dataset["match_workers"] == metrics["table"]["teds_workers"] == 4
+else:
+    assert "match_workers" not in dataset and "teds_workers" not in metrics["table"]
+if version == "v1.0":
+    print("Time out for plain text match of synthetic-0000.png, match_gt2pred_simple will be used.")
+result = Path("result") / f"{predictions.name}_quick_match_metric_result.json"
+result.write_bytes(Path("metrics-fixture.json").read_bytes())
+"""
+
+
+class OmniDocScoringTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.dataset = self.root / "omnidocbench"
+        self.run = self.root / "a run"
+        self.run.mkdir()
+        self.pin_path = self.root / "pins.json"
+        self.pins = {}
+        self.metadata = {
+            "benchmark": "omnidocbench", "model": "unlimited", "mode": "gundam",
+            "pack": "example/pack-name", "pack_revision": "model-rev",
+            "ocrduet_commit": "app-rev", "engine_commit": "engine-rev",
+            "settings": {"prompt": "document parsing.", "ngramSize": 35, "windowSize": 128,
+                         "exemptTokenIDs": [], "totalLength": 32768, "tileCap": 32,
+                         "extra": "synthetic-0000.png"},
+            "image_sha256": {}, "extra": {"synthetic-0000.png": "private"},
+        }
+
+    def make_dataset(self, version, count):
+        directory = self.dataset / version
+        ground_truth = directory / "OmniDocBench.json"
+        names = [f"synthetic-{i:04d}.png" for i in range(count)]
+        fetch.write_json(ground_truth, [
+            {"page_info": {"image_path": name, "page_attribute": {
+                "data_source": "book", "language": "english",
+            }}} for name in names
+        ])
+        images = dict.fromkeys(names, "a" * 64)
+        fetch.write_json(directory / "manifest.json", images)
+        self.pins[version] = {"revision": "data-rev", "toolkit_commit": "toolkit-rev",
+                              "ground_truth_sha256": fetch.sha256(ground_truth)}
+        toolkit = self.dataset / "toolkit" / version
+        source = toolkit / "source"
+        fetch.write_json(source / "metrics-fixture.json", synthetic_metrics())
+        (source / "pdf_validation.py").write_text(FAKE_TOOLKIT)
+        (source / "result").mkdir()
+        (source / "result" / "untouched").touch()
+        python = toolkit / "venv/bin/python"
+        python.parent.mkdir(parents=True)
+        python.symlink_to(sys.executable)
+        return images
+
+    def write_run(self, images, text="<|det|>text [0, 0, 1, 1]<|/det|>Hello"):
+        self.metadata["image_sha256"] = images
+        for name in images:
+            (self.run / f"{Path(name).stem}.md").write_text(text, encoding="utf-8")
+
+    def invoke(self):
+        fetch.write_json(self.run / "run.json", self.metadata)
+        fetch.write_json(self.pin_path, self.pins)
+        with (patch.object(score, "BENCH", self.root), patch.object(score, "OMNIDOC_PIN", self.pin_path),
+              patch.dict("os.environ", {"OCRDUET_BENCH_DIR": str(self.root)}),
+              patch.object(score.os, "cpu_count", return_value=9),
+              patch.object(sys, "argv", ["score.py", "omnidocbench", str(self.run)]),
+              redirect_stdout(StringIO())):
+            score.main()
+
+    def test_full_run_scores_each_version_and_leaves_extra_predictions_out_of_v15(self):
+        self.make_dataset("v1.5", 1355)
+        images = self.make_dataset("v1.6", 1651)
+        self.write_run(images)
+        self.invoke()
+        for version, count, timeouts in (
+            ("v1.5", 1355, None),
+            ("v1.6", 1651, {"quick_match_timeout": 2, "page_timeout": 1, "teds_timeout_cases": 3}),
+        ):
+            with self.subTest(version=version):
+                result = self.root / "results" / f"omnidocbench-{version}.unlimited.pack-name.gundam.json"
+                self.assertNotIn("synthetic-", result.read_text())
+                report = fetch.read_json(result)
+                self.assertEqual(report["page_count"], count)
+                self.assertEqual(report["timeout_fallback_counts"], timeouts)
+                self.assertEqual(report["groups"]["text_block"]["Edit_dist"],
+                                 {"data_source: book": 0.33, "language: english": 0.1})
+                self.assertEqual(report["pack"], "example/pack-name")
+                self.assertEqual(report["engine_commit"], "engine-rev")
+                self.assertEqual(report["ground_truth_sha256"], self.pins[version]["ground_truth_sha256"])
+                self.assertNotIn("image_sha256", report)
+                preds = self.run / f"pred-{version}"
+                self.assertEqual(len(list(preds.glob("*.md"))), count)
+                self.assertEqual((preds / "synthetic-0000.md").read_text(), "Hello")
+                shared = self.dataset / "toolkit" / version / "source/result"
+                self.assertEqual(list(shared.iterdir()), [shared / "untouched"])
+
+    def test_v10_dispatches_from_metadata_and_counts_reported_plain_text_fallbacks(self):
+        images = self.make_dataset("v1.0", 1)
+        self.metadata.update(benchmark="omnidocbench-v1.0", model="deepseek", mode="base")
+        self.write_run(images, "<|ref|>title<|/ref|><|det|>[[0, 0, 1, 1]]<|/det|><center>Hello</center>")
+        self.invoke()
+        result = self.root / "results/omnidocbench-v1.0.deepseek.pack-name.base.json"
+        self.assertNotIn("synthetic-", result.read_text())
+        self.assertEqual(fetch.read_json(result)["timeout_fallback_counts"],
+                         {"plain_text_match_timeout": 1})
+        self.assertEqual((self.run / "pred-v1.0/synthetic-0000.md").read_text(), "Hello")
+
+    def test_refuses_missing_page_and_mismatched_sha_before_running_toolkit(self):
+        images = self.make_dataset("v1.6", 2)
+        self.write_run(dict(list(images.items())[:1]))
+        for expected in ("missing ground-truth page output", "SHA-256 mismatch"):
+            with self.subTest(expected=expected):
+                error = StringIO()
+                with redirect_stderr(error), self.assertRaises(SystemExit) as failure:
+                    self.invoke()
+                self.assertEqual(failure.exception.code, 1)
+                self.assertIn(expected, error.getvalue())
+                self.assertEqual(list(self.run.glob("score-*")), [])
+            missing = "synthetic-0001.png"
+            (self.run / f"{Path(missing).stem}.md").write_text("")
+            self.metadata["image_sha256"][missing] = "b" * 64
+
+    def test_sample_cuts_each_version_and_keeps_reports_under_fresh_scoring_folders(self):
+        self.make_dataset("v1.5", 2)
+        images = self.make_dataset("v1.6", 4)
+        sample_names = ["synthetic-0000.png", "synthetic-0003.png"]
+        self.write_run({name: images[name] for name in sample_names})
+        (self.run / "synthetic-0001.md").write_text("Stray prediction")
+        self.metadata["sample"] = 2
+        self.invoke()
+        self.invoke()
+
+        for version, expected in (("v1.6", sample_names), ("v1.5", sample_names[:1])):
+            attempts = list(self.run.glob(f"score-{version}-*"))
+            self.assertEqual(len(attempts), 2)
+            for attempt in attempts:
+                pages = fetch.read_json(attempt / "OmniDocBench.json")
+                self.assertEqual([page["page_info"]["image_path"] for page in pages], expected)
+                result, = attempt.glob("*.sample.json")
+                self.assertNotIn("synthetic-", result.read_text())
+                self.assertEqual(fetch.read_json(result)["page_count"], len(expected))
+            self.assertEqual(len(list((self.run / f"pred-{version}").glob("*.md"))), len(expected))
+        self.assertFalse((self.root / "results").exists())
 
 
 class AliceTests(unittest.TestCase):

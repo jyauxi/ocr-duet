@@ -5,16 +5,26 @@ import argparse
 from collections import Counter
 from dataclasses import dataclass
 from difflib import SequenceMatcher
+from hashlib import sha256 as hash_bytes
 from html import unescape
 import json
+from math import isfinite
+import os
 from pathlib import Path
 import re
+from shutil import copytree, ignore_patterns
 from statistics import mean
+import subprocess
+from tempfile import mkdtemp
 
 if __package__:
-    from .fetch import BENCH, FOX_DIR, data_root, page_stem, read_json, write_json
+    from .fetch import (
+        BENCH, FOX_DIR, OMNIDOC_PIN, data_root, page_stem, read_json, verify_sha256, write_json,
+    )
 else:
-    from fetch import BENCH, FOX_DIR, data_root, page_stem, read_json, write_json
+    from fetch import (
+        BENCH, FOX_DIR, OMNIDOC_PIN, data_root, page_stem, read_json, verify_sha256, write_json,
+    )
 
 FOX_COUNTS = "counts.tsv"
 BUCKET_STARTS = range(600, 1300, 100)
@@ -32,6 +42,15 @@ LAYOUT_TEMPLATES = {
     "all small caps block/s", "all small caps block/e", "toc begin", "toc end",
     "macmillan and company roundel",
 }
+OMNIDOC_VERSIONS = {"omnidocbench": ("v1.6", "v1.5"), "omnidocbench-v1.0": ("v1.0",)}
+OMNIDOC_CATEGORIES = ("text_block", "display_formula", "table", "reading_order")
+OMNIDOC_TEDS = ("TEDS", "TEDS_structure_only")
+# Unlimited-OCR model card, remove_det.
+UNLIMITED_DET = re.compile(r"<\|det\|>([^<\s]+)(?:\s*\[[^\]]*\])?\s*<\|/det\|>(.*)", re.DOTALL)
+OMNIDOC_FIELDS = (
+    "benchmark", "model", "pack", "pack_revision", "mode", "ocrduet_commit", "engine_commit",
+)
+AUTHORS_SETTINGS = ("prompt", "ngramSize", "windowSize", "exemptTokenIDs", "totalLength", "tileCap")
 
 
 def read_text(path):
@@ -323,14 +342,230 @@ def score_alice(root, run_dir):
             "unknown_templates": dict(sorted(unknown.items()))}
 
 
+def omnidoc_deepseek(text):
+    # DeepSeek-OCR's run_dpsk_ocr_eval_batch.py: clean_formula, re_match and batch cleanup.
+    def clean_formula(match):
+        formula = re.sub(r"\\quad\s*\([^)]*\)", "", match[1])
+        return r"\[" + formula.strip() + r"\]"
+
+    text = re.sub(r"\\\[(.*?)\\\]", clean_formula, text)
+    tags = re.findall(r"<\|ref\|>.*?<\|/ref\|><\|det\|>.*?<\|/det\|>", text, re.DOTALL)
+    for tag in tags:
+        text = text.replace(tag, "").replace("\n\n\n\n", "\n\n").replace("\n\n\n", "\n\n")
+        text = text.replace("<center>", "").replace("</center>", "")
+    return text
+
+
+def omnidoc_unlimited(text):
+    # Unlimited-OCR model card, remove_det. An image line leaves the current block open.
+    blocks = []
+    current = []
+    for line in text.splitlines():
+        line = line.rstrip()
+        if not line:
+            continue
+        match = UNLIMITED_DET.match(line)
+        if match:
+            if match[1] == "image":
+                continue
+            blocks.append(current)
+            content = match[2].strip()
+            current = [content] if content else []
+        else:
+            current.append(line)
+    blocks.append(current)
+    return "\n\n".join("\n".join(block) for block in blocks).strip()
+
+
+def omnidoc_pages(ground_truth, manifest, version, metadata, run_dir):
+    selected = []
+    images = metadata["image_sha256"]
+    sample = metadata.get("sample")
+    for page in read_json(ground_truth):
+        name = page["page_info"]["image_path"]
+        if sample is not None and name not in images:
+            continue
+        output = run_dir / f"{Path(name).stem}.md"
+        if not output.is_file():
+            raise ValueError(f"OmniDocBench {version} missing ground-truth page output: {output.name}")
+        if images.get(name) != manifest[name]:
+            raise ValueError(f"OmniDocBench {version} image SHA-256 mismatch: {name}")
+        selected.append((page, output))
+    if not selected:
+        raise ValueError(f"OmniDocBench {version} has no ground-truth pages in this run")
+    if sample is not None and version != "v1.5" and len(selected) != sample:
+        raise ValueError(f"OmniDocBench {version} sample includes pages outside its ground truth")
+    return selected
+
+
+def toolkit_config(version, ground_truth, predictions):
+    metrics = {category: {"metric": ["Edit_dist"]} for category in OMNIDOC_CATEGORIES}
+    dataset = {
+        "dataset_name": "end2end_dataset",
+        "ground_truth": {"data_path": str(ground_truth)},
+        "prediction": {"data_path": str(predictions)},
+        "match_method": "quick_match",
+    }
+    if version != "v1.0":
+        metrics["table"]["metric"].insert(0, "TEDS")
+    if version == "v1.6":
+        workers = max(1, (os.cpu_count() or 1) // 2)
+        dataset["match_workers"] = workers
+        metrics["table"]["teds_workers"] = workers
+    return {"end2end_eval": {"metrics": metrics, "dataset": dataset}}
+
+
+def metric_number(value):
+    # The toolkit can emit "NaN" or a nonfinite float for a group with no samples.
+    return value if type(value) in (float, int) and isfinite(value) else None
+
+
+def omnidoc_scores(version, metrics, page_groups):
+    page = {category: metrics[category]["page"] for category in OMNIDOC_CATEGORIES}
+    if version == "v1.0":
+        # v1_0 tools/generate_result_tables.ipynb uses the page language split.
+        scores = {}
+        for language in ("english", "simplified_chinese"):
+            edit = {category: metric_number(data.get("Edit_dist", {}).get(f"language: {language}"))
+                    for category, data in page.items()}
+            scores[language] = {
+                **edit, "overall": mean(edit.values()) if None not in edit.values() else None,
+            }
+    else:
+        # v1_5 tools/generate_result_tables.ipynb and main skills/scripts/parse_results.py.
+        scores = {category: metric_number(metrics[category]["all"]["Edit_dist"]["ALL_page_avg"])
+                  for category in OMNIDOC_CATEGORIES}
+        for name in OMNIDOC_TEDS:
+            value = metric_number(page["table"].get(name, {}).get("ALL"))
+            scores[name] = value * 100 if value is not None else None
+
+    groups = {}
+    for category, data in page.items():
+        allowed_metrics = ("Edit_dist",)
+        if category == "table" and version != "v1.0":
+            allowed_metrics += OMNIDOC_TEDS
+        groups[category] = {
+            name: {label: metric_number(value) for label, value in data[name].items()
+                   if label in page_groups}
+            for name in allowed_metrics if name in data
+        }
+    return scores, groups
+
+
+def omnidoc_timeout_counts(version, metrics, log):
+    if version == "v1.0":
+        # v1_0 dataset/end2end_dataset.py reports each plain text matching fallback.
+        with log.open(encoding="utf-8", errors="replace") as source:
+            count = sum(line.startswith("Time out for plain text match of ")
+                        and line.rstrip().endswith(", match_gt2pred_simple will be used.")
+                        for line in source)
+        return {"plain_text_match_timeout": count}
+    if version == "v1.5":
+        # v1_5 falls back silently in dataset/end2end_dataset.py.
+        return None
+    counts = metrics.get("match_debug", {}).get("text_match_fallback_counts", {})
+    teds = metrics["table"].get("metric_debug", {}).get("TEDS", {})
+    return {
+        **{reason: metric_number(counts.get(reason))
+           for reason in ("quick_match_timeout", "page_timeout")},
+        "teds_timeout_cases": metric_number(teds.get("timeout_case_count")),
+    }
+
+
+def run_omnidoc_toolkit(toolkit, scoring, version, ground_truth, predictions):
+    # All three pins write to ./result relative to cwd. Isolate the source, including
+    # helpers that write logs and temporary data, and keep the installed environment.
+    source = copytree(toolkit / "source", scoring / "source",
+                      ignore=ignore_patterns("result", "__pycache__"))
+    (source / "result").mkdir()
+    config = scoring / "end2end.yaml"
+    # JSON is accepted by all three pins' YAML loaders and quotes paths with no extra dependency.
+    write_json(config, toolkit_config(version, ground_truth, predictions))
+    log = scoring / "toolkit.log"
+    env = {**os.environ, "HF_HUB_OFFLINE": "1",
+           "OMNIDOCBENCH_TIMEOUT_INPUT_DIR": str(scoring / "timeout-inputs")}
+    with log.open("wb") as output:
+        completed = subprocess.run([str(toolkit / "venv/bin/python"), "pdf_validation.py",
+                                    "--config", str(config)], cwd=source, env=env,
+                                   stdout=output, stderr=subprocess.STDOUT)
+    if completed.returncode != 0:
+        raise ValueError(f"OmniDocBench {version} toolkit exited {completed.returncode}. See {log}")
+    result = source / "result" / f"{predictions.name}_quick_match_metric_result.json"
+    if not result.is_file():
+        raise ValueError(f"OmniDocBench {version} produced no metric result. See {log}")
+    return read_json(result), log
+
+
+def score_omnidocbench(root, run_dir, metadata):
+    root, run_dir = root.resolve(), run_dir.resolve()
+    pins = read_json(OMNIDOC_PIN)
+    fields = {key: metadata[key] for key in OMNIDOC_FIELDS}
+    settings = {key: metadata["settings"][key] for key in AUTHORS_SETTINGS}
+    images = metadata["image_sha256"]
+    sample = metadata.get("sample")
+    if "sample" in metadata and (type(sample) is not int or sample <= 0 or sample != len(images)):
+        raise ValueError("OmniDocBench sample must match the recorded image count")
+    pack_name = fields["pack"].rsplit("/", 1)[-1]
+    if not re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9._-]*", pack_name):
+        raise ValueError("Invalid OmniDocBench pack name")
+    if fields["mode"] not in ("gundam", "base"):
+        raise ValueError("Invalid OmniDocBench mode")
+    clean = {"deepseek": omnidoc_deepseek, "unlimited": omnidoc_unlimited}[fields["model"]]
+    image_digest = hash_bytes(json.dumps(images, sort_keys=True, separators=(",", ":"))
+                              .encode("utf-8")).hexdigest()
+    for version in OMNIDOC_VERSIONS[fields["benchmark"]]:
+        pin = pins[version]
+        ground_truth = root / version / "OmniDocBench.json"
+        verify_sha256(ground_truth, pin["ground_truth_sha256"], f"OmniDocBench {version} ground truth")
+        manifest = read_json(root / version / "manifest.json")
+        pages = omnidoc_pages(ground_truth, manifest, version, metadata, run_dir)
+        scoring = Path(mkdtemp(prefix=f"score-{version}-", dir=run_dir))
+        predictions = scoring / f"pred-{version}"
+        predictions.mkdir()
+        page_groups = set()
+        for page, output in pages:
+            (predictions / output.name).write_text(clean(read_text(output)), encoding="utf-8")
+            attributes = page["page_info"].get("page_attribute", {})
+            page_groups.update(f"{key}: {attributes[key]}" for key in ("data_source", "language")
+                               if key in attributes)
+        # Publish a complete predictions folder, and give this attempt its own immutable input.
+        link = scoring / "predictions-link"
+        link.symlink_to(predictions.relative_to(run_dir), target_is_directory=True)
+        link.replace(run_dir / predictions.name)
+        if sample is not None:
+            ground_truth = scoring / ground_truth.name
+            write_json(ground_truth, [page for page, _ in pages])
+        metrics, log = run_omnidoc_toolkit(root / "toolkit" / version, scoring, version,
+                                          ground_truth, predictions)
+        scores, groups = omnidoc_scores(version, metrics, page_groups)
+        report = {
+            **fields, "version": version, "settings": settings,
+            "toolkit_commit": pin["toolkit_commit"],
+            "ground_truth_revision": pin["revision"], "ground_truth_sha256": pin["ground_truth_sha256"],
+            "image_manifest_sha256": image_digest, "page_count": len(pages),
+            "timeout_fallback_counts": omnidoc_timeout_counts(version, metrics, log),
+            "scores": scores, "groups": groups,
+        }
+        name = f"omnidocbench-{version}.{fields['model']}.{pack_name}.{fields['mode']}"
+        result = (scoring / f"{name}.sample.json" if sample is not None
+                  else BENCH / "results" / f"{name}.json")
+        write_json(result, report)
+        print(json.dumps(report, indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("benchmark", choices=("fox", "alice-scan"))
+    parser.add_argument("benchmark", choices=("fox", "alice-scan", "omnidocbench"))
     parser.add_argument("run_dir", type=Path)
     args = parser.parse_args()
     try:
-        root = data_root() / args.benchmark
         metadata = read_json(args.run_dir / "run.json")
+        root = data_root() / args.benchmark
+        if args.benchmark == "omnidocbench":
+            if metadata["benchmark"] not in OMNIDOC_VERSIONS:
+                raise ValueError("Benchmark does not match run.json")
+            score_omnidocbench(root, args.run_dir, metadata)
+            return
         if metadata["benchmark"] != args.benchmark:
             raise ValueError("Benchmark does not match run.json")
         scorer = score_fox if args.benchmark == "fox" else score_alice
