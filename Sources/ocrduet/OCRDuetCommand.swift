@@ -22,7 +22,7 @@ struct OCRDuetCommand: AsyncParsableCommand {
         help:
             "What to transcribe: a PDF, an image file (png/jpg/tiff), or a directory of image files read as pages in name order."
     )
-    var document: String
+    var document: String?
 
     @Option(
         help: "Model pack: deepseek | unlimited. Default: deepseek — except with --check, where omitting it runs BOTH models (the canary gate)."
@@ -31,7 +31,7 @@ struct OCRDuetCommand: AsyncParsableCommand {
 
     @Option(
         help:
-            "Model pack directory, overriding both the local ~/models copy and the Hub download. Needs an explicit --model (or --fused)."
+            "Model pack directory, overriding both the local ~/models copy and the Hub download. Needs --model, --fused, or --count-tokens."
     )
     var modelPath: String?
 
@@ -86,12 +86,32 @@ struct OCRDuetCommand: AsyncParsableCommand {
     )
     var textFile: String?
 
+    @Option(help: "Directory for per-page Markdown files. Reuse files from completed pages.")
+    var outDir: String?
+
+    @Option(parsing: .upToNextOption, help: "Count tokens in UTF-8 files using only the tokenizer.")
+    var countTokens: [String] = []
+
+    private var explicitModelDirectory: URL? {
+        modelPath.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
+    }
+
     func validate() throws {
+        if outDir != nil && (fused || check || textFile != nil) {
+            throw ValidationError("--out-dir cannot be combined with --fused, --check, or --text-file.")
+        }
+        if countTokens.isEmpty {
+            guard document != nil else {
+                throw ValidationError("Provide a document or use --count-tokens <file>.")
+            }
+        } else if document != nil || outDir != nil || fused || check || textFile != nil || fromHub {
+            throw ValidationError("--count-tokens uses cached or local tokenizers. Pass files with --count-tokens and select a pack with --model or --model-path.")
+        }
         if expected != nil && model == nil && !fused {
             throw ValidationError("--expected needs an explicit --model (or --fused).")
         }
-        if modelPath != nil && model == nil && !fused {
-            throw ValidationError("--model-path needs an explicit --model (or --fused).")
+        if modelPath != nil && model == nil && !fused && countTokens.isEmpty {
+            throw ValidationError("--model-path needs --model, --fused, or --count-tokens.")
         }
         if modelPath != nil && fromHub {
             throw ValidationError("--model-path and --from-hub are mutually exclusive.")
@@ -102,6 +122,18 @@ struct OCRDuetCommand: AsyncParsableCommand {
     }
 
     mutating func run() async throws {
+        if !countTokens.isEmpty {
+            let counter = try await OCRTokenCounter.load(
+                model ?? .deepseek, directory: explicitModelDirectory)
+            for file in countTokens {
+                let text = try String(contentsOf: URL(fileURLWithPath: file), encoding: .utf8)
+                print("\(counter.count(in: text))\t\(file)")
+            }
+            return
+        }
+        guard let document else {
+            throw ValidationError("Provide a document or use --count-tokens <file>.")
+        }
         let pdfURL = URL(fileURLWithPath: document)
 
         if let dumpPages {
@@ -132,10 +164,9 @@ struct OCRDuetCommand: AsyncParsableCommand {
     private func loadPipeline(
         _ kind: OCRModelKind
     ) async throws -> (pipeline: OCRPipeline, downloaded: Bool) {
-        let explicit = modelPath.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
         let reporter = DownloadReporter()
         let pipeline = try await OCRPipeline.load(
-            kind, directory: explicit, ignoringLocalPacks: fromHub
+            kind, directory: explicitModelDirectory, ignoringLocalPacks: fromHub
         ) { event in
             let stderr = FileHandle.standardError
             switch event {
@@ -192,14 +223,24 @@ struct OCRDuetCommand: AsyncParsableCommand {
         // runs get the fused selector instead. --prompt overrides either.
         let effectivePrompt = prompt ?? (fused ? OCRPipeline.fusedPrompt : kind.registeredDefaultPrompt)
         stderr.write(Data("[ocrduet] prompt \"\(effectivePrompt)\"\n".utf8))
-        let stream =
-            fused
-            ? pipeline.transcribeFused(
+        let stream: AsyncThrowingStream<String, Error>
+        if let outDir {
+            let pages = pipeline.transcribePages(
+                documentAt: pdfURL, mode: mode, prompt: effectivePrompt,
+                maxTokens: maxTokens ?? 8192, outputDirectory: URL(fileURLWithPath: outDir)
+            ) { stem in
+                stderr.write(Data("[ocrduet] skip \(stem)\n".utf8))
+            }
+            stream = OCRPipeline.flattenPages(pages)
+        } else if fused {
+            stream = pipeline.transcribeFused(
                 documentAt: pdfURL, prompt: effectivePrompt, maxTokens: maxTokens ?? 32768,
                 chunkPages: chunkPages ?? OCRPipeline.fusedChunkPages)
-            : pipeline.transcribe(
+        } else {
+            stream = pipeline.transcribe(
                 documentAt: pdfURL, mode: mode, prompt: effectivePrompt,
                 maxTokens: maxTokens ?? 8192)
+        }
         for try await chunk in stream {
             output += chunk
             FileHandle.standardOutput.write(Data(chunk.utf8))

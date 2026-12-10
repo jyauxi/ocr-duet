@@ -208,6 +208,7 @@ public enum OCRError: LocalizedError {
     case packMissing(URL)
     case overrideMissing(String, URL)
     case invalidHubID(String)
+    case tokenizerSnapshotMissing(String)
 
     public var errorDescription: String? {
         switch self {
@@ -219,7 +220,36 @@ public enum OCRError: LocalizedError {
             "\(origin) points at \(url.path), which does not exist"
         case .invalidHubID(let id):
             "Invalid Hugging Face repository id: '\(id)'. Expected 'namespace/name'."
+        case .tokenizerSnapshotMissing(let id):
+            "No cached tokenizer snapshot for \(id). Use --model-path to point to a local pack."
         }
+    }
+}
+
+/// Counts raw text with the pack's tokenizer, including its configured special tokens.
+public struct OCRTokenCounter: Sendable {
+    private let tokenizer: any Tokenizer
+
+    /// Loads only the tokenizer from a local pack or an existing Hub snapshot.
+    public static func load(
+        _ kind: OCRModelKind = .deepseek,
+        directory: URL? = nil
+    ) async throws -> Self {
+        let tokenizerDirectory: URL
+        switch try kind.resolveSource(explicitDirectory: directory) {
+        case .directory(let directory):
+            tokenizerDirectory = directory
+        case .hub(let id):
+            guard let snapshot = HubDownloader.cachedSnapshot(for: id) else {
+                throw OCRError.tokenizerSnapshotMissing(id)
+            }
+            tokenizerDirectory = snapshot
+        }
+        return Self(tokenizer: try await TransformersTokenizerLoader().load(from: tokenizerDirectory))
+    }
+
+    public func count(in text: String) -> Int {
+        tokenizer.encode(text: text, addSpecialTokens: true).count
     }
 }
 
@@ -395,42 +425,35 @@ public struct OCRPipeline: Sendable {
         prompt: String? = nil,
         maxTokens: Int = 8192
     ) -> AsyncThrowingStream<String, Error> {
+        Self.flattenPages(transcribePages(
+            documentAt: url, pageIndex: pageIndex, mode: mode, prompt: prompt, maxTokens: maxTokens))
+    }
+
+    /// Streams page boundaries and text with zero-based document indices.
+    /// With an output directory, completed files are reused and their text is streamed.
+    public func transcribePages(
+        documentAt url: URL,
+        pageIndex: Int? = nil,
+        mode: OCRMode = .gundam,
+        prompt: String? = nil,
+        maxTokens: Int = 8192,
+        outputDirectory: URL? = nil,
+        onSkip: @escaping @Sendable (String) -> Void = { _ in }
+    ) -> AsyncThrowingStream<OCRPageEvent, Error> {
         let kind = kind
         let container = container
         let prompt = prompt ?? kind.registeredDefaultPrompt
-        return AsyncThrowingStream { continuation in
-            let task = Task {
-                do {
-                    let document = try OCRDocument(url: url)
-                    let indices = pageIndex.map { [$0] } ?? Array(0 ..< document.pageCount)
-                    guard !indices.isEmpty else { throw OCRError.emptyDocument(url) }
-                    for (ordinal, index) in indices.enumerated() {
-                        try Task.checkCancellation()
-                        if ordinal > 0 {
-                            continuation.yield(Self.pageSeparator(pageNumber: ordinal + 1))
-                        }
-                        let page = try document.pageInput(at: index)
-                        // processing: .init() — keep native resolution; the
-                        // processor's own contain-resize/tiling is the pipeline.
-                        // ChatSession's default would shrink pages to 512².
-                        let session = ChatSession(
-                            container,
-                            generateParameters: GenerateParameters(
-                                maxTokens: maxTokens, temperature: 0),
-                            processing: .init(),
-                            additionalContext: kind.additionalContext(mode: mode))
-                        let stream = session.streamResponse(to: prompt, images: [page])
-                        for try await chunk in stream {
-                            try Task.checkCancellation()
-                            continuation.yield(chunk)
-                        }
-                    }
-                    continuation.finish()
-                } catch {
-                    continuation.finish(throwing: error)
-                }
-            }
-            continuation.onTermination = { _ in task.cancel() }
+        return OCRPageOutput.stream(
+            documentAt: url, pageIndex: pageIndex, outputDirectory: outputDirectory, onSkip: onSkip
+        ) { document, index in
+            let page = try document.pageInput(at: index)
+            // Keep native resolution for the processor's own resizing and tiling.
+            let session = ChatSession(
+                container,
+                generateParameters: GenerateParameters(maxTokens: maxTokens, temperature: 0),
+                processing: .init(),
+                additionalContext: kind.additionalContext(mode: mode))
+            return session.streamResponse(to: prompt, images: [page])
         }
     }
 
