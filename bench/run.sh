@@ -111,6 +111,10 @@ if omnidoc:
                           if pin["identity"] == "mlx-swift-lm"), None)
     if not engine_commit:
         sys.exit("No mlx-swift-lm revision in Package.resolved.")
+    code_tree = " ".join(subprocess.check_output(
+        ["git", "rev-parse", "HEAD:Sources", "HEAD:Package.swift", "HEAD:Package.resolved"],
+        text=True,
+    ).split())
     version = "v1.0" if benchmark == "omnidocbench-v1.0" else "v1.6"
     dataset = root / "omnidocbench" / version
     manifest = read_json(dataset / "manifest.json")
@@ -145,7 +149,7 @@ expected = {
     "image_sha256": image_sha256,
 }
 if omnidoc:
-    expected.update(engine_commit=engine_commit, authors_eval=True)
+    expected.update(engine_commit=engine_commit, code_tree=code_tree, authors_eval=True)
 if sample is not None:
     expected["sample"] = sample
 metadata = run / "run.json"

@@ -43,7 +43,7 @@ class RunMetadataTests(unittest.TestCase):
         for benchmark in ("omnidocbench", "omnidocbench-v1.0"):
             previous = {
                 **self.previous, "benchmark": benchmark,
-                "settings": settings, "engine_commit": "engine",
+                "settings": settings, "engine_commit": "engine", "code_tree": "tree",
             }
             self.assertTrue(same_run_inputs(previous, previous))
             for field, changed_value in changes.items():
@@ -54,7 +54,7 @@ class RunMetadataTests(unittest.TestCase):
     def test_omnidocbench_resume_requires_matching_engine_commit(self):
         for benchmark in ("omnidocbench", "omnidocbench-v1.0"):
             with self.subTest(benchmark=benchmark):
-                incomplete = {**self.previous, "benchmark": benchmark}
+                incomplete = {**self.previous, "benchmark": benchmark, "code_tree": "tree"}
                 previous = {**incomplete, "engine_commit": "old-engine"}
                 expected = {**previous, "engine_commit": "new-engine"}
                 self.assertFalse(same_run_inputs(previous, expected))
@@ -65,7 +65,7 @@ class RunMetadataTests(unittest.TestCase):
     def test_omnidocbench_resume_accepts_unknown_settings_at_launch(self):
         for benchmark in ("omnidocbench", "omnidocbench-v1.0"):
             with self.subTest(benchmark=benchmark):
-                expected = {**self.previous, "benchmark": benchmark, "engine_commit": "engine"}
+                expected = {**self.previous, "benchmark": benchmark, "engine_commit": "engine", "code_tree": "tree"}
                 previous = {**expected, "settings": {"totalLength": 8192}}
                 self.assertTrue(same_run_inputs(previous, expected))
                 self.assertTrue(same_run_inputs(expected, expected))
@@ -74,12 +74,22 @@ class RunMetadataTests(unittest.TestCase):
     def test_resume_compares_sample(self):
         for benchmark in ("fox", "alice-scan", "omnidocbench", "omnidocbench-v1.0"):
             with self.subTest(benchmark=benchmark):
-                full = {**self.previous, "benchmark": benchmark, "engine_commit": "engine"}
+                full = {**self.previous, "benchmark": benchmark, "engine_commit": "engine", "code_tree": "tree"}
                 sample = {**full, "sample": 5}
                 self.assertTrue(same_run_inputs(sample, sample))
                 self.assertFalse(same_run_inputs(full, sample))
                 self.assertFalse(same_run_inputs(sample, full))
                 self.assertFalse(same_run_inputs(sample, {**sample, "sample": 6}))
+
+    def test_omnidocbench_resume_requires_matching_code_tree(self):
+        for benchmark in ("omnidocbench", "omnidocbench-v1.0"):
+            with self.subTest(benchmark=benchmark):
+                previous = {**self.previous, "benchmark": benchmark,
+                            "engine_commit": "engine", "code_tree": "old-tree"}
+                self.assertTrue(same_run_inputs(previous, dict(previous)))
+                self.assertFalse(same_run_inputs(previous, {**previous, "code_tree": "new-tree"}))
+                missing = {key: value for key, value in previous.items() if key != "code_tree"}
+                self.assertFalse(same_run_inputs(missing, previous))
 
     def test_stage_one_resume_ignores_engine_commit(self):
         for benchmark in ("fox", "alice-scan"):

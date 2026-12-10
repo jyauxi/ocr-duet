@@ -2,6 +2,7 @@
 
 
 OMNIDOCBENCH_NAMES = {"omnidocbench", "omnidocbench-v1.0"}
+OMNIDOCBENCH_CODE_FIELDS = ("engine_commit", "code_tree")
 RUN_INPUT_FIELDS = ("benchmark", "model", "pack", "mode", "pack_revision", "image_sha256")
 
 
@@ -14,8 +15,11 @@ def same_run_inputs(previous, expected):
     if "settings" in expected and previous.get("settings") != expected["settings"]:
         return False
     if expected["benchmark"] in OMNIDOCBENCH_NAMES:
-        return (
-            bool(expected.get("engine_commit"))
-            and previous.get("engine_commit") == expected["engine_commit"]
+        # The decoder is the engine plus this repository's Swift code: a resume needs both
+        # the same engine commit and the same Sources/ and Package files (run.sh refuses
+        # uncommitted changes there, so their git tree ids name what is built).
+        return all(
+            expected.get(key) and previous.get(key) == expected[key]
+            for key in OMNIDOCBENCH_CODE_FIELDS
         )
     return True
