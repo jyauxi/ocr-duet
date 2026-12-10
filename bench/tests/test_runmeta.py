@@ -51,18 +51,35 @@ class RunMetadataTests(unittest.TestCase):
                     expected = {**previous, "settings": {**settings, field: changed_value}}
                     self.assertFalse(same_run_inputs(previous, expected))
 
-    def test_omnidocbench_resume_requires_matching_engine_and_settings(self):
+    def test_omnidocbench_resume_requires_matching_engine_commit(self):
         for benchmark in ("omnidocbench", "omnidocbench-v1.0"):
             with self.subTest(benchmark=benchmark):
-                previous = {
-                    **self.previous, "benchmark": benchmark,
-                    "settings": {"totalLength": 8192}, "engine_commit": "old-engine",
-                }
-                self.assertFalse(same_run_inputs(previous, {**previous, "engine_commit": "new-engine"}))
-                for field in ("settings", "engine_commit"):
-                    incomplete = {key: value for key, value in previous.items() if key != field}
-                    self.assertFalse(same_run_inputs(incomplete, previous))
-                    self.assertFalse(same_run_inputs(incomplete, incomplete))
+                incomplete = {**self.previous, "benchmark": benchmark}
+                previous = {**incomplete, "engine_commit": "old-engine"}
+                expected = {**previous, "engine_commit": "new-engine"}
+                self.assertFalse(same_run_inputs(previous, expected))
+                self.assertFalse(same_run_inputs(previous, incomplete))
+                self.assertFalse(same_run_inputs(incomplete, previous))
+                self.assertFalse(same_run_inputs(incomplete, incomplete))
+
+    def test_omnidocbench_resume_accepts_unknown_settings_at_launch(self):
+        for benchmark in ("omnidocbench", "omnidocbench-v1.0"):
+            with self.subTest(benchmark=benchmark):
+                expected = {**self.previous, "benchmark": benchmark, "engine_commit": "engine"}
+                previous = {**expected, "settings": {"totalLength": 8192}}
+                self.assertTrue(same_run_inputs(previous, expected))
+                self.assertTrue(same_run_inputs(expected, expected))
+                self.assertFalse(same_run_inputs(expected, previous))
+
+    def test_resume_compares_sample(self):
+        for benchmark in ("fox", "alice-scan", "omnidocbench", "omnidocbench-v1.0"):
+            with self.subTest(benchmark=benchmark):
+                full = {**self.previous, "benchmark": benchmark, "engine_commit": "engine"}
+                sample = {**full, "sample": 5}
+                self.assertTrue(same_run_inputs(sample, sample))
+                self.assertFalse(same_run_inputs(full, sample))
+                self.assertFalse(same_run_inputs(sample, full))
+                self.assertFalse(same_run_inputs(sample, {**sample, "sample": 6}))
 
     def test_stage_one_resume_ignores_engine_commit(self):
         for benchmark in ("fox", "alice-scan"):
