@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: approved
 ---
 
 # Plan — accuracy benchmarks: Fox and the scanned Alice, against published scores
@@ -137,6 +137,12 @@ page images (symlinks, stable order), then calls `ocrduet <dir> --model <m> --mo
 **Results** go to `bench/results/<benchmark>.<model>.<pack>.<mode>.json` (scores only, plus
 the `run.json` fields). `docs/benchmarks.md` holds the tables and every command; the README
 gets a short summary and links there.
+
+**Who writes the code** (John, 2026-12-10: "make sure to use codex to do coding work").
+Codex writes the code and tests of steps 1–5 and 9, as `codex-rescue` helpers the build session
+starts, each told the files it may change; the build session reviews each result, runs the
+checks, and does the benchmark runs, docs and close-out itself. A Codex result that fails review
+goes back to Codex once with the findings before the build session fixes it.
 
 **Dependencies point one way:** `run.sh` → `ocrduet` → OCRCore; `score.py` reads run folders,
 counts and fetched data; nothing in Swift reads `bench/`.
