@@ -67,6 +67,11 @@
   a character those patterns would split on was not checked. (2026-12-10)
 - Benchmark speed: estimated at about 3 s a page before the runs; measured 3–8 s a Fox page alone on the
   machine, more when two runs share it. Not tuned. (2026-12-10)
+- `--out-dir` and `--count-tokens` edges left open (2026-12-10 review): a resumed benchmark
+  run records only its first `ocrduet_commit`; two images with one name and different
+  extensions share one page file; a page another run published first is kept and this
+  run's text is dropped; `--count-tokens` ignores `--dump-pages`, `--mode` and `--prompt`
+  instead of refusing them. (2026-12-10)
 - The benchmark pages are scored by our reading of Fox's script and of the Wikisource
   templates; Fox's ground truth and the paper's output format do not fully match, so its
   numbers and ours both understate the models. (2026-12-10)
