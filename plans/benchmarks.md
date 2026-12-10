@@ -65,15 +65,15 @@ STATE.md's Next gets a one-line Roadmap entry for it.
 |---|---|---|---|
 | Fox, English pages, 600–1300 ground-truth tokens | DeepSeek `--mode base` (640 px, 100 vision tokens), prompt `Free OCR.` | DeepSeek-OCR paper Table 2, Small row, per token bucket | Yes: same mode, prompt and subset rule |
 | Fox, same pages | DeepSeek `gundam`; Unlimited `gundam` and `base` | none | New numbers, labelled so |
-| Alice scan, 183 body pages | DeepSeek and Unlimited, `gundam`, per page | none | New numbers |
-| Cost of compression | the same runs at bf16, 8-bit (Fox only) and the gate's packs | none | New numbers |
+| Alice scan, 183 body pages | DeepSeek and Unlimited, `gundam`, per page, all six packs | none | New numbers |
+| Cost of compression | the same runs at bf16, 8-bit and the gate's packs | none | New numbers |
 
 Packs: `mlx-community/DeepSeek-OCR-bf16` (6.68 GB), `mlx-community/DeepSeek-OCR-8bit`
 (3.93 GB), `mlx-community/DeepSeek-OCR-4bit` (the gate's, already cached);
 `mlx-community/Unlimited-OCR-bf16` (6.68 GB), `mlx-community/Unlimited-OCR-8bit` (3.93 GB),
 `mlx-community/Unlimited-OCR-6bit` (the gate's, already cached). All MIT, fetched into the
-Hugging Face cache. The Alice scan runs bf16 and the gate's packs only, to keep the matrix to
-about a day (Open guesses, 2).
+Hugging Face cache. Every pack runs every row; at about 3 seconds a page the whole matrix is
+about four hours (Approach, measured).
 
 **Per-page output** (rule in OCRCore, `Sources/OCRCore/OCRCore.swift`; the CLI only writes).
 `OCRPipeline.transcribe` today yields one flat stream with `----- page N -----` separators, so
@@ -87,11 +87,13 @@ from its arguments, because the CLI's display names hard-code the 4-bit and 6-bi
 
 **Token counts** (rule in OCRCore, next to `TransformersTokenizerLoader`). Fox's subset and
 buckets are counted in DeepSeek-OCR tokenizer tokens. `ocrduet --count-tokens <file>...`
-loads only the tokenizer (not the model), encodes each file's text without special tokens and
-without the chat template, and prints `<count>\t<file>` per line. It is separate from the
+loads only the tokenizer (not the model), encodes each file's text with the tokenizer's
+special tokens (its start marker) and without the chat template, and prints `<count>\t<file>`
+per line. It is separate from the
 existing `--text-file` probe, which loads the whole model and applies the chat template.
 `bench/run.sh fox-counts` writes the counts to the Fox data folder once; `score.py` reads them.
-Counting without special tokens is our choice (the paper does not say); the docs state it.
+Counting with the start marker reproduces the paper's buckets exactly (measured below); the
+docs say so, since the paper does not state its rule.
 
 **Scoring** (`bench/score.py` owns every scoring rule; two rule sets, kept apart).
 - Fox: a standard-library copy of Fox's official script (`ucaslcl/Fox`,
@@ -139,15 +141,23 @@ gets a short summary and links there.
 **Dependencies point one way:** `run.sh` → `ocrduet` → OCRCore; `score.py` reads run folders,
 counts and fetched data; nothing in Swift reads `bench/`.
 
-Open guesses (measured in planning once the downloads in Permissions are allowed; results go
-here before approval):
-1. The port loads the `mlx-community` bf16 packs of both models and produces sensible text on a
-   Fox page. Not yet run: only the 4/5-bit DeepSeek and 6-bit Unlimited packs have.
-2. Time per page at bf16 and on the gate's packs, `gundam` and `base`, which sizes the matrix
-   (Fox: 112 pages × 6 packs, DeepSeek `base` + `gundam`, Unlimited `base` + `gundam`; Alice:
-   183 pages × 4 packs). If it exceeds about 24 hours, Fox drops `gundam` at 8-bit first.
-3. `en_page_ocr.json` in Fox's zip has 112 entries pointing into `en_pdf_png/`, and about 100 of
-   them fall in 600–1300 DeepSeek tokens (the paper's buckets add up to 100).
+Measured in planning, 2026-12-10 (scratch runs, CLI built at the pin `4de96de`):
+1. The port loads `mlx-community/DeepSeek-OCR-bf16` and `mlx-community/Unlimited-OCR-bf16`
+   by `--model-path` and reads Fox pages sensibly: on three 800–900-token pages (`en_3`,
+   `en_10`, `en_17`) the distinct-word recall is 0.85–0.98 for every model, pack and mode,
+   bf16 and the gate's packs within about 0.01 of each other. The CLI's log still names the
+   4-bit and 6-bit packs when loading bf16 (display names are hard-coded), as Approach says.
+2. Speed: three pages took 9–14 s per run including the model load (0.4–1.7 s), so about 3 s a
+   page for both models, both modes and both sizes. Fox (112 pages × 12 runs) is about 70
+   minutes, the Alice scan (183 pages × 6 runs) about an hour; with 8-bit, under four hours.
+3. Fox's zip (sha256 `597cd961e2a6ebb85a6356ca522b01992c9c0cf81d2281133baa6eb5db48b8c6`)
+   holds `focus_benchmark_test/en_page_ocr.json` with 112 entries over
+   `focus_benchmark_test/en_pdf_png/` (112 images); its own prompt is `OCR this image:`.
+   Counted with DeepSeek-OCR's tokenizer including its start marker, exactly 100 pages fall in
+   600–1300 tokens, in buckets 7, 28, 28, 14, 11, 8, 4: the paper's Table 2 page counts
+   exactly. Without the start marker the buckets come out 8, 28, 27, 14, 12, 7, 4.
+
+Open guesses: None
 
 Steps:
 1. OCRCore per-page form and page-output rule (temp file, rename, skip), with unit tests;
