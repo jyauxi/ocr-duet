@@ -420,8 +420,12 @@ hf download mlx-community/DeepSeek-OCR-8bit --revision 0e2b0e49226b5d9efc4799f4c
 hf download mlx-community/DeepSeek-OCR-4bit --revision 4958b6b0d46d7dc3cf27556989dab659996ea426
 ```
 
-The 6-bit Unlimited and the DeepSeek revisions are the ones in the cache when the matrix
-started; their runs record the revision they actually use. Then fetch the data and the
+`bench/run.sh` runs the snapshot the cache's `refs/main` points to, which a
+`--revision` download does not move; in a fresh cache `hf download <pack> --revision <sha>`
+followed by no other download of that pack leaves `refs/main` unset, and the runner then uses
+the only snapshot. Each run records the revision it used in `run.json` (`pack_revision`),
+and each results file carries it, so compare it with the line above before scoring. The
+6-bit Unlimited and the DeepSeek revisions are the ones in the cache when the matrix started. Then fetch the data and the
 toolkits:
 
 ```bash

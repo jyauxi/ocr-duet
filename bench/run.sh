@@ -74,6 +74,8 @@ elif [[ $# != 4 ]]; then
 fi
 benchmark="$1"
 model="$2"
+# Fox and Alice score every page of their set, so a sample of them could not be scored.
+[[ -z "$sample" || "$benchmark" == omnidocbench || "$benchmark" == omnidocbench-v1.0 ]] || usage
 pack="$3"
 mode="$4"
 case "$benchmark" in fox|alice-scan|omnidocbench|omnidocbench-v1.0) ;; *) usage ;; esac

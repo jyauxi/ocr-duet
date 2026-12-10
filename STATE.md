@@ -98,6 +98,12 @@
   prompt from `authorsEval` over its own `prompt` argument; `bench/score.py` leaves each
   scoring's `score-<version>-*` folder (a toolkit copy and predictions) in the run folder.
   (2026-12-11)
+- OmniDocBench resume edges from the second review (Codex, 2026-12-11), left open: a checkout
+  using `swift package edit mlx-swift-lm` builds the edited engine while `run.json` records
+  `Package.resolved`'s revision; two runs started at the same moment into one new run folder
+  can both write `run.json`; `ocrduet --out-dir` without `--authors-eval` into an
+  authors-eval run folder is not refused. Run each benchmark command alone from a plain
+  checkout. (2026-12-11)
 
 ## Done
 
