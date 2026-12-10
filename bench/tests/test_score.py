@@ -67,20 +67,83 @@ class AliceTests(unittest.TestCase):
 
     def test_known_wikitext_templates(self):
         for sample, expected in (
-            ("{{sc|Small Caps}}", "Small Caps"),
-            ("{{c|Centered}}", "Centered"),
-            ("{{larger|Large}}", "Large"),
-            ("{{asc|All Small Caps}}", "All Small Caps"),
             ("{{hws|por|portion}}", "por-"),
             ("{{hwe|tion|portion}}", "tion"),
             ("{{hws|s=over-|e=keen|hyph=}}", "over-"),
             ("{{hwe|s=over-|e=keen}}", "keen"),
-            ("[[File:Example.jpg|thumb|A caption]]", ""),
+            ("{{lps |hws=signal— |hwe=return}}", "signal-"),
+            ("{{lpe |hws=signal— |hwe=return}}", "return"),
         ):
             with self.subTest(sample=sample):
                 page = self.parse(sample)
                 self.assertEqual(page.body, expected)
                 self.assertEqual(page.unknown_templates, {})
+
+    def test_text_wrappers_keep_the_designated_positional_argument(self):
+        for name in (
+            "sc", "C", "larger", "asc", "xx-larger", "xxxl", "x-larger", "smaller",
+            "x-smaller", "sp", "bl", "float left", "float right", "block center",
+            "block left", "italic block", "l", "SIC",
+        ):
+            with self.subTest(name=name):
+                page = self.parse("{{" + name + "|style=wide|{{sc|Copper tile}}|ignored}}")
+                self.assertEqual(page.body, "Copper tile")
+                self.assertEqual(page.unknown_templates, {})
+        page = self.parse("{{font-size-x|95%|{{l|Copper tile}}|ignored}}")
+        self.assertEqual(page.body, "Copper tile")
+        self.assertEqual(page.unknown_templates, {})
+
+    def test_overfloat_image_keeps_nested_items_in_numeric_order(self):
+        page = self.parse(
+            "{{overfloat image|image=[[File:Map.png|center|400px]]|item10=Close the hatch."
+            "|item2={{block left|Mark the trail.}}|item1={{block left|Check the compass.}}"
+            "|x1=190|y1=280}}"
+        )
+        self.assertEqual(page.body, "Check the compass. Mark the trail. Close the hatch.")
+        self.assertEqual(page.unknown_templates, {})
+
+    def test_layout_templates_leave_only_the_image_caption(self):
+        for name in (
+            "gap", "nop", "rule", "wsp", "clear", "anchor", "***", "bar",
+            "block center/s", "block center/e", "italic block/s", "italic block/e",
+            "all small caps block/s", "all small caps block/e", "TOC begin", "TOC end",
+            "img float", "Macmillan and Company roundel",
+        ):
+            with self.subTest(name=name):
+                page = self.parse("{{" + name + "|width=100|unused}}")
+                self.assertEqual(page.body, "")
+                self.assertEqual(page.unknown_templates, {})
+        page = self.parse("{{img float|file=Map.png|cap={{sc|Trail map}}|width=100}}")
+        self.assertEqual(page.body, "Trail map")
+        self.assertEqual(page.unknown_templates, {})
+
+    def test_punctuation_templates(self):
+        unknown = {}
+        self.assertEqual(
+            score.reduce_wikitext("{{fqm}}Wind{{longdash}}{{'}}''turn''{{'}}{{fqm|!}}", unknown),
+            "\"Wind—'turn'!",
+        )
+        self.assertEqual(unknown, {})
+
+    def test_running_header_and_toc_row_keep_nonempty_fields(self):
+        page = self.parse("<noinclude>{{rh|14||{{sc|Trail Notes}}}}</noinclude>"
+                          "{{TOC row 1-dot-1|A.|Over the ridge|14}}")
+        self.assertEqual(page.header, "14 Trail Notes")
+        self.assertEqual(page.body, "A. Over the ridge 14")
+        self.assertEqual(page.unknown_templates, {})
+        self.assertEqual(score.alice_metrics(page, "14 Trail Notes\nA. Over the ridge 14"),
+                         {"word_recall": 1, "edit_distance": 0})
+
+    def test_drops_category_and_media_links_but_keeps_normal_links(self):
+        page = self.parse("[[Category:Private|Hidden]] [[File:Map.jpg|Map]] "
+                          "[[image:Trail.jpg|Trail]] [[Hill|The ridge]]")
+        self.assertEqual(page.body, "The ridge")
+        self.assertEqual(page.unknown_templates, {})
+
+    def test_keeps_poem_text_and_removes_line_indents(self):
+        page = self.parse("<poem class=\"verse\">::Up the ridge\n"
+                          " : Past the cairn: turn west</poem>\n:Down to the creek")
+        self.assertEqual(page.body, "Up the ridge Past the cairn: turn west Down to the creek")
 
     def test_noinclude_parts_become_header_and_footer(self):
         page = self.parse('<noinclude><pagequality level="4" />{{c|Header 19}}</noinclude>'
@@ -114,19 +177,28 @@ class AliceTests(unittest.TestCase):
         page = self.parse("rain rain sun")
         self.assertEqual(score.alice_metrics(page, "rain sun")["word_recall"], 2 / 3)
 
-    def test_alice_report_scores_only_validated_pages_with_body_text(self):
-        pin = {"pages": {"1": {"level": 4}, "2": {"level": 4}, "3": {"level": 0}}}
+    def test_alice_report_scores_validated_body_pages_from_chapter_one(self):
+        pin = {"pages": {number: {"level": level} for number, level in
+                         [("6", 4), ("5", 4), ("2", 0), ("4", 4), ("1", 4), ("3", 4)]}}
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             fetch.write_json(root / "alice-scan.json", pin)
             fetch.write_json(root / "source.json", pin)
             (root / "texts").mkdir()
-            (root / "texts/page-001.wikitext").write_text("{{custom|Real body}}")
-            (root / "texts/page-002.wikitext").write_text("<noinclude>Header only</noinclude>")
-            (root / "page-001.md").write_text("Real body")
+            for stem, text in {
+                "page-001": "Contents mention CHAPTER I.",
+                "page-002": "CHAPTER I. Unvalidated draft",
+                "page-003": "A map of the trail",
+                "page-004": "<noinclude>Page 1</noinclude>{{c|CHAPTER I.}}\nThe trail opened.",
+                "page-005": "<noinclude>Header only</noinclude>[[File:Map.jpg]]",
+                "page-006": "{{custom|The path curved.}}",
+            }.items():
+                (root / "texts" / f"{stem}.wikitext").write_text(text)
+            (root / "page-004.md").write_text("Page 1\nCHAPTER I. The trail opened.")
+            (root / "page-006.md").write_text("The path curved.")
             with patch.object(score, "BENCH", root):
                 report = score.score_alice(root, root)
 
-        self.assertEqual(list(report["pages"]), ["page-001"])
-        self.assertEqual(report["overall"], {"pages": 1, "word_recall": 1, "edit_distance": 0})
+        self.assertEqual(list(report["pages"]), ["page-004", "page-006"])
+        self.assertEqual(report["overall"], {"pages": 2, "word_recall": 1, "edit_distance": 0})
         self.assertEqual(report["unknown_templates"], {"custom": 1})

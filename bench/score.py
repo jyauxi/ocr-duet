@@ -21,6 +21,17 @@ BUCKET_STARTS = range(600, 1300, 100)
 HEADER_FOOTER_SIMILARITY = 0.6
 PUNCTUATION = str.maketrans("‘’‚‛“”„‟‐‑‒–—―−", "''''\"\"\"\"-------")
 NOINCLUDE = re.compile(r"<noinclude>(.*?)</noinclude>", re.DOTALL | re.IGNORECASE)
+TEXT_TEMPLATES = {
+    "sc", "c", "larger", "asc", "xx-larger", "xxxl", "x-larger", "smaller",
+    "x-smaller", "sp", "bl", "float left", "float right", "block center",
+    "block left", "italic block", "l", "sic",
+}
+LAYOUT_TEMPLATES = {
+    "gap", "nop", "rule", "wsp", "clear", "anchor", "***", "bar",
+    "block center/s", "block center/e", "italic block/s", "italic block/e",
+    "all small caps block/s", "all small caps block/e", "toc begin", "toc end",
+    "macmillan and company roundel",
+}
 
 
 def read_text(path):
@@ -134,32 +145,56 @@ def reduce_wikitext(text, unknown):
     link = re.compile(r"\[\[([^\[\]]*)\]\]")
     while link.search(text):
         text = link.sub(
-            lambda m: "" if m[1].lstrip().lower().startswith(("file:", "image:"))
+            lambda m: "" if m[1].lstrip().lower().startswith(("file:", "image:", "category:"))
             else m[1].rsplit("|", 1)[-1], text,
         )
+    # Strip emphasis before templates can introduce literal apostrophes.
+    text = re.sub(r"'{2,5}", "", text)
 
     def template(match):
         name, *args = (arg.strip() for arg in match[1].split("|"))
         name = name.lower().replace("_", " ")
+        positional = [arg for arg in args if "=" not in arg]
+        values = {key.strip(): value.strip() for key, value in
+                  (arg.split("=", 1) for arg in args if "=" in arg)}
+        first = positional[0] if positional else ""
         if name in {"hws", "hwe", "hyphenated word start", "hyphenated word end"}:
             start = name in {"hws", "hyphenated word start"}
-            values = {key.strip(): value.strip() for key, value in
-                      (arg.split("=", 1) for arg in args if "=" in arg)}
-            positional = next((arg for arg in args if "=" not in arg), "")
-            fragment = values.get("s" if start else "e", values.get("1", positional))
+            fragment = values.get("s" if start else "e", values.get("1", first))
             if start and fragment:
                 return fragment + values.get("hyph", "" if fragment.endswith("-") else "-")
             return fragment
-        if name in {"sc", "c", "larger", "asc"}:
-            return args[0] if args else ""
+        if name in TEXT_TEMPLATES:
+            return first
+        if name == "font-size-x":
+            return positional[1] if len(positional) > 1 else ""
+        if name in {"rh", "toc row 1-dot-1"}:
+            return " ".join(filter(None, positional))
+        if name == "'":
+            return "'"
+        if name == "longdash":
+            return "—"
+        if name == "fqm":
+            return first if positional else '"'
+        if name in LAYOUT_TEMPLATES:
+            return ""
+        if name == "img float":
+            return values.get("cap", "")
+        if name in {"lps", "lpe"}:
+            return values.get("hws" if name == "lps" else "hwe", "")
+        if name == "overfloat image":
+            items = [(int(key[4:]), value) for key, value in values.items()
+                     if re.fullmatch(r"item[0-9]+", key)]
+            return "\n".join(value for _, value in sorted(items) if value)
         unknown[name] += 1
-        return args[-1].partition("=")[2] if args and "=" in args[-1] else (args[-1] if args else "")
+        return args[-1].split("=", 1)[-1] if args else ""
 
     inner_template = re.compile(r"\{\{([^{}]*)\}\}")
     while inner_template.search(text):
         text = inner_template.sub(template, text)
     text = re.sub(r"<(?:br|/p)\b[^>]*>", "\n", text, flags=re.IGNORECASE)
-    text = re.sub(r"</?[a-z][^>]*>|'{2,5}", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"</?[a-z][^>]*>", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"(?m)^[ \t]*:+[ \t]*", "", text)
     return unescape(text)
 
 
@@ -185,18 +220,21 @@ def alice_page(image, wikitext):
 
 
 def alice_pages(root):
+    """Select validated, nonempty pages in scan order starting at Chapter I."""
     pin = read_json(BENCH / "alice-scan.json")
     if read_json(root / "source.json") != pin:
         raise ValueError("Cached Alice data does not match bench/alice-scan.json")
     pages = {}
-    for number, entry in pin["pages"].items():
+    started = False
+    for number, entry in sorted(pin["pages"].items(), key=lambda item: int(item[0])):
         if entry["level"] == 4:
             stem = page_stem(number)
             page = alice_page(root / "images" / f"{stem}.jpg",
                               read_text(root / "texts" / f"{stem}.wikitext"))
-            if page.body:
+            started = started or page.body.startswith("CHAPTER I.")
+            if started and page.body:
                 pages[stem] = page
-    return dict(sorted(pages.items()))
+    return pages
 
 
 def edge_matches(line, reference):
