@@ -1,0 +1,23 @@
+{
+  "v1.6": {
+    "revision": "aa1ee96d106dbe53d0ae59474d75c6e6d9b53fec",
+    "ground_truth_sha256": "a45cd84b04ad8b793e775089640e6b681209abea33ead54c1828ddca35fae496",
+    "page_count": 1651,
+    "toolkit_commit": "ae0617a6d15daadc7f80ccb26dfee7f25503bca3",
+    "toolkit_sha256": "f9f78cd515c3a98f85cc4f8e3bd0cb123e1c25c9a12d5cfa87a512dec2acae3c"
+  },
+  "v1.5": {
+    "revision": "91fe284bbfacfa687959ae3eb00846ca852aa907",
+    "ground_truth_sha256": "90a4cf4628321cf53191bd20e0109b5935032feedc8c6e502a3fa46a9181a51c",
+    "page_count": 1355,
+    "toolkit_commit": "59b103c4b47d3a01fada83491585d6512a40c0bc",
+    "toolkit_sha256": "3efa94547e9659fdf3740565faef0594094b140504f4c47a6827bfbb6effd675"
+  },
+  "v1.0": {
+    "revision": "f5f559bddf50e36f7f9899d842d0006f13ce8afc",
+    "ground_truth_sha256": "2fafe9329dc92fc426b30036aee51c716b3fcdcc1d20cb964dc7670579533817",
+    "page_count": 981,
+    "toolkit_commit": "337cc26965893db3ef53ddc119a6d6bb5bde096f",
+    "toolkit_sha256": "7e092ef199a8050c81f4aef3948157991e52542294d866305c89e898095a7f00"
+  }
+}

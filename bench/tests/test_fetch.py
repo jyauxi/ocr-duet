@@ -1,7 +1,11 @@
+import hashlib
+from io import BytesIO, StringIO
+import json
 from pathlib import Path
+from tarfile import LNKTYPE, SYMTYPE, TarInfo, open as open_tar
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 from zipfile import ZipFile
 
 from bench import fetch
@@ -93,3 +97,158 @@ class FetchTests(unittest.TestCase):
                 "page-001.jpg": fetch.sha256(cached_image),
                 "page-002.jpg": fetch.sha256(root / "images/page-002.jpg"),
             })
+
+
+class OmniDocBenchFetchTests(unittest.TestCase):
+    image = b"sample image"
+
+    def setUp(self):
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.image_oid = hashlib.sha256(self.image).hexdigest()
+        self.pins = {}
+        self.responses = {}
+        for version, revision in (("v1.6", "rev16"), ("v1.5", "rev15"), ("v1.0", "rev10")):
+            names = ["sample page.png"]
+            if version == "v1.6":
+                names.append("another.png")
+            self.add_ground_truth(version, revision, names)
+            if version == "v1.5":
+                continue
+            resolve = f"{fetch.OMNIDOC_DATA}/resolve/{revision}"
+            tree = f"{fetch.OMNIDOC_TREE}/{revision}/images?limit=1000"
+            listing = [{"type": "file", "path": f"images/{name}", "oid": "git-oid",
+                        "lfs": {"oid": self.image_oid}} for name in names]
+            if version == "v1.6":
+                next_page = f"{tree}&cursor=page%2B2"
+                self.responses[tree] = json.dumps(listing[:1]).encode(), {
+                    "Link": f'<{tree}>; rel="first", <{next_page}>; rel="next"',
+                }
+                self.responses[next_page] = json.dumps(listing[1:]).encode(), {}
+                self.responses[f"{resolve}/images/another.png"] = self.image, {}
+            else:
+                self.responses[tree] = json.dumps(listing).encode(), {}
+            self.responses[f"{resolve}/images/sample%20page.png"] = self.image, {}
+
+    def add_ground_truth(self, version, revision, names):
+        body = json.dumps([{"page_info": {"image_path": name}} for name in names]).encode()
+        self.pins[version] = {"revision": revision, "page_count": len(names),
+                              "ground_truth_sha256": hashlib.sha256(body).hexdigest()}
+        self.responses[f"{fetch.OMNIDOC_DATA}/resolve/{revision}/OmniDocBench.json"] = body, {}
+
+    def request(self, url):
+        body, headers = self.responses[url]
+        source = BytesIO(body)
+        source.headers = headers
+        return source
+
+    def test_bad_ground_truth_checksum_stops_before_listing(self):
+        from_url = f"{fetch.OMNIDOC_DATA}/resolve/rev16/OmniDocBench.json"
+        self.responses[from_url] = b"[]", {}
+        with patch.object(fetch, "request", side_effect=self.request) as request:
+            with self.assertRaisesRegex(ValueError, "v1.6 ground truth SHA-256 mismatch"):
+                fetch.fetch_omnidocbench(self.root, self.pins)
+        request.assert_called_once_with(from_url)
+        self.assertFalse((self.root / "v1.6/OmniDocBench.json").exists())
+
+    def test_bad_image_checksum_stops_before_writing_manifest(self):
+        from_url = f"{fetch.OMNIDOC_DATA}/resolve/rev16/images/sample%20page.png"
+        self.responses[from_url] = b"wrong image", {}
+        with patch.object(fetch, "request", side_effect=self.request):
+            with self.assertRaisesRegex(ValueError, "image sample page.png SHA-256 mismatch"):
+                fetch.fetch_omnidocbench(self.root, self.pins)
+        self.assertFalse((self.root / "v1.6/images/sample page.png").exists())
+        self.assertFalse((self.root / "v1.6/manifest.json").exists())
+
+    def test_refuses_wrong_ground_truth_page_count(self):
+        self.pins["v1.6"]["page_count"] += 1
+        with patch.object(fetch, "request", side_effect=self.request):
+            with self.assertRaisesRegex(ValueError, "v1.6 ground truth has an unexpected page count"):
+                fetch.fetch_omnidocbench(self.root, self.pins)
+
+    def test_paginates_listings_reuses_v16_images_for_v15_and_resumes(self):
+        with (patch.object(fetch, "request", side_effect=self.request) as request,
+              patch.object(fetch, "fetch_omnidoc_toolkit") as install):
+            fetch.fetch_omnidocbench(self.root, self.pins)
+            self.assertEqual(install.call_count, 3)
+            request.reset_mock()
+            fetch.fetch_omnidocbench(self.root, self.pins)
+        tree = fetch.OMNIDOC_TREE
+        self.assertEqual(request.call_args_list, [
+            call(f"{tree}/rev16/images?limit=1000"),
+            call(f"{tree}/rev16/images?limit=1000&cursor=page%2B2"),
+            call(f"{tree}/rev10/images?limit=1000"),
+        ])
+        for version in self.pins:
+            expected = {"sample page.png": self.image_oid}
+            if version == "v1.6":
+                expected["another.png"] = self.image_oid
+            self.assertEqual(fetch.read_json(self.root / version / "manifest.json"), expected)
+        for version in ("v1.6", "v1.0"):
+            self.assertEqual((self.root / version / "images/sample page.png").read_bytes(),
+                             self.image)
+        self.assertEqual((self.root / "v1.6/images/another.png").read_bytes(), self.image)
+        self.assertFalse((self.root / "v1.5/images").exists())
+
+    def test_refuses_v15_page_missing_from_v16(self):
+        self.add_ground_truth("v1.5", "rev15", ["missing.png"])
+        with patch.object(fetch, "request", side_effect=self.request):
+            with self.assertRaisesRegex(ValueError, "v1.5 image missing from v1.6"):
+                fetch.fetch_omnidocbench(self.root, self.pins)
+        self.assertFalse((self.root / "v1.5/manifest.json").exists())
+
+    def test_verified_toolkit_tar_rejects_unsafe_members(self):
+        archive = self.root / "source.tar.gz"
+        symlink = TarInfo("OmniDocBench-commit/symlink")
+        symlink.type = SYMTYPE
+        symlink.linkname = "../../escape"
+        hardlink = TarInfo("OmniDocBench-commit/hardlink")
+        hardlink.type = LNKTYPE
+        hardlink.linkname = "/escape"
+        for member in (TarInfo("/escape"), TarInfo("OmniDocBench-commit/../../escape"),
+                       symlink, hardlink):
+            with self.subTest(member=member.name):
+                with open_tar(archive, "w:gz") as tar:
+                    tar.addfile(member)
+                pin = {"toolkit_commit": "commit", "toolkit_sha256": fetch.sha256(archive)}
+                with patch.object(fetch.subprocess, "run") as run:
+                    with self.assertRaisesRegex(ValueError, "Unsafe OmniDocBench toolkit tar member"):
+                        fetch.fetch_omnidoc_toolkit(self.root, "v1.6", pin)
+                run.assert_not_called()
+                self.assertFalse((self.root / "source").exists())
+
+    def test_installs_pinned_toolkits_in_separate_python310_environments(self):
+        archive = BytesIO()
+        with open_tar(fileobj=archive, mode="w:gz") as tar:
+            tar.addfile(TarInfo("OmniDocBench-commit/pdf_validation.py"))
+        payload = archive.getvalue()
+        pin = {"toolkit_commit": "commit", "toolkit_sha256": hashlib.sha256(payload).hexdigest()}
+        for version, requirements in (("v1.6", ["."]), ("v1.5", ["-r", "requirements.txt"]),
+                                      ("v1.0", ["-r", "requirements.txt"])):
+            with self.subTest(version=version):
+                toolkit = self.root / "toolkit" / version
+                venv = toolkit / "venv"
+                with (patch.object(fetch, "request", return_value=BytesIO(payload)) as request,
+                      patch.object(fetch.subprocess, "run") as run):
+                    fetch.fetch_omnidoc_toolkit(toolkit, version, pin)
+                request.assert_called_once_with(
+                    "https://github.com/opendatalab/OmniDocBench/archive/commit.tar.gz")
+                self.assertEqual(run.call_args_list, [
+                    call(["python3.10", "-m", "venv", str(venv)], check=True),
+                    call([str(venv / "bin/python"), "-m", "pip", "install", *requirements],
+                         cwd=toolkit / "source", check=True),
+                ])
+                self.assertTrue((toolkit / "source/pdf_validation.py").is_file())
+
+    def test_cli_rejects_bench_folder_inside_worktree(self):
+        (self.root / ".git").write_text("gitdir: elsewhere\n")
+        with (patch.dict(fetch.os.environ, {"OCRDUET_BENCH_DIR": str(self.root / "cache")}),
+              patch("sys.argv", ["fetch.py", "omnidocbench"]),
+              patch("sys.stderr", new_callable=StringIO) as stderr,
+              patch.object(fetch, "request") as request):
+            with self.assertRaises(SystemExit) as error:
+                fetch.main()
+        self.assertEqual(error.exception.code, 1)
+        self.assertIn("OCRDUET_BENCH_DIR must be outside the repository", stderr.getvalue())
+        request.assert_not_called()

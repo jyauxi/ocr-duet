@@ -1,22 +1,31 @@
 #!/usr/bin/env python3
-"""Fetch the two benchmarks into a cache outside the checkout."""
+"""Fetch benchmarks into a cache outside the checkout."""
 
 import argparse
 from contextlib import contextmanager
+import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
+import re
 import shutil
 import stat
+import subprocess
+import tarfile
 import tempfile
 import time
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 from zipfile import BadZipFile, ZipFile
 
 BENCH = Path(__file__).resolve().parent
 ALICE_PIN = BENCH / "alice-scan.json"
+OMNIDOC_PIN = BENCH / "omnidocbench.json"
+OMNIDOC_REPO = "opendatalab/OmniDocBench"
+OMNIDOC_DATA = f"https://huggingface.co/datasets/{OMNIDOC_REPO}"
+OMNIDOC_TREE = f"https://huggingface.co/api/datasets/{OMNIDOC_REPO}/tree"
+OMNIDOC_TOOLKIT = f"https://github.com/{OMNIDOC_REPO}/archive"
 FOX_DIR = "focus_benchmark_test"
 FOX_ZIP = FOX_DIR + ".zip"
 FOX_URL = f"https://huggingface.co/datasets/ucaslcl/Fox_benchmark_data/resolve/main/{FOX_ZIP}"
@@ -74,6 +83,22 @@ def request(url):
 def download(url, path):
     with request(url) as source, atomic_output(path) as output:
         shutil.copyfileobj(source, output)
+
+
+def verify_sha256(path, expected, label):
+    actual = sha256(path)
+    if actual != expected:
+        raise ValueError(f"{label} SHA-256 mismatch: expected {expected}, found {actual}")
+
+
+def fetch_verified(url, path, expected, label):
+    if path.exists():
+        verify_sha256(path, expected, label)
+        return
+    with request(url) as source, atomic_output(path) as output:
+        shutil.copyfileobj(source, output)
+        output.flush()
+        verify_sha256(Path(output.name), expected, label)
 
 
 def fetch_fox(root):
@@ -194,18 +219,140 @@ def fetch_alice(root, pin):
     write_json(root / "manifest.json", manifest)
 
 
+def omnidoc_image_oids(revision):
+    tree = f"{OMNIDOC_TREE}/{revision}/images"
+    url = f"{tree}?limit=1000"
+    visited = set()
+    oids = {}
+    while url:
+        if url in visited or not url.startswith(tree + "?"):
+            raise ValueError("Unexpected OmniDocBench image listing pagination URL")
+        visited.add(url)
+        with request(url) as source:
+            for entry in json.load(source):
+                if entry["type"] == "file" and entry.get("lfs"):
+                    oids[entry["path"]] = entry["lfs"]["oid"]
+            next_page = re.search(r'<([^>]+)>;\s*rel="next"', source.headers.get("Link", ""))
+        url = next_page[1] if next_page else None
+    return oids
+
+
+def omnidoc_page_names(root, version, pin):
+    ground_truth = root / "OmniDocBench.json"
+    url = f"{OMNIDOC_DATA}/resolve/{pin['revision']}/{ground_truth.name}"
+    fetch_verified(url, ground_truth, pin["ground_truth_sha256"],
+                   f"OmniDocBench {version} ground truth")
+    pages = read_json(ground_truth)
+    if not isinstance(pages, list) or len(pages) != pin["page_count"]:
+        raise ValueError(f"OmniDocBench {version} ground truth has an unexpected page count")
+
+    names = set()
+    for page in pages:
+        name = page["page_info"]["image_path"]
+        if not name or "/" in name or "\\" in name or name in (".", "..") or name in names:
+            raise ValueError(f"Invalid or duplicate OmniDocBench {version} image name: {name!r}")
+        names.add(name)
+    return sorted(names)
+
+
+def fetch_omnidoc_images(dataset, version, revision, names):
+    oids = omnidoc_image_oids(revision)
+    manifest = {}
+    for name in names:
+        oid = oids.get(f"images/{name}", "")
+        if not re.fullmatch(r"[0-9a-f]{64}", oid):
+            raise ValueError(f"Missing OmniDocBench {version} image LFS SHA-256 for {name}")
+        manifest[name] = oid
+    for name, oid in manifest.items():
+        url = f"{OMNIDOC_DATA}/resolve/{revision}/images/{quote(name, safe='')}"
+        fetch_verified(url, dataset / "images" / name, oid, f"OmniDocBench {version} image {name}")
+    return manifest
+
+
+def extract_omnidoc_toolkit(archive, target, commit):
+    archive_root = f"OmniDocBench-{commit}"
+    with tarfile.open(archive, "r:gz") as tar:
+        members = tar.getmembers()
+        for member in members:
+            name = PurePosixPath(member.name)
+            if (name.is_absolute() or ".." in name.parts or not name.parts
+                    or "\\" in member.name or name.parts[0] != archive_root
+                    or not (member.isdir() or member.isreg())):
+                raise ValueError(f"Unsafe OmniDocBench toolkit tar member: {member.name}")
+        # Only create directories and plain files in a fresh staging directory.
+        with tempfile.TemporaryDirectory(dir=target.parent) as staging:
+            for member in members:
+                path = Path(staging) / member.name
+                if member.isdir():
+                    path.mkdir(parents=True, exist_ok=True)
+                else:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    with tar.extractfile(member) as source, path.open("xb") as output:
+                        shutil.copyfileobj(source, output)
+            extracted = Path(staging) / archive_root
+            if not (extracted / "pdf_validation.py").is_file():
+                raise ValueError("OmniDocBench toolkit is missing pdf_validation.py")
+            extracted.rename(target)
+
+
+def fetch_omnidoc_toolkit(root, version, pin):
+    commit = pin["toolkit_commit"]
+    archive = root / "source.tar.gz"
+    fetch_verified(f"{OMNIDOC_TOOLKIT}/{commit}.tar.gz", archive, pin["toolkit_sha256"],
+                   f"OmniDocBench {version} toolkit")
+    source = root / "source"
+    venv = root / "venv"
+    installed = venv / "source.json"
+    with (root / ".install.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not source.is_dir():
+            extract_omnidoc_toolkit(archive, source, commit)
+        python = venv / "bin" / "python"
+        if installed.exists() and read_json(installed) == commit and python.is_file():
+            return
+        subprocess.run(["python3.10", "-m", "venv", str(venv)], check=True)
+        requirements = ["."] if version == "v1.6" else ["-r", "requirements.txt"]
+        subprocess.run([str(python), "-m", "pip", "install", *requirements],
+                       cwd=source, check=True)
+        write_json(installed, commit)
+
+
+def fetch_omnidocbench(root, pins):
+    v16_images = {}
+    for version in ("v1.6", "v1.5", "v1.0"):
+        pin = pins[version]
+        dataset = root / version
+        names = omnidoc_page_names(dataset, version, pin)
+        if version == "v1.5":
+            missing = set(names) - v16_images.keys()
+            if missing:
+                raise ValueError(f"OmniDocBench v1.5 image missing from v1.6: {min(missing)}")
+            manifest = {name: v16_images[name] for name in names}
+        else:
+            manifest = fetch_omnidoc_images(dataset, version, pin["revision"], names)
+            if version == "v1.6":
+                v16_images = manifest
+        write_json(dataset / "manifest.json", manifest)
+
+    for version, pin in pins.items():
+        fetch_omnidoc_toolkit(root / "toolkit" / version, version, pin)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("fox", "alice-scan", "pin-alice"))
+    parser.add_argument("command", choices=("fox", "alice-scan", "pin-alice", "omnidocbench"))
     args = parser.parse_args()
     try:
         if args.command == "pin-alice":
             pin_alice(ALICE_PIN)
         elif args.command == "fox":
             fetch_fox(data_root() / "fox")
+        elif args.command == "omnidocbench":
+            fetch_omnidocbench(data_root() / "omnidocbench", read_json(OMNIDOC_PIN))
         else:
             fetch_alice(data_root() / "alice-scan", read_json(ALICE_PIN))
-    except (OSError, ValueError, KeyError, BadZipFile) as error:
+    except (OSError, ValueError, KeyError, BadZipFile, tarfile.TarError,
+            subprocess.CalledProcessError) as error:
         parser.exit(1, f"fetch: {error}\n")
 
 
