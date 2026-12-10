@@ -164,6 +164,9 @@ def reduce_wikitext(text, unknown):
             if start and fragment:
                 return fragment + values.get("hyph", "" if fragment.endswith("-") else "-")
             return fragment
+        if name in {"sc", "asc"}:
+            # Small capitals print as capitals, and the model reads them so.
+            return first.upper()
         if name in TEXT_TEMPLATES:
             return first
         if name == "font-size-x":
@@ -237,21 +240,39 @@ def alice_pages(root):
     return pages
 
 
-def edge_matches(line, reference):
+def edge_similarity(line, reference):
     def comparable(text):
         return re.sub(r"\d", "#", normalize(text).casefold())
 
-    return bool(reference) and SequenceMatcher(
-        None, comparable(reference), comparable(line), autojunk=False,
-    ).ratio() >= HEADER_FOOTER_SIMILARITY
+    if not reference:
+        return 0.0
+    return SequenceMatcher(None, comparable(reference), comparable(line), autojunk=False).ratio()
+
+
+def edge_matches(line, reference):
+    return edge_similarity(line, reference) >= HEADER_FOOTER_SIMILARITY
+
+
+def edge_line_count(lines, reference, at_end=False):
+    """How many lines at this edge are the printed header or footer: 0, 1 or 2.
+
+    A layout-reading model may print a running header as two lines (page number, then
+    title), so two lines joined are tried as well as one, and the closer match wins.
+    """
+    best, best_count = HEADER_FOOTER_SIMILARITY, 0
+    for count in (1, 2):
+        if len(lines) >= count:
+            edge = lines[-count:] if at_end else lines[:count]
+            similarity = edge_similarity(" ".join(edge), reference)
+            if similarity > best or (count == 1 and similarity == best):
+                best, best_count = similarity, count
+    return best_count
 
 
 def alice_metrics(page, output):
-    lines = output.strip().splitlines()
-    if lines and edge_matches(lines[0], page.header):
-        lines.pop(0)
-    if lines and edge_matches(lines[-1], page.footer):
-        lines.pop()
+    lines = [line for line in output.splitlines() if line.strip()]
+    del lines[:edge_line_count(lines, page.header)]
+    del lines[len(lines) - edge_line_count(lines, page.footer, at_end=True):]
     output = normalize("\n".join(lines))
     reference_words = Counter(page.body.split())
     matched_words = reference_words & Counter(output.split())

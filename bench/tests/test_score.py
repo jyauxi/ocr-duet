@@ -86,12 +86,16 @@ class AliceTests(unittest.TestCase):
             "block left", "italic block", "l", "SIC",
         ):
             with self.subTest(name=name):
-                page = self.parse("{{" + name + "|style=wide|{{sc|Copper tile}}|ignored}}")
-                self.assertEqual(page.body, "Copper tile")
+                page = self.parse("{{" + name + "|style=wide|{{l|Copper tile}}|ignored}}")
+                self.assertEqual(page.body, "COPPER TILE" if name in ("sc", "asc") else "Copper tile")
                 self.assertEqual(page.unknown_templates, {})
         page = self.parse("{{font-size-x|95%|{{l|Copper tile}}|ignored}}")
         self.assertEqual(page.body, "Copper tile")
         self.assertEqual(page.unknown_templates, {})
+
+    def test_small_capitals_are_compared_as_capitals(self):
+        page = self.parse("{{c|{{asc|A long tale.}}}}\n\n{{sc|They}} sat down.")
+        self.assertEqual(page.body, "A LONG TALE. THEY sat down.")
 
     def test_overfloat_image_keeps_nested_items_in_numeric_order(self):
         page = self.parse(
@@ -113,7 +117,7 @@ class AliceTests(unittest.TestCase):
                 page = self.parse("{{" + name + "|width=100|unused}}")
                 self.assertEqual(page.body, "")
                 self.assertEqual(page.unknown_templates, {})
-        page = self.parse("{{img float|file=Map.png|cap={{sc|Trail map}}|width=100}}")
+        page = self.parse("{{img float|file=Map.png|cap={{l|Trail map}}|width=100}}")
         self.assertEqual(page.body, "Trail map")
         self.assertEqual(page.unknown_templates, {})
 
@@ -126,7 +130,7 @@ class AliceTests(unittest.TestCase):
         self.assertEqual(unknown, {})
 
     def test_running_header_and_toc_row_keep_nonempty_fields(self):
-        page = self.parse("<noinclude>{{rh|14||{{sc|Trail Notes}}}}</noinclude>"
+        page = self.parse("<noinclude>{{rh|14||{{l|Trail Notes}}}}</noinclude>"
                           "{{TOC row 1-dot-1|A.|Over the ridge|14}}")
         self.assertEqual(page.header, "14 Trail Notes")
         self.assertEqual(page.body, "A. Over the ridge 14")
@@ -155,7 +159,7 @@ class AliceTests(unittest.TestCase):
         self.assertEqual(self.parse("<noinclude>Header</noinclude>").body, "")
 
     def test_unknown_templates_use_last_argument_and_are_counted(self):
-        page = self.parse("{{Custom|ignore|text={{sc|Visible}}}} {{custom|Again}} {{empty}}")
+        page = self.parse("{{Custom|ignore|text={{l|Visible}}}} {{custom|Again}} {{empty}}")
         self.assertEqual(page.body, "Visible Again")
         self.assertEqual(page.unknown_templates, {"custom": 2, "empty": 1})
 
@@ -166,6 +170,19 @@ class AliceTests(unittest.TestCase):
         self.assertFalse(score.edge_matches("Body line", page.header))
         self.assertTrue(score.edge_matches("abXYZ", "abcdZ"))  # Similarity exactly 0.6.
         self.assertFalse(score.edge_matches("abXYW", "abcdZ"))
+
+    def test_drops_a_header_or_footer_printed_as_two_lines(self):
+        page = self.parse("<noinclude>{{rh|12|TRAIL NOTES.}}</noinclude>Body line"
+                          "<noinclude>{{rh||FOOT NOTE|5}}</noinclude>")
+        self.assertEqual(page.header, "12 TRAIL NOTES.")
+        self.assertEqual(score.alice_metrics(page, "12\nTRAIL NOTES.\nBody line\nFOOT NOTE\n5"),
+                         {"word_recall": 1, "edit_distance": 0})
+
+    def test_a_one_line_header_does_not_take_a_short_body_line_with_it(self):
+        page = self.parse("<noinclude>DOWN THE RABBIT-HOLE.</noinclude>Said\n\nmore")
+        self.assertEqual(score.edge_line_count(["DOWN THE RABBIT-HOLE.", "Said", "more"],
+                                               page.header), 1)
+        self.assertEqual(score.edge_line_count(["Body", "only"], page.header), 0)
 
     def test_normalizes_line_end_hyphens_punctuation_and_whitespace(self):
         self.assertEqual(score.normalize("  “It’s  re- \r\n printed”—yes\t indeed.  "),
