@@ -80,11 +80,16 @@
 - The benchmark pages are scored by our reading of Fox's script and of the Wikisource
   templates; Fox's ground truth and the paper's output format do not fully match, so its
   numbers and ours both understate the models. (2026-12-10)
-- OmniDocBench: seven of the nine runs are not yet made (Unlimited-OCR 6-bit `gundam`;
-  DeepSeek-OCR `gundam` and `base` in bf16, 8-bit and 4-bit on v1.0). John stopped the
-  matrix after two runs ("Yes, pause and land", 2026-12-11); the remaining seven are to be run
-  overnight. The 6-bit run holds 614 of 1,651 pages and resumes with its `bench/run.sh`
-  command; commands in docs/benchmarks.md, "Running it". (2026-12-11)
+- OmniDocBench: three of the nine runs are not finished and seven are not scored
+  (2026-12-12). Generated in full but not scored: Unlimited-OCR 6-bit `gundam`, DeepSeek-OCR
+  `gundam` bf16, 8-bit and 4-bit (v1.0). Stopped at 530 of 981 pages: DeepSeek-OCR bf16
+  `base`, which resumes with its own `bench/run.sh` command. Not started: DeepSeek-OCR 8-bit
+  and 4-bit `base`. Run them one at a time, with the machine otherwise idle (each takes
+  about 1.5 hours; base-mode newspaper pages took about 100 s each, other pages 2–10 s),
+  then score all seven with `bench/score.py` (about 1 hour per Unlimited run, longer while
+  a model runs beside it) and fill in docs/benchmarks.md's tables. Commands are in
+  docs/benchmarks.md, "Running it". A scoring run cut short leaves a `score-*` folder in
+  its run folder; the next scoring run makes a fresh one. (2026-12-12)
 - OmniDocBench: parity with the authors' runs is unverified (settings copied from their
   released code; neither paper prints them all), the Unlimited paper does not state its mode
   (`gundam` used), and DeepSeek's use of v1.0 is inferred. (2026-12-11)
