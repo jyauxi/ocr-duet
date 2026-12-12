@@ -29,9 +29,10 @@ Swift 6.4.2.
 Fox and Alice were measured on 2026-12-10. The `base` runs are at the pinned engine commit `a07b5fe`; the
 `gundam` and Alice runs were made at `4de96de`, and `a07b5fe` changes only how `base` resizes
 a single page, so they stand (the gate's `gundam` rows are byte-identical across the two).
-OmniDocBench was measured on 2026-12-10 and 11 at engine
-commit `a07b5fe` and ocr-duet commit `1ff000d`; two of its nine runs are made so far (see
-"Not yet run" below). The per-run files are in [`bench/results/`](../bench/results/).
+OmniDocBench was measured from 2026-12-10 to 12, all nine runs at engine commit `a07b5fe`:
+the Unlimited runs at ocr-duet commit `1ff000d`, the DeepSeek runs at `96b57a8` (its 8-bit
+and 4-bit `base` runs at `531d7f9`, which changes only `STATE.md`). The per-run files are in
+[`bench/results/`](../bench/results/).
 
 **In short.** On the one row the paper lets us check, the port scores a few points below the
 authors (93.0% against about 95.5% over the same 100 pages), and the gap widens on the
@@ -41,7 +42,12 @@ weights to 8-bit costs nothing measurable; DeepSeek's 4-bit pack costs about 2.5
 `base` mode and under 1 point in `gundam`; Unlimited's 6-bit pack costs nothing.
 On OmniDocBench, Unlimited-OCR (`gundam`, full size) matches its paper on text and
 reading order and sits about 1 point under it on tables (TEDS 89.7 against 90.9 on v1.5,
-89.4 against 90.2 on v1.6); the 8-bit pack costs a further 0.2–0.6 points on tables.
+89.4 against 90.2 on v1.6); the 8-bit pack costs a further 0.2–0.6 points on tables and the
+6-bit pack 0.6–1.1. DeepSeek-OCR `base` (full size) matches its paper's Small row: overall
+edit 0.222 against 0.221 on English pages, 0.285 against 0.284 on Chinese. Its `gundam`
+sits under the paper's Gundam row: 0.137 against 0.127 (English), 0.209 against 0.181
+(Chinese). DeepSeek's 8-bit pack costs under 0.01; its 4-bit pack costs 0.02–0.04 in
+`gundam` and 0.03–0.07 in `base`.
 
 ### Fox: DeepSeek-OCR `base` against the paper
 
@@ -137,48 +143,53 @@ Each row's file also holds the breakdowns by document type and language.
 |---|---|---|---|---|---|---|---|---|---|---|
 | v1.5 | unlimited | gundam | bf16 | 0.041 | 0.180 | 0.085 | 89.66 | 93.18 | 0.044 | [json](../bench/results/omnidocbench-v1.5.unlimited.Unlimited-OCR-bf16.gundam.json) |
 | v1.5 | unlimited | gundam | 8bit | 0.043 | 0.189 | 0.087 | 89.44 | 92.95 | 0.047 | [json](../bench/results/omnidocbench-v1.5.unlimited.Unlimited-OCR-8bit.gundam.json) |
-| v1.5 | unlimited | gundam | 6bit | not yet run | | | | | | |
+| v1.5 | unlimited | gundam | 6bit | 0.041 | 0.180 | 0.092 | 89.09 | 92.48 | 0.045 | [json](../bench/results/omnidocbench-v1.5.unlimited.Unlimited-OCR-6bit.gundam.json) |
 | v1.6 | unlimited | gundam | bf16 | 0.041 | 0.099 | 0.089 | 89.41 | 92.99 | 0.128 | [json](../bench/results/omnidocbench-v1.6.unlimited.Unlimited-OCR-bf16.gundam.json) |
 | v1.6 | unlimited | gundam | 8bit | 0.043 | 0.105 | 0.094 | 88.92 | 92.43 | 0.131 | [json](../bench/results/omnidocbench-v1.6.unlimited.Unlimited-OCR-8bit.gundam.json) |
-| v1.6 | unlimited | gundam | 6bit | not yet run | | | | | | |
+| v1.6 | unlimited | gundam | 6bit | 0.044 | 0.099 | 0.100 | 88.58 | 91.86 | 0.130 | [json](../bench/results/omnidocbench-v1.6.unlimited.Unlimited-OCR-6bit.gundam.json) |
 
-On v1.6 the toolkit fell back from its fast matcher on one page in each run, and from its
-table matcher on one table in the bf16 run (`timeout_fallback_counts` in the file); the v1.5
-toolkit does not report this.
+On v1.6 the toolkit fell back from its fast matcher on one page in the bf16 and 8-bit runs
+and on two in the 6-bit run, from its table matcher on one table in the bf16 run, and hit
+its page time limit on one page in the 6-bit run (`timeout_fallback_counts` in the file);
+the v1.5 toolkit does not report this. The six DeepSeek runs (v1.0) are in the next section;
+each file also holds the per-document-type breakdowns.
 
-### OmniDocBench: DeepSeek-OCR against its paper (not yet run)
+### OmniDocBench: DeepSeek-OCR against its paper
 
 v1.0, 981 pages, edit distances (lower is better): overall (the mean of the four
 categories), text, formula, table and reading order, English and Chinese pages apart, as the
 paper's Table 3 prints them. `gundam` is set beside the paper's Gundam row and `base` (one
-640² view, 100 vision tokens) beside its Small row. Our columns are pending: these six runs
-are not yet made, and no number is estimated for them.
+640² view, 100 vision tokens) beside its Small row.
 
-| Mode | Pack | Lang. | Overall | Text | Formula | Table | Order |
-|---|---|---|---|---|---|---|---|
-| Paper, Gundam | | En | 0.127 | 0.043 | 0.269 | 0.134 | 0.062 |
-| Paper, Gundam | | Zh | 0.181 | 0.097 | 0.432 | 0.089 | 0.103 |
-| `gundam` | bf16, 8bit, 4bit | En, Zh | pending | pending | pending | pending | pending |
-| Paper, Small | | En | 0.221 | 0.142 | 0.373 | 0.242 | 0.125 |
-| Paper, Small | | Zh | 0.284 | 0.24 | 0.53 | 0.159 | 0.205 |
-| `base` | bf16, 8bit, 4bit | En, Zh | pending | pending | pending | pending | pending |
+| Mode | Pack | Lang. | Overall | Text | Formula | Table | Order | Results file |
+|---|---|---|---|---|---|---|---|---|
+| Paper, Gundam | | En | 0.127 | 0.043 | 0.269 | 0.134 | 0.062 | |
+| Paper, Gundam | | Zh | 0.181 | 0.097 | 0.432 | 0.089 | 0.103 | |
+| `gundam` | bf16 | En | 0.137 | 0.058 | 0.279 | 0.150 | 0.063 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-bf16.gundam.json) |
+| `gundam` | bf16 | Zh | 0.209 | 0.122 | 0.494 | 0.102 | 0.117 | |
+| `gundam` | 8bit | En | 0.141 | 0.051 | 0.303 | 0.146 | 0.065 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-8bit.gundam.json) |
+| `gundam` | 8bit | Zh | 0.213 | 0.124 | 0.509 | 0.098 | 0.121 | |
+| `gundam` | 4bit | En | 0.156 | 0.069 | 0.308 | 0.163 | 0.083 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-4bit.gundam.json) |
+| `gundam` | 4bit | Zh | 0.250 | 0.172 | 0.546 | 0.132 | 0.150 | |
+| Paper, Small | | En | 0.221 | 0.142 | 0.373 | 0.242 | 0.125 | |
+| Paper, Small | | Zh | 0.284 | 0.24 | 0.53 | 0.159 | 0.205 | |
+| `base` | bf16 | En | 0.222 | 0.146 | 0.378 | 0.241 | 0.122 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-bf16.base.json) |
+| `base` | bf16 | Zh | 0.285 | 0.239 | 0.529 | 0.174 | 0.197 | |
+| `base` | 8bit | En | 0.214 | 0.128 | 0.374 | 0.237 | 0.117 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-8bit.base.json) |
+| `base` | 8bit | Zh | 0.291 | 0.242 | 0.553 | 0.169 | 0.198 | |
+| `base` | 4bit | En | 0.294 | 0.257 | 0.416 | 0.301 | 0.200 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-4bit.base.json) |
+| `base` | 4bit | Zh | 0.310 | 0.256 | 0.588 | 0.208 | 0.188 | |
+
+Full-size `base` matches the Small row: overall within 0.001 in both languages, every
+category within 0.008 except Chinese tables (0.174 against 0.159). Full-size `gundam` is
+0.010 worse overall on English pages and 0.028 on Chinese, most of it in text (0.015 and
+0.025) and Chinese formulas (0.062); where that gap comes from is not known (see "Parity with
+the authors' runs" below). The v1.0 toolkit fell back from its text matcher on one page in
+four of the six runs (`timeout_fallback_counts` in the file).
 
 Which OmniDocBench version DeepSeek used is our inference: Table 3 names none, but its other
 rows match the v1.0 leaderboard exactly (Marker-1.7.1 0.296/0.497, Mathpix 0.191/0.364,
 MinerU2.0 0.133/0.238, GOT-OCR 0.287/0.411), and v1.5 dropped the English/Chinese split.
-
-### Not yet run
-
-Seven OmniDocBench runs are not made yet: the run matrix was stopped after the first two on
-2026-12-11 and the rest are to be run later. Each is one `bench/run.sh` command and one
-`bench/score.py` command (see "Running it"); their cells above stay empty until their
-results files exist.
-
-| Run | Pages | Results it will write |
-|---|---|---|
-| Unlimited-OCR 6bit `gundam` | 1,651 | `omnidocbench-v1.5…` and `omnidocbench-v1.6.unlimited.Unlimited-OCR-6bit.gundam.json` |
-| DeepSeek-OCR bf16, 8bit, 4bit `gundam` | 981 each | `omnidocbench-v1.0.deepseek.DeepSeek-OCR-<pack>.gundam.json` |
-| DeepSeek-OCR bf16, 8bit, 4bit `base` | 981 each | `omnidocbench-v1.0.deepseek.DeepSeek-OCR-<pack>.base.json` |
 
 ### What the smaller packs cost
 
@@ -194,7 +205,11 @@ and the scanned Alice. 0.0 means a difference under 0.05 points.
 
 On OmniDocBench (Unlimited-OCR, `gundam`), the 8-bit pack against bf16: text edit
 +0.002 on both versions, table TEDS −0.2 (v1.5) and −0.5 (v1.6), TEDS-S −0.2 and −0.6,
-reading order +0.003 (worse). The 6-bit and DeepSeek rows are not yet run.
+reading order +0.003 (worse); the 6-bit pack: text edit 0.000 (v1.5) and +0.003 (v1.6),
+table TEDS −0.6 and −0.8, TEDS-S −0.7 and −1.1, reading order +0.001 and +0.002. On
+OmniDocBench v1.0 (DeepSeek-OCR), overall edit distance against bf16, English and Chinese:
+8-bit +0.004 and +0.004 in `gundam`, −0.008 and +0.006 in `base`; 4-bit (the app's) +0.019
+and +0.041 in `gundam`, +0.072 and +0.025 in `base`.
 
 8-bit is as good as full size for both models on Fox and Alice. DeepSeek's 4-bit pack loses most where the
 page is shrunk hardest (`base`, one 640² view); with `gundam`'s higher-resolution tiles the
@@ -213,11 +228,23 @@ numbers either):
 |---|---|---|---|---|
 | Unlimited-OCR bf16 `gundam` | 1,651 | 3 h 32 min (2026-12-10 14:58–18:30 UTC) | 7.7 | 74 min |
 | Unlimited-OCR 8bit `gundam` | 1,651 | 3 h 21 min (18:30–21:51 UTC) | 7.3 | 74 min |
+| Unlimited-OCR 6bit `gundam` | 1,651 | 3 h 29 min (2026-12-10 21:51 to 12-11 16:42 UTC, less a 15 h 22 min stop) | 7.6 | 2 h 42 min |
+| DeepSeek-OCR bf16 `gundam` | 981 | 1 h 39 min (2026-12-11 16:43–18:22 UTC) | 6.1 | 2 min (v1.0) |
+| DeepSeek-OCR 8bit `gundam` | 981 | 1 h 14 min (18:22–19:35 UTC) | 4.5 | 2 min |
+| DeepSeek-OCR 4bit `gundam` | 981 | 1 h 11 min (19:36–20:47 UTC) | 4.4 | 3 min |
+| DeepSeek-OCR bf16 `base` | 981 | 4 h 55 min (2026-12-11 20:47 to 12-12 15:52 UTC, less a 14 h 10 min stop) | 18.0 | 3 min |
+| DeepSeek-OCR 8bit `base` | 981 | 3 h 28 min (2026-12-12 15:56–19:24 UTC) | 12.7 | 2 min |
+| DeepSeek-OCR 4bit `base` | 981 | 1 h 39 min (19:29–21:08 UTC) | 6.1 | 3 min |
 
-Neither run had the machine to itself: an Android emulator belonging to other work ran
-throughout, the bf16 run's scoring overlapped the first 74 minutes of the 8-bit run, and other
-projects' builds ran at times. Each run went in 60-minute chunks, resuming where the last
-stopped.
+None of these runs had the machine to itself: an Android emulator belonging to other work ran
+throughout the first two, the bf16 run's scoring overlapped the first 74 minutes of the 8-bit
+run, the 6-bit run's scoring and the bf16 and 8-bit `base` runs overlapped each other, and
+other projects' builds ran at times. Each run went in 60-minute chunks, resuming where the
+last stopped. In `base` most of the time goes to newspaper pages, where the model often
+repeats a phrase until the 8,192-token length limit. 4-bit `base` finished faster than 8-bit:
+the 8-bit run shared the machine with the heaviest load, and how many pages repeat differs by
+pack; which counted more was not measured. The bf16 `base` time also includes a few minutes
+stopped for other work.
 
 ## What is compared with what
 
@@ -227,7 +254,7 @@ stopped.
 | Fox, the same pages | DeepSeek-OCR `gundam`; Unlimited-OCR `gundam` and `base` | none | New numbers |
 | Alice scan, 192 pages | both models, `gundam`, one page at a time | none | New numbers |
 | OmniDocBench v1.5 and v1.6: text edit, table TEDS and TEDS-S, reading order | Unlimited-OCR `gundam`, `--authors-eval` (prompt `document parsing.`) | Unlimited-OCR paper (arXiv 2606.23050), Table 1 | Four of its six columns, under the settings stated here; parity with the authors' run is unverified |
-| OmniDocBench v1.0, English and Chinese edit distances | DeepSeek-OCR `gundam` and `base`, `--authors-eval` (prompt `<\|grounding\|>Convert the document to markdown.`) | DeepSeek-OCR paper, Table 3, Gundam and Small rows | Yes, under the settings stated here (not yet run) |
+| OmniDocBench v1.0, English and Chinese edit distances | DeepSeek-OCR `gundam` and `base`, `--authors-eval` (prompt `<\|grounding\|>Convert the document to markdown.`) | DeepSeek-OCR paper, Table 3, Gundam and Small rows | Yes, under the settings stated here |
 | OmniDocBench: formula edit distance, the 8-bit and app packs, per-group breakdowns | as above | none | New numbers |
 
 Only the model authors' own numbers for these two models are quoted. This is not a ranking
@@ -435,7 +462,7 @@ python3 bench/fetch.py omnidocbench
 The nine runs, in the order they were made. `bench/run.sh` passes `--authors-eval` for these
 benchmarks, refuses to start from a checkout with uncommitted engine changes, and resumes an
 interrupted run when the same command is run again (the runs here went in 60-minute chunks).
-The first two are done; the other seven are not yet run.
+All nine have been run and scored.
 
 ```bash
 bench/run.sh omnidocbench unlimited mlx-community/Unlimited-OCR-bf16 gundam

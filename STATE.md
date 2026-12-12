@@ -43,8 +43,10 @@
   model with its authors' evaluation settings (`ocrduet --authors-eval`) and `bench/score.py`
   drives the official toolkit at pinned commits. Unlimited-OCR bf16 `gundam`: v1.5 text edit
   0.041, TEDS 89.66, TEDS-S 93.18, order 0.044 (paper 0.038 / 90.93 / 94.07 / 0.045); v1.6
-  0.041 / 89.41 / 92.99 / 0.128 (paper 0.042 / 90.16 / 93.32 / 0.129); 8-bit also run. Seven
-  runs are not yet made (Known gaps).
+  0.041 / 89.41 / 92.99 / 0.128 (paper 0.042 / 90.16 / 93.32 / 0.129); 8-bit and 6-bit also
+  run. DeepSeek-OCR bf16 on v1.0, overall edit English / Chinese: `base` 0.222 / 0.285 (paper
+  Small 0.221 / 0.284), `gundam` 0.137 / 0.209 (paper Gundam 0.127 / 0.181); 8-bit and 4-bit
+  also run. All nine runs are made and scored (2026-12-12).
 
 - DeepSeek-OCR runs `mlx-community/DeepSeek-OCR-4bit` (2.46 GB) since 2026-09-15; the
   mode selector still comes from the branch's registered 5-bit id (`registryID`).
@@ -80,24 +82,20 @@
 - The benchmark pages are scored by our reading of Fox's script and of the Wikisource
   templates; Fox's ground truth and the paper's output format do not fully match, so its
   numbers and ours both understate the models. (2026-12-10)
-- OmniDocBench: three of the nine runs are not finished and seven are not scored
-  (2026-12-12). Generated in full but not scored: Unlimited-OCR 6-bit `gundam`, DeepSeek-OCR
-  `gundam` bf16, 8-bit and 4-bit (v1.0). Stopped at 530 of 981 pages: DeepSeek-OCR bf16
-  `base`, which resumes with its own `bench/run.sh` command. Not started: DeepSeek-OCR 8-bit
-  and 4-bit `base`. Run them one at a time, with the machine otherwise idle (each takes
-  about 1.5 hours; base-mode newspaper pages took about 100 s each, other pages 2–10 s),
-  then score all seven with `bench/score.py` (about 1 hour per Unlimited run, longer while
-  a model runs beside it) and fill in docs/benchmarks.md's tables. Commands are in
-  docs/benchmarks.md, "Running it". A scoring run cut short leaves a `score-*` folder in
-  its run folder; the next scoring run makes a fresh one. (2026-12-12)
+- OmniDocBench: DeepSeek-OCR bf16 `gundam` scores 0.010 (English) and 0.028 (Chinese) worse
+  overall than its paper's Gundam row, most of it in text and Chinese formulas, while `base`
+  matches the Small row to within 0.001; the cause is not investigated. (2026-12-12)
+- OmniDocBench speed: no run had the machine to itself (an Android emulator, other runs'
+  scoring and other projects' builds beside them), so no time is clean; DeepSeek `base` runs
+  took 1.7 to 4.9 hours (not the 1.5 estimated), most of it on newspaper pages that repeat
+  to the length limit; scoring takes 2–3 minutes for a v1.0 run, 74 minutes to 2.7 hours for an Unlimited
+  run. A scoring run cut short leaves a `score-*` folder in its run folder; the next scoring
+  run makes a fresh one. (2026-12-12)
 - OmniDocBench: parity with the authors' runs is unverified (settings copied from their
   released code; neither paper prints them all), the Unlimited paper does not state its mode
   (`gundam` used), and DeepSeek's use of v1.0 is inferred. (2026-12-11)
 - OmniDocBench: formula CDM, and so Unlimited's Overall, is not scored (Roadmap stage 3); the
   v1.5 toolkit does not report timeout fallbacks (`timeout_fallback_counts` is null). (2026-12-11)
-- OmniDocBench speed: the two runs shared the machine with an Android emulator, with the
-  previous run's scoring and with other projects' builds, so their 7.3–7.7 s a page is not a
-  clean timing. (2026-12-11)
 - `--authors-eval` edges left open (2026-12-11 review, kept out so `Sources/` stays as the
   paused 6-bit run was made): `--check` is not refused with it; `transcribePages` takes the
   prompt from `authorsEval` over its own `prompt` argument; `bench/score.py` leaves each
@@ -114,6 +112,10 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-12-12 — **OmniDocBench complete**: the seven remaining runs made and scored (Unlimited
+  6-bit `gundam`; DeepSeek bf16, 8-bit and 4-bit in `gundam` and `base`, v1.0). DeepSeek
+  `base` matches its paper's Small row; `gundam` sits 0.010–0.028 under its Gundam row.
+  docs/benchmarks.md and the README carry every number. Engine and `Sources/` unchanged.
 - 2026-12-10 — **Pin moved to `a07b5fe`**: `base` stretches a single page to 640² as the
   reference does, instead of letterboxing it; found by the Fox benchmark. Fox `base` reruns
   for all six packs (DeepSeek bf16 91.8% → 93.0%). Gate 10 PASS / 0 SKIP and the book scan
