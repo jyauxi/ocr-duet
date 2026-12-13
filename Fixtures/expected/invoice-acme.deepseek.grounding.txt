@@ -1,21 +1,22 @@
 #| Command: swift run -c release ocrduet Fixtures/gold/invoice-acme.png --model deepseek --require-detections --prompt \<\|grounding\|\>Convert\ the\ document\ to\ markdown.
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 882aad42914e1b730e2b77a6f107da1bdc37a32b
+#| Engine: 5b31eb66add7ac2c55b5988a470ff5f6737eb5c3
 <|ref|>title<|/ref|><|det|>[[67, 153, 226, 182]]<|/det|>
-# INVOICE 
+# INVOICE
 
-<|ref|>text<|/ref|><|det|>[[67, 209, 332, 230]]<|/det|>
-**Invoice #INV-2026-0042** 
+<|ref|>text<|/ref|><|det|>[[67, 209, 332, 228]]<|/det|>
+**Invoice #INV-2026-0042**
 
-<|ref|>text<|/ref|><|det|>[[67, 244, 250, 265]]<|/det|>
-Bill To: Jane Doe 
+<|ref|>text<|/ref|><|det|>[[67, 245, 249, 264]]<|/det|>
+Bill To: Jane Doe
 
-<|ref|>text<|/ref|><|det|>[[67, 280, 238, 299]]<|/det|>
-Date: 2026-07-15 
+<|ref|>text<|/ref|><|det|>[[67, 280, 237, 297]]<|/det|>
+Date: 2026-07-15
 
-<|ref|>table<|/ref|><|det|>[[65, 341, 930, 512]]<|/det|>
+<|ref|>table<|/ref|><|det|>[[66, 341, 930, 512]]<|/det|>
+
 <table><tr><td>Description</td><td>Qty</td><td>Unit</td><td>Amount</td></tr><tr><td>Consulting services - Phase 2</td><td>8</td><td>150.00</td><td>1,200.00</td></tr><tr><td>Document scanning kit</td><td>1</td><td>85.00</td><td>85.00</td></tr><tr><td>Rush delivery</td><td>1</td><td>40.00</td><td>40.00</td></tr></table>
 
-<|ref|>text<|/ref|><|det|>[[583, 535, 881, 559]]<|/det|>
+<|ref|>text<|/ref|><|det|>[[584, 535, 881, 557]]<|/det|>
 **Total Due** **$1,325.00**

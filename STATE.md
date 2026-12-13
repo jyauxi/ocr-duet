@@ -11,10 +11,10 @@
   document here is written for a stranger, not for this machine.
 
 - **Pin:** `https://github.com/jyauxi/mlx-swift-lm` at
-  `revision: e9d23361432ff13e54a19cc707f272bc4546b032` — the fork's staging head for PR 473
+  `revision: 5b31eb66add7ac2c55b5988a470ff5f6737eb5c3` — the fork's staging head for PR 473
   review round 2: round 1's commits rebased on upstream `main` `191bdfa`, plus `b869231`,
-  `0f65f4f`, `124054c`, `220702a` and `e9d2336`; the PR branch moves to it when round 2 is
-  sent. Held by
+  `0f65f4f`, `124054c`, `220702a`, `e9d2336` and `5b31eb6`; the PR branch moves to it when
+  round 2 is sent. Held by
   revision, not branch, while the PR is under review. Bump `PR_REVISION` in
   `scripts/use-dependency.sh` to advance it.
 
@@ -22,9 +22,9 @@
   `Fixtures/MANIFEST.json`: both packs, every registered prompt mode, DeepSeek grounding
   with `parseDetections` asserted, fused multipage; byte-exact against
   `Fixtures/expected/`, line distance to the mlx-vlm 0.8.0 reference in `Fixtures/python/`
-  printed beside each row. Plan: [one-gate](plans/one-gate.md). **At the pin `e9d2336`
-  the gate is 10 PASS / 0 SKIP and the book scan passes, byte-identical to the files
-  blessed at engine `882aad4` (2026-12-06).** The README lists each row's distance. The
+  printed beside each row. Plan: [one-gate](plans/one-gate.md). **At the pin `5b31eb6`
+  the gate is 10 PASS / 0 SKIP and the book scan passes, against files re-blessed at that
+  engine (2026-12-14), when the processor moved to Pillow's pixels.** The README lists each row's distance. The
   Unlimited rows run `mlx-community/Unlimited-OCR-6bit`, the engine's registered pack.
 
 - **Tests and merging (2026-11-17).** `swift test` runs `Tests/OCRCoreTests` (non-tensor
@@ -120,6 +120,11 @@
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
+
+- 2026-12-14 — **Pin moved to `5b31eb6`, every changed row re-blessed**: the processor reads
+  each image's RGB bytes and resizes with Pillow's bicubic, as mlx-vlm does, instead of Core
+  Image. Every row's distance to mlx-vlm 0.8.0 fell or held; three rows now match it. The
+  book's match to its source rose (0.9989 → 0.9991). The benchmarks are being rerun on it.
 
 - 2026-12-13 — **Pin moved to `e9d2336`**: round 2 rebased on upstream `main` `191bdfa`; the
   shared antialiased bicubic weights move next to upstream's resize filters. Gate 10 PASS /

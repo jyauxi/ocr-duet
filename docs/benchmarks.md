@@ -30,8 +30,8 @@ Fox and Alice were measured on 2026-12-10. The `base` runs are at the pinned eng
 `gundam` and Alice runs were made at `4de96de`, and `a07b5fe` changes only how `base` resizes
 a single page, so they stand (the gate's `gundam` rows are byte-identical across the two).
 OmniDocBench was measured from 2026-12-10 to 12, all nine runs at engine commit `a07b5fe`
-(the pinned `e9d2336` rebases it on upstream and moves the bicubic weights; every gate row and
-the book scan are byte-identical across the two, so the runs stand):
+(the pinned `5b31eb6` prepares images with Pillow's pixels instead of Core Image, so its
+outputs differ; the full-size runs are being made again on it):
 the Unlimited runs at ocr-duet commit `1ff000d`, the DeepSeek runs at `96b57a8` (its 8-bit
 and 4-bit `base` runs at `531d7f9`, which changes only `STATE.md`). The per-run files are in
 [`bench/results/`](../bench/results/).

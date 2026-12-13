@@ -1,14 +1,14 @@
 #| Command: swift run -c release ocrduet Fixtures/gold/dense-policy.png --model unlimited
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 882aad42914e1b730e2b77a6f107da1bdc37a32b
-<|det|>header [68, 48, 490, 73]<|/det|>DATA RETENTION POLICY
-<|det|>header [67, 85, 524, 101]<|/det|>Document ID: POL-DR-2024-07 · Classification: CONFIDENTIAL
+#| Engine: 5b31eb66add7ac2c55b5988a470ff5f6737eb5c3
+<|det|>header [68, 47, 490, 73]<|/det|>DATA RETENTION POLICY
+<|det|>header [67, 84, 524, 101]<|/det|>Document ID: POL-DR-2024-07 · Classification: CONFIDENTIAL
 <|det|>ref_text [67, 135, 888, 174]<|/det|>1. Purpose. This policy defines how the Organization retains, archives, and securely disposes of records containing personally identifiable information (PII) and other regulated data classes.
 <|det|>ref_text [66, 188, 867, 227]<|/det|>2. Scope. Applies to all employees, contractors, and systems that create or process business records, including email, databases, scanned paper, and cloud object storage.
 <|det|>ref_text [66, 241, 918, 280]<|/det|>3. Retention Periods. Financial ledgers and tax records are retained for seven (7) years from the close of the fiscal year in which they were created, unless a longer period is required by applicable law.
 <|det|>ref_text [66, 293, 890, 332]<|/det|>4. Access Control. Only personnel with a documented business need may access archived PII. Access is logged, reviewed quarterly, and revoked upon role change or termination.
-<|det|>ref_text [66, 346, 860, 385]<|/det|>5. Disposal. When retention expires, records are destroyed using methods that render reconstruction infeasible (cross-cut shredding for paper; cryptographic erase or physical destruction for media).
-<|det|>ref_text [66, 399, 852, 438]<|/det|>6. Exceptions. Legal holds suspend destruction until counsel releases the hold in writing. Temporary exceptions require VP-level approval and an expiration date.
+<|det|>ref_text [66, 346, 858, 385]<|/det|>5. Disposal. When retention expires, records are destroyed using methods that render reconstruction infeasible (cross-cut shredding for paper; cryptographic erase or physical destruction for media).
+<|det|>ref_text [66, 399, 851, 438]<|/det|>6. Exceptions. Legal holds suspend destruction until counsel releases the hold in writing. Temporary exceptions require VP-level approval and an expiration date.
 <|det|>ref_text [66, 452, 847, 490]<|/det|>7. Review. This policy is reviewed annually by Legal and Information Security. Material changes are communicated company-wide within ten (10) business days.
-<|det|>footer [68, 945, 352, 962]<|/det|>CONFIDENTIAL — Internal use only
+<|det|>footer [68, 945, 351, 961]<|/det|>CONFIDENTIAL — Internal use only

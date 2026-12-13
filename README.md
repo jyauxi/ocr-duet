@@ -206,8 +206,18 @@ mlx-vlm does not, so Python's output carries long counting runs the guard suppre
 The gate needs both packs, so a first run downloads them (≈5.7 GB — see above). After that it
 is fast: about 40 s of generation across the nine runs on an M4 Max.
 
-Every row runs. The pinned engine `e9d2336` reproduces every expected file byte for byte.
-They were re-blessed at engine `882aad4` (2026-11-18), after the
+Every row runs. The pinned engine `5b31eb6` reproduces every expected file byte for byte.
+Nine rows were re-blessed there (2026-12-14), when the processor moved from Core Image to
+Pillow's pixels: it reads each image's RGB bytes and resizes them with Pillow's bicubic, as
+mlx-vlm does. Line distance to the mlx-vlm 0.8.0 reference, before → now:
+`sample.deepseek` 0 → 0, `receipt-green-valley.deepseek` 12 → 0,
+`invoice-acme.unlimited` (and `.detect`) 8 → 0, `sample.unlimited` 6 → 4,
+`dense-policy.unlimited` 8 → 4, `table-quarterly.deepseek.grounding` 16 → 8,
+`invoice-acme.deepseek.grounding` 24 → 11, `multipage.unlimited-fused` 21 → 21,
+`multipage-demo.unlimited-fused` 90 → 66. None moved away from Python. The book's word match
+to its source rose from 0.9989 to 0.9991, with no differing run over 2 words.
+
+Before that, every row was re-blessed at engine `882aad4` (2026-11-18), after the
 port moved to mlx-vlm 0.8.0's prefill (2048-token chunks, then the last prompt token alone)
 and its bf16 MoE gate. Line distance to the mlx-vlm 0.8.0 reference, before → now:
 `sample.deepseek` 0 → 0, `receipt-green-valley.deepseek` 12 → 12,
@@ -273,7 +283,7 @@ Full elimination table and repro commands:
 ```swift
 .package(
     url: "https://github.com/jyauxi/mlx-swift-lm",
-    revision: "e9d23361432ff13e54a19cc707f272bc4546b032"),
+    revision: "5b31eb66add7ac2c55b5988a470ff5f6737eb5c3"),
 ```
 
 That pin is the point. Neither model exists in mlx-swift-lm `main` yet, so this app can

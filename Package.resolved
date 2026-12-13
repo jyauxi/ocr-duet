@@ -1,5 +1,5 @@
 {
-  "originHash" : "405ef70299e3a098902131ae3fd082ced216d7e4b1ecec2ac52acc8755fad0f8",
+  "originHash" : "8e4dab1997365c7aad77970e1bd9a154928b4e6ef47b94213d2b33c2a6230bec",
   "pins" : [
     {
       "identity" : "eventsource",
@@ -24,7 +24,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/jyauxi/mlx-swift-lm",
       "state" : {
-        "revision" : "e9d23361432ff13e54a19cc707f272bc4546b032"
+        "revision" : "5b31eb66add7ac2c55b5988a470ff5f6737eb5c3"
       }
     },
     {

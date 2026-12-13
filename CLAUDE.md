@@ -3,7 +3,7 @@
 ## Hard invariant — the dependency IS the experiment
 This app exists to run the PR #473 branch of mlx-swift-lm end to end. Package.swift pins
 `https://github.com/jyauxi/mlx-swift-lm` at `revision:` — the exact fork commit PR 473 is
-opened from (`e9d2336`), so a reviewer's clone runs what the PR proposes and no
+opened from (`5b31eb6`), so a reviewer's clone runs what the PR proposes and no
 `swift package update` can move it. Never repoint it at upstream or at `stable` while
 PR 473 is open — garbage output here is SIGNAL (it caught a BOS regression once), not a
 demo bug to paper over. After the PR merges upstream, switch to
@@ -67,7 +67,8 @@ maintainer pushes.
   is traced to a bf16 tie (the invoice grounding row's last region is one: a single step at
   the page end). The book scan is judged against its source text: no differing run of 40
   words or more, and a difflib word-sequence match no more than 0.03 below the last blessed
-  book's (0.943 at the current one).
+  book's (0.999 at the current one: lowercased words, `<|det|>` spans and `<PAGE>` removed,
+  curly quotes made straight, `SequenceMatcher(autojunk=False)`).
 - Unit: `swift test` runs `Tests/OCRCoreTests`, the non-tensor rules in OCRCore; a rule
   that needs no model is tested there, not through the gate. `python3 -m unittest discover
   scripts/tests` covers the gate's helpers.
