@@ -183,8 +183,31 @@ paper's Table 3 prints them. `gundam` is set beside the paper's Gundam row and `
 Full-size `base` matches the Small row: overall within 0.001 in both languages, every
 category within 0.008 except Chinese tables (0.174 against 0.159). Full-size `gundam` is
 0.010 worse overall on English pages and 0.028 on Chinese, most of it in text (0.015 and
-0.025) and Chinese formulas (0.062); where that gap comes from is not known (see "Parity with
-the authors' runs" below). The v1.0 toolkit fell back from its text matcher on one page in
+0.025) and Chinese formulas (0.062).
+
+Part of the text gap is the page images. 227 of v1.0's 981 images are smaller copies, about
+2.8 times smaller on each side, of the same pages in v1.6 (newspapers and handwritten
+notes). `gundam`'s tiles need that detail; `base` shrinks every page to 640² anyway. On
+those 227 pages `gundam`'s text edit is 0.174 against 0.080 on the rest, `base`'s 0.489
+against 0.116. Re-reading the 227 pages from the v1.6 images and scoring the whole set
+again with the v1.0 ground truth (a one-off check, not a committed run) gives:
+
+| Mode | Lang. | Overall | Text | Formula | Table | Order |
+|---|---|---|---|---|---|---|
+| `gundam`, sharp images | En | 0.136 | 0.052 | 0.279 | 0.149 | 0.062 |
+| `gundam`, sharp images | Zh | 0.203 | 0.105 | 0.494 | 0.101 | 0.112 |
+| `base`, sharp images | En | 0.216 | 0.137 | 0.378 | 0.232 | 0.118 |
+| `base`, sharp images | Zh | 0.283 | 0.236 | 0.529 | 0.170 | 0.199 |
+
+The sharper pages bring `gundam`'s text to within 0.009 (English) and 0.008 (Chinese) of
+the paper, and leave `base` on its Small row. They do not touch formulas or tables, so the
+overall gap only narrows, to 0.009 and 0.022. What is left is mostly Chinese formulas
+(0.494 against 0.432) and tables (0.149 against 0.134 English, 0.101 against 0.089
+Chinese), and its cause is not known. Checked and ruled out: the prompt, the repeat guard,
+the length limit, the tile cap and tile layout, which match DeepSeek's released evaluation
+code; outright failures (a page read as one image, or stuck repeating) are about 14 pages and
+account for about 0.01 of the text edit. Not checked: image resizing (Core Image here,
+Python's PIL in the authors' code). The v1.0 toolkit fell back from its text matcher on one page in
 four of the six runs (`timeout_fallback_counts` in the file).
 
 Which OmniDocBench version DeepSeek used is our inference: Table 3 names none, but its other

@@ -84,7 +84,11 @@
   numbers and ours both understate the models. (2026-12-10)
 - OmniDocBench: DeepSeek-OCR bf16 `gundam` scores 0.010 (English) and 0.028 (Chinese) worse
   overall than its paper's Gundam row, most of it in text and Chinese formulas, while `base`
-  matches the Small row to within 0.001; the cause is not investigated. (2026-12-12)
+  matches the Small row to within 0.001. Investigated 2026-12-13: 227 of v1.0's images are
+  low-resolution copies of v1.6's; read sharp, `gundam` reaches 0.136 / 0.203 and its text
+  is within 0.009 of the paper. The rest (Chinese formulas 0.062, tables 0.012–0.015) is
+  unexplained; image resizing (Core Image against PIL) is the one setting not compared.
+  (2026-12-13)
 - OmniDocBench speed: no run had the machine to itself (an Android emulator, other runs'
   scoring and other projects' builds beside them), so no time is clean; DeepSeek `base` runs
   took 1.7 to 4.9 hours (not the 1.5 estimated), most of it on newspaper pages that repeat

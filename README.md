@@ -116,7 +116,9 @@ about 1 point under it on tables; the 8-bit pack costs a further 0.2–0.6 point
 and the app's 6-bit pack 0.6–1.1. Formula CDM, and so the paper's Overall score, is not
 compared yet, and the paper does not say which mode it used (`gundam` here). DeepSeek-OCR's
 `base` matches its paper's Small row to within 0.001; its `gundam` scores 0.010 (English) and
-0.028 (Chinese) worse than the paper's Gundam row, a gap not yet explained. Its 8-bit pack
+0.028 (Chinese) worse than the paper's Gundam row. Part of it is that 227 of v1.0's page
+images are low-resolution copies; with sharp copies the text gap almost closes, but a
+formula and table gap remains, cause unknown ([details](docs/benchmarks.md#omnidocbench-deepseek-ocr-against-its-paper)). Its 8-bit pack
 costs under 0.01, the app's 4-bit pack 0.02–0.07.
 
 ## Where the models come from
