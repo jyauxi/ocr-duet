@@ -11,13 +11,13 @@ let package = Package(
         // PR is under review. A branch pin lets any `swift package update` re-resolve to
         // whatever the branch head is that day, silently changing the port the gate
         // diffs against — and this repo exists to say which port produced which output.
-        // a07b5fe is the head of the fork branch PR 473 is open from. Move it deliberately, then
+        // e9d2336 is the head of the fork branch PR 473 is open from. Move it deliberately, then
         // re-run ./scripts/gate.sh. Switch between the fork, a local checkout and
         // upstream with scripts/use-dependency.sh; see the CLAUDE.md hard invariant
         // before changing this line by hand.
         .package(
             url: "https://github.com/jyauxi/mlx-swift-lm",
-            revision: "a07b5feb1ece5bad1bfea8ec428e09e9159ca0c5"),
+            revision: "e9d23361432ff13e54a19cc707f272bc4546b032"),
         // Tokenizer implementation: mlx-swift-lm 3.x abstracts tokenization behind
         // MLXLMCommon.TokenizerLoader; the concrete loader comes from swift-transformers
         // (same floor as the branch's IntegrationTesting project).

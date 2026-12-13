@@ -11,9 +11,10 @@
   document here is written for a stranger, not for this machine.
 
 - **Pin:** `https://github.com/jyauxi/mlx-swift-lm` at
-  `revision: a07b5feb1ece5bad1bfea8ec428e09e9159ca0c5` — the head of
-  `feature/deepseek-unlimited-ocr` and the fork commit PR 473 is open from (review round 2:
-  round 1's `9931c80` plus `0a936a5`, `4de96de` and `a07b5fe`). Held by
+  `revision: e9d23361432ff13e54a19cc707f272bc4546b032` — the fork's staging head for PR 473
+  review round 2: round 1's commits rebased on upstream `main` `191bdfa`, plus `b869231`,
+  `0f65f4f`, `124054c`, `220702a` and `e9d2336`; the PR branch moves to it when round 2 is
+  sent. Held by
   revision, not branch, while the PR is under review. Bump `PR_REVISION` in
   `scripts/use-dependency.sh` to advance it.
 
@@ -21,7 +22,7 @@
   `Fixtures/MANIFEST.json`: both packs, every registered prompt mode, DeepSeek grounding
   with `parseDetections` asserted, fused multipage; byte-exact against
   `Fixtures/expected/`, line distance to the mlx-vlm 0.8.0 reference in `Fixtures/python/`
-  printed beside each row. Plan: [one-gate](plans/one-gate.md). **At the pin `a07b5fe`
+  printed beside each row. Plan: [one-gate](plans/one-gate.md). **At the pin `e9d2336`
   the gate is 10 PASS / 0 SKIP and the book scan passes, byte-identical to the files
   blessed at engine `882aad4` (2026-12-06).** The README lists each row's distance. The
   Unlimited rows run `mlx-community/Unlimited-OCR-6bit`, the engine's registered pack.
@@ -30,7 +31,7 @@
   rules: model resolution, prompts, documents, the `--check` comparison);
   `scripts/tests/` covers the gate's Python helpers. `scripts/merge.sh <branch>` is the only
   way `main` moves (`merge-gate.toml`): docs run nothing, code runs `unit` and `duet-gate`,
-  `--release-lanes` adds the book scan.
+  a `Package.swift` or `Package.resolved` change adds the book scan, as does `--release-lanes`.
 
 - **Accuracy benchmarks (2026-12-10), run by hand, not a gate.** `bench/` fetches Fox
   (English pages) and the Wikisource scan of the 1866 *Alice*, runs `ocrduet --out-dir`
@@ -118,6 +119,11 @@
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
+
+- 2026-12-13 — **Pin moved to `e9d2336`**: round 2 rebased on upstream `main` `191bdfa`; the
+  shared antialiased bicubic weights move next to upstream's resize filters. Gate 10 PASS /
+  0 SKIP and the book scan byte-identical to the files at `a07b5fe`, so every benchmark
+  stands. A pin change now runs `book-gate` in the merge (`fea8334`).
 
 - 2026-12-12 — **OmniDocBench complete**: the seven remaining runs made and scored (Unlimited
   6-bit `gundam`; DeepSeek bf16, 8-bit and 4-bit in `gundam` and `base`, v1.0). DeepSeek
