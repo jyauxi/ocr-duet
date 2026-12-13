@@ -87,12 +87,13 @@
   overall than its paper's Gundam row, most of it in text and Chinese formulas, while `base`
   matches the Small row to within 0.001. Investigated 2026-12-13: 227 of v1.0's images are
   low-resolution copies of v1.6's; read sharp, `gundam` reaches 0.136 / 0.203 and its text
-  is within 0.009 of the paper. The rest (Chinese formulas 0.062, tables 0.012–0.015) is
-  unexplained; image resizing (Core Image against PIL) is the one setting not compared.
-  Next step, optional: resize a few dozen formula- and table-heavy v1.0 pages with PIL
-  bicubic exactly as DeepSeek's `image_process.py` does, feed the port those pre-cut tiles,
-  and compare per-page formula and table edit against the Core Image run; the same test
-  may explain the Fox `base` gap on dense pages (93.0% against about 95.5%). (2026-12-13)
+  is within 0.009 of the paper. mlx-vlm 0.8.0 on all 981 pages (one-off, same settings):
+  0.133 / 0.190 overall, matching the paper on text and tables, so most of the gap is in the
+  port, largest on the 227 small pages; image preparation (Core Image against PIL) is the
+  suspect.
+  Next step: prepare `gundam`'s views with PIL's bicubic resize in the engine (upstream
+  mlx-swift-lm now has an exact port of it), then compare the gate's parity and these pages
+  again; the same change may narrow the Fox `base` gap (93.0% against 95.5%). (2026-12-13)
 - OmniDocBench speed: no run had the machine to itself (an Android emulator, other runs'
   scoring and other projects' builds beside them), so no time is clean; DeepSeek `base` runs
   took 1.7 to 4.9 hours (not the 1.5 estimated), most of it on newspaper pages that repeat

@@ -203,14 +203,33 @@ again with the v1.0 ground truth (a one-off check, not a committed run) gives:
 
 The sharper pages bring `gundam`'s text to within 0.009 (English) and 0.008 (Chinese) of
 the paper, and leave `base` on its Small row. They do not touch formulas or tables, so the
-overall gap only narrows, to 0.009 and 0.022. What is left is mostly Chinese formulas
-(0.494 against 0.432) and tables (0.149 against 0.134 English, 0.101 against 0.089
-Chinese), and its cause is not known. Checked and ruled out: the prompt, the repeat guard,
-the length limit, the tile cap and tile layout, which match DeepSeek's released evaluation
-code; outright failures (a page read as one image, or stuck repeating) are about 14 pages and
-account for about 0.01 of the text edit. Not checked: image resizing (Core Image here,
-Python's PIL in the authors' code). The v1.0 toolkit fell back from its text matcher on one page in
-four of the six runs (`timeout_fallback_counts` in the file).
+overall gap only narrows, to 0.009 and 0.022.
+
+Most of the remaining gap is in this port, not in the model or MLX. mlx-vlm 0.8.0, the
+reference this port is gated against, read all 981 v1.0 pages in `gundam` mode with the same
+pack (bf16), prompt, repeat guard, length limit and tile cap, scored by the same `score.py`
+(a one-off check, 2026-12-13, not a committed run; Python runs no model in `bench/`):
+
+| Run | Lang. | Overall | Text | Formula | Table | Order |
+|---|---|---|---|---|---|---|
+| Paper, Gundam | En | 0.127 | 0.043 | 0.269 | 0.134 | 0.062 |
+| mlx-vlm 0.8.0 | En | 0.133 | 0.043 | 0.284 | 0.143 | 0.064 |
+| This port | En | 0.137 | 0.058 | 0.279 | 0.150 | 0.063 |
+| Paper, Gundam | Zh | 0.181 | 0.097 | 0.432 | 0.089 | 0.103 |
+| mlx-vlm 0.8.0 | Zh | 0.190 | 0.101 | 0.467 | 0.087 | 0.106 |
+| This port | Zh | 0.209 | 0.122 | 0.494 | 0.102 | 0.117 |
+
+mlx-vlm matches the paper on text and tables, on the same low-resolution images, so those
+images explain the port's text gap only together with how the port handles them. The port
+trails mlx-vlm most on those 227 pages (text edit 0.177 against 0.139) and less on the rest
+(0.080 against 0.068; tables 0.109 against 0.096). That points at image preparation: `gundam`
+scales each page to its tile grid, and this port scales with Core Image where mlx-vlm uses
+PIL's bicubic resize, which matters most where small pages are enlarged. Only Chinese formulas
+stay off the paper in both (0.467 and 0.494 against 0.432). Checked and ruled out before: the
+prompt, the repeat guard, the length limit, the tile cap and tile layout, which match
+DeepSeek's released evaluation code. The v1.0 toolkit fell back from its text matcher on one
+page in four of the six runs (`timeout_fallback_counts` in the file), and once in the mlx-vlm
+run.
 
 Which OmniDocBench version DeepSeek used is our inference: Table 3 names none, but its other
 rows match the v1.0 leaderboard exactly (Marker-1.7.1 0.296/0.497, Mathpix 0.191/0.364,
