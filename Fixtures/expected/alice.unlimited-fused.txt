@@ -1,7 +1,7 @@
 #| Command: swift run -c release ocrduet Fixtures/alice.pdf --fused  (scripts/gate-book.sh)
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 5b31eb66add7ac2c55b5988a470ff5f6737eb5c3
+#| Engine: 2821e9972b08cfd6e216ae3a7891c141fe70efe4
 <PAGE><|det|>header [114, 92, 241, 113]<|/det|>[Illustration]
 <|det|>text [112, 202, 440, 222]<|/det|>Alice's Adventures in Wonderland
 <|det|>text [112, 245, 272, 266]<|/det|>by Lewis Carroll

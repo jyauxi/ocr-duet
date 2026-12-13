@@ -1,7 +1,7 @@
 #| Command: swift run -c release ocrduet Fixtures/multipage.pdf --model unlimited --fused
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 5b31eb66add7ac2c55b5988a470ff5f6737eb5c3
+#| Engine: 2821e9972b08cfd6e216ae3a7891c141fe70efe4
 <PAGE><|det|>title [114, 65, 597, 98]<|/det|>Fused Demo — Page One
 <|det|>text [113, 130, 597, 152]<|/det|>This is the first page of a three page document.
 <|det|>text [114, 160, 718, 182]<|/det|>The fused pipeline reads every page in a single generation.

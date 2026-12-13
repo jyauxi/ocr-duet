@@ -1,6 +1,6 @@
 {
   "_comment": "Every fixture scripts/gate.sh runs. expected: the blessed Swift output (byte-exact gate). python: mlx-vlm 0.8.0 output for the same pack and prompt, reported as a line distance, never gated. prompt null = the model's registered selector. require_detections: the port's parseDetections must find a box. skip: a reason the gate prints as SKIP instead of running the row; removed when the row is blessed.",
-  "engine": "5b31eb66add7ac2c55b5988a470ff5f6737eb5c3",
+  "engine": "2821e9972b08cfd6e216ae3a7891c141fe70efe4",
   "fixtures": [
     {"name": "sample.deepseek", "input": "Fixtures/sample.pdf", "model": "deepseek", "prompt": null, "fused": false, "require_detections": false, "expected": "Fixtures/expected/sample.deepseek.txt", "python": "Fixtures/python/sample.deepseek.txt"},
     {"name": "sample.unlimited", "input": "Fixtures/sample.pdf", "model": "unlimited", "prompt": null, "fused": false, "require_detections": false, "expected": "Fixtures/expected/sample.unlimited.txt", "python": "Fixtures/python/sample.unlimited.txt"},

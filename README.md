@@ -206,7 +206,7 @@ mlx-vlm does not, so Python's output carries long counting runs the guard suppre
 The gate needs both packs, so a first run downloads them (≈5.7 GB — see above). After that it
 is fast: about 40 s of generation across the nine runs on an M4 Max.
 
-Every row runs. The pinned engine `5b31eb6` reproduces every expected file byte for byte.
+Every row runs. The pinned engine `2821e99` reproduces every expected file byte for byte.
 Nine rows were re-blessed there (2026-12-14), when the processor moved from Core Image to
 Pillow's pixels: it reads each image's RGB bytes and resizes them with Pillow's bicubic, as
 mlx-vlm does. Line distance to the mlx-vlm 0.8.0 reference, before → now:
@@ -283,7 +283,7 @@ Full elimination table and repro commands:
 ```swift
 .package(
     url: "https://github.com/jyauxi/mlx-swift-lm",
-    revision: "5b31eb66add7ac2c55b5988a470ff5f6737eb5c3"),
+    revision: "2821e9972b08cfd6e216ae3a7891c141fe70efe4"),
 ```
 
 That pin is the point. Neither model exists in mlx-swift-lm `main` yet, so this app can

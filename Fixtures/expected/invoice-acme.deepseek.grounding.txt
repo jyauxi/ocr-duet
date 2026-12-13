@@ -1,7 +1,7 @@
 #| Command: swift run -c release ocrduet Fixtures/gold/invoice-acme.png --model deepseek --require-detections --prompt \<\|grounding\|\>Convert\ the\ document\ to\ markdown.
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 5b31eb66add7ac2c55b5988a470ff5f6737eb5c3
+#| Engine: 2821e9972b08cfd6e216ae3a7891c141fe70efe4
 <|ref|>title<|/ref|><|det|>[[67, 153, 226, 182]]<|/det|>
 # INVOICE
 

@@ -1,7 +1,7 @@
 #| Command: swift run -c release ocrduet Fixtures/gold/invoice-acme.png --model unlimited --require-detections
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 5b31eb66add7ac2c55b5988a470ff5f6737eb5c3
+#| Engine: 2821e9972b08cfd6e216ae3a7891c141fe70efe4
 <|det|>header [68, 40, 374, 75]<|/det|>ACME CORP
 <|det|>header [68, 85, 418, 104]<|/det|>123 Industrial Way, Springfield, ST 00000
 <|det|>title [68, 156, 227, 184]<|/det|>INVOICE
