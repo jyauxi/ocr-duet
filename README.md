@@ -105,7 +105,7 @@ revisions, and copy-paste commands to repeat each run are in
 | Scanned *Alice* (1866), 192 pages, word recall, `gundam` | 99.4% | 99.0% | none |
 | OmniDocBench v1.5 (1,355 pages), `gundam`, `--authors-eval`: text edit / table TEDS / TEDS-S / reading order | not run (Unlimited only) | 0.041 / 89.66 / 93.18 / 0.044 | Unlimited: 0.038 / 90.93 / 94.07 / 0.045 (Unlimited-OCR paper, Table 1) |
 | OmniDocBench v1.6 (1,651 pages), the same | not run (Unlimited only) | 0.041 / 89.41 / 92.99 / 0.128 | Unlimited: 0.042 / 90.16 / 93.32 / 0.129 (Table 1) |
-| OmniDocBench v1.0 (981 pages), overall edit distance, English / Chinese, `--authors-eval` | `gundam` 0.137 / 0.209; `base` 0.222 / 0.285 | not run (DeepSeek only) | DeepSeek: Gundam 0.127 / 0.181, Small 0.221 / 0.284 (DeepSeek-OCR paper, Table 3) |
+| OmniDocBench v1.0 (981 pages), overall edit distance, English / Chinese, `--authors-eval` | `gundam` 0.134 / 0.186 (mlx-vlm 0.8.0: 0.133 / 0.190); `base` 0.221 / 0.268 | not run (DeepSeek only) | DeepSeek: Gundam 0.127 / 0.181, Small 0.221 / 0.284 (DeepSeek-OCR paper, Table 3) |
 
 Full-size (bf16) weights. The packs this app downloads score within a point of these, except
 DeepSeek's 4-bit pack in `base` mode, about 2.5 points lower. On Fox the port scores a few

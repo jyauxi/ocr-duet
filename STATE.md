@@ -45,9 +45,10 @@
   drives the official toolkit at pinned commits. Unlimited-OCR bf16 `gundam`: v1.5 text edit
   0.041, TEDS 89.66, TEDS-S 93.18, order 0.044 (paper 0.038 / 90.93 / 94.07 / 0.045); v1.6
   0.041 / 89.41 / 92.99 / 0.128 (paper 0.042 / 90.16 / 93.32 / 0.129); 8-bit and 6-bit also
-  run. DeepSeek-OCR bf16 on v1.0, overall edit English / Chinese: `base` 0.222 / 0.285 (paper
-  Small 0.221 / 0.284), `gundam` 0.137 / 0.209 (paper Gundam 0.127 / 0.181); 8-bit and 4-bit
-  also run. All nine runs are made and scored (2026-12-12).
+  run. DeepSeek-OCR bf16 on v1.0 at `2821e99` (2026-12-14), overall edit English / Chinese:
+  `base` 0.221 / 0.268 (paper Small 0.221 / 0.284), `gundam` 0.134 / 0.186 (mlx-vlm 0.8.0
+  0.133 / 0.190, paper Gundam 0.127 / 0.181); its 8-bit and 4-bit runs, and the Unlimited
+  runs, are from `a07b5fe`.
 
 - DeepSeek-OCR runs `mlx-community/DeepSeek-OCR-4bit` (2.46 GB) since 2026-09-15; the
   mode selector still comes from the branch's registered 5-bit id (`registryID`).

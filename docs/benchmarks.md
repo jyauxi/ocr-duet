@@ -29,11 +29,11 @@ Swift 6.4.2.
 Fox and Alice were measured on 2026-12-10. The `base` runs are at the pinned engine commit `a07b5fe`; the
 `gundam` and Alice runs were made at `4de96de`, and `a07b5fe` changes only how `base` resizes
 a single page, so they stand (the gate's `gundam` rows are byte-identical across the two).
-OmniDocBench was measured from 2026-12-10 to 12, all nine runs at engine commit `a07b5fe`
-(the pinned `2821e99` prepares images with Pillow's pixels instead of Core Image, so its
-outputs differ; the full-size runs are being made again on it):
-the Unlimited runs at ocr-duet commit `1ff000d`, the DeepSeek runs at `96b57a8` (its 8-bit
-and 4-bit `base` runs at `531d7f9`, which changes only `STATE.md`). The per-run files are in
+OmniDocBench's full-size DeepSeek runs were made on 2026-12-14 at the pinned engine commit
+`2821e99` (ocr-duet `ab0e1c6`). The 8-bit and 4-bit runs and the Unlimited runs were made
+from 2026-12-10 to 12 at `a07b5fe`, which prepared images with Core Image instead of
+Pillow's pixels: the Unlimited runs at ocr-duet commit `1ff000d`, the DeepSeek runs at
+`96b57a8` (its 8-bit and 4-bit `base` runs at `531d7f9`, which changes only `STATE.md`). The per-run files are in
 [`bench/results/`](../bench/results/).
 
 **In short.** On the one row the paper lets us check, the port scores a few points below the
@@ -46,10 +46,11 @@ On OmniDocBench, Unlimited-OCR (`gundam`, full size) matches its paper on text a
 reading order and sits about 1 point under it on tables (TEDS 89.7 against 90.9 on v1.5,
 89.4 against 90.2 on v1.6); the 8-bit pack costs a further 0.2–0.6 points on tables and the
 6-bit pack 0.6–1.1. DeepSeek-OCR `base` (full size) matches its paper's Small row: overall
-edit 0.222 against 0.221 on English pages, 0.285 against 0.284 on Chinese. Its `gundam`
-sits under the paper's Gundam row: 0.137 against 0.127 (English), 0.209 against 0.181
-(Chinese). DeepSeek's 8-bit pack costs under 0.01; its 4-bit pack costs 0.02–0.04 in
-`gundam` and 0.03–0.07 in `base`.
+edit 0.221 against 0.221 on English pages, 0.268 against 0.284 on Chinese. Its `gundam`
+matches mlx-vlm 0.8.0 on the same pack (0.134 against 0.133 on English pages, 0.186 against
+0.190 on Chinese), both a little under the paper's Gundam row (0.127 and 0.181). Measured on the earlier engine
+(`a07b5fe`), DeepSeek's 8-bit pack cost under 0.01 and its 4-bit pack 0.02–0.04 in `gundam`
+and 0.03–0.07 in `base`.
 
 ### Fox: DeepSeek-OCR `base` against the paper
 
@@ -167,32 +168,34 @@ paper's Table 3 prints them. `gundam` is set beside the paper's Gundam row and `
 |---|---|---|---|---|---|---|---|---|
 | Paper, Gundam | | En | 0.127 | 0.043 | 0.269 | 0.134 | 0.062 | |
 | Paper, Gundam | | Zh | 0.181 | 0.097 | 0.432 | 0.089 | 0.103 | |
-| `gundam` | bf16 | En | 0.137 | 0.058 | 0.279 | 0.150 | 0.063 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-bf16.gundam.json) |
-| `gundam` | bf16 | Zh | 0.209 | 0.122 | 0.494 | 0.102 | 0.117 | |
+| `gundam` | bf16 | En | 0.134 | 0.044 | 0.282 | 0.144 | 0.065 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-bf16.gundam.json) |
+| `gundam` | bf16 | Zh | 0.186 | 0.101 | 0.443 | 0.093 | 0.109 | |
 | `gundam` | 8bit | En | 0.141 | 0.051 | 0.303 | 0.146 | 0.065 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-8bit.gundam.json) |
 | `gundam` | 8bit | Zh | 0.213 | 0.124 | 0.509 | 0.098 | 0.121 | |
 | `gundam` | 4bit | En | 0.156 | 0.069 | 0.308 | 0.163 | 0.083 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-4bit.gundam.json) |
 | `gundam` | 4bit | Zh | 0.250 | 0.172 | 0.546 | 0.132 | 0.150 | |
 | Paper, Small | | En | 0.221 | 0.142 | 0.373 | 0.242 | 0.125 | |
 | Paper, Small | | Zh | 0.284 | 0.24 | 0.53 | 0.159 | 0.205 | |
-| `base` | bf16 | En | 0.222 | 0.146 | 0.378 | 0.241 | 0.122 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-bf16.base.json) |
-| `base` | bf16 | Zh | 0.285 | 0.239 | 0.529 | 0.174 | 0.197 | |
+| `base` | bf16 | En | 0.221 | 0.128 | 0.389 | 0.245 | 0.120 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-bf16.base.json) |
+| `base` | bf16 | Zh | 0.268 | 0.231 | 0.497 | 0.147 | 0.199 | |
 | `base` | 8bit | En | 0.214 | 0.128 | 0.374 | 0.237 | 0.117 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-8bit.base.json) |
 | `base` | 8bit | Zh | 0.291 | 0.242 | 0.553 | 0.169 | 0.198 | |
 | `base` | 4bit | En | 0.294 | 0.257 | 0.416 | 0.301 | 0.200 | [json](../bench/results/omnidocbench-v1.0.deepseek.DeepSeek-OCR-4bit.base.json) |
 | `base` | 4bit | Zh | 0.310 | 0.256 | 0.588 | 0.208 | 0.188 | |
 
-Full-size `base` matches the Small row: overall within 0.001 in both languages, every
-category within 0.008 except Chinese tables (0.174 against 0.159). Full-size `gundam` is
-0.010 worse overall on English pages and 0.028 on Chinese, most of it in text (0.015 and
-0.025) and Chinese formulas (0.062).
+The full-size rows are at `2821e99`, the 8-bit and 4-bit rows at `a07b5fe` (Core Image
+pixels; see "Results"). Full-size `base` matches the Small row on English pages (overall
+0.221 against 0.221) and beats it on Chinese (0.268 against 0.284), every category within
+0.016 of the paper except Chinese formulas (0.497 against 0.530). Full-size `gundam` is 0.007 worse overall on English pages and 0.005 on
+Chinese, most of it in formulas (0.013 and 0.011) and English tables (0.010).
 
 Part of the text gap is the page images. 227 of v1.0's 981 images are smaller copies, about
 2.8 times smaller on each side, of the same pages in v1.6 (newspapers and handwritten
 notes). `gundam`'s tiles need that detail; `base` shrinks every page to 640² anyway. On
 those 227 pages `gundam`'s text edit is 0.174 against 0.080 on the rest, `base`'s 0.489
 against 0.116. Re-reading the 227 pages from the v1.6 images and scoring the whole set
-again with the v1.0 ground truth (a one-off check, not a committed run) gives:
+again with the v1.0 ground truth (a one-off check at `a07b5fe`, before the switch to
+Pillow's pixels, not a committed run) gives:
 
 | Mode | Lang. | Overall | Text | Formula | Table | Order |
 |---|---|---|---|---|---|---|
@@ -201,35 +204,35 @@ again with the v1.0 ground truth (a one-off check, not a committed run) gives:
 | `base`, sharp images | En | 0.216 | 0.137 | 0.378 | 0.232 | 0.118 |
 | `base`, sharp images | Zh | 0.283 | 0.236 | 0.529 | 0.170 | 0.199 |
 
-The sharper pages bring `gundam`'s text to within 0.009 (English) and 0.008 (Chinese) of
-the paper, and leave `base` on its Small row. They do not touch formulas or tables, so the
-overall gap only narrows, to 0.009 and 0.022.
+The sharper pages improved `gundam`'s text most (0.058 to 0.052 on English pages, 0.122 to
+0.105 on Chinese) and left formulas and tables as they were.
 
-Most of the remaining gap is in this port, not in the model or MLX. mlx-vlm 0.8.0, the
-reference this port is gated against, read all 981 v1.0 pages in `gundam` mode with the same
-pack (bf16), prompt, repeat guard, length limit and tile cap, scored by the same `score.py`
-(a one-off check, 2026-12-13, not a committed run; Python runs no model in `bench/`):
+The port matches mlx-vlm 0.8.0, the reference it is gated against. mlx-vlm read all 981 v1.0
+pages in `gundam` mode with the same pack (bf16), prompt, repeat guard, length limit and tile
+cap, scored by the same `score.py` (a one-off check, 2026-12-13, not a committed run; Python
+runs no model in `bench/`):
 
 | Run | Lang. | Overall | Text | Formula | Table | Order |
 |---|---|---|---|---|---|---|
 | Paper, Gundam | En | 0.127 | 0.043 | 0.269 | 0.134 | 0.062 |
 | mlx-vlm 0.8.0 | En | 0.133 | 0.043 | 0.284 | 0.143 | 0.064 |
-| This port | En | 0.137 | 0.058 | 0.279 | 0.150 | 0.063 |
+| This port, `2821e99` | En | 0.134 | 0.044 | 0.282 | 0.144 | 0.065 |
+| This port, `a07b5fe` | En | 0.137 | 0.058 | 0.279 | 0.150 | 0.063 |
 | Paper, Gundam | Zh | 0.181 | 0.097 | 0.432 | 0.089 | 0.103 |
 | mlx-vlm 0.8.0 | Zh | 0.190 | 0.101 | 0.467 | 0.087 | 0.106 |
-| This port | Zh | 0.209 | 0.122 | 0.494 | 0.102 | 0.117 |
+| This port, `2821e99` | Zh | 0.186 | 0.101 | 0.443 | 0.093 | 0.109 |
+| This port, `a07b5fe` | Zh | 0.209 | 0.122 | 0.494 | 0.102 | 0.117 |
 
-mlx-vlm matches the paper on text and tables, on the same low-resolution images, so those
-images explain the port's text gap only together with how the port handles them. The port
-trails mlx-vlm most on those 227 pages (text edit 0.177 against 0.139) and less on the rest
-(0.080 against 0.068; tables 0.109 against 0.096). That points at image preparation: `gundam`
-scales each page to its tile grid, and this port scales with Core Image where mlx-vlm uses
-PIL's bicubic resize, which matters most where small pages are enlarged. Only Chinese formulas
-stay off the paper in both (0.467 and 0.494 against 0.432). Checked and ruled out before: the
-prompt, the repeat guard, the length limit, the tile cap and tile layout, which match
-DeepSeek's released evaluation code. The v1.0 toolkit fell back from its text matcher on one
-page in four of the six runs (`timeout_fallback_counts` in the file), and once in the mlx-vlm
-run.
+At `a07b5fe` the port scaled each page with Core Image, where mlx-vlm uses Pillow's bicubic
+resize; it trailed mlx-vlm most on the 227 small pages, which `gundam` enlarges. `2821e99`
+prepares the pages from their bytes with Pillow's bicubic, and the port now scores within
+0.002 of mlx-vlm overall in English and 0.004 better in Chinese. Page by page, its text is
+also closer to mlx-vlm's: on the first 307 pages the mean normalized edit distance between
+the two outputs fell from 0.051 to 0.018. The remaining gap to the paper is shared with
+mlx-vlm. Checked and ruled out: the prompt, the repeat guard, the length limit, the tile cap
+and tile layout, which match DeepSeek's released evaluation code. The v1.0 toolkit fell back
+from its text matcher on one page in four of the six runs (`timeout_fallback_counts` in the
+file), and once in the mlx-vlm run.
 
 Which OmniDocBench version DeepSeek used is our inference: Table 3 names none, but its other
 rows match the v1.0 leaderboard exactly (Marker-1.7.1 0.296/0.497, Mathpix 0.191/0.364,
