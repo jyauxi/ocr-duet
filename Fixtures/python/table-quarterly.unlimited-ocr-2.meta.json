@@ -1,0 +1,53 @@
+{
+  "generator": "scripts/python-reference.py",
+  "model_id": "mlx-community/Unlimited-OCR-2-8bit",
+  "hf_revision": "455c2df42a9df93fe4fbd945784d635d74b6261c",
+  "model_type_loaded": "unlimited-ocr",
+  "tokenizer": "PreTrainedTokenizerFast.from_pretrained(pack) (pack tokenizer.json)",
+  "mlx_vlm_version": "0.8.0",
+  "transformers_version": "5.27.1",
+  "prompt": "Multi page parsing.",
+  "mode": "gundam (tile cap 16)",
+  "fused_chunk_pages": null,
+  "no_repeat_ngram": null,
+  "temperature": 0.0,
+  "max_tokens": 8192,
+  "pages": [
+    "table-quarterly.png"
+  ],
+  "generations": [
+    {
+      "prompt_tokens": 1509,
+      "image_tokens": 1503,
+      "non_image_ids": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          128827
+        ],
+        [
+          1505,
+          37460
+        ],
+        [
+          1506,
+          4366
+        ],
+        [
+          1507,
+          76466
+        ],
+        [
+          1508,
+          16
+        ]
+      ],
+      "generated_tokens": 281,
+      "chunked_prefill": true
+    }
+  ],
+  "input": "Fixtures/gold/table-quarterly.png"
+}

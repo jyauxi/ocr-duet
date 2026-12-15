@@ -49,9 +49,11 @@
 - DeepSeek-OCR runs `mlx-community/DeepSeek-OCR-4bit` (2.46 GB) since 2026-09-15; the
   mode selector still comes from the branch's registered 5-bit id (`registryID`).
 
-- **OCR-2 rows on `ocr2-rows`:** the sample page runs through both 8-bit v2 packs.
-  Each fixture selects an exact cache snapshot with the manifest's `pack` field. The
-  original ten fixture outputs come from `main`. For a v2 benchmark, select
+- **OCR-2 rows on `ocr2-rows`:** both sample-page rows, an Unlimited-OCR-2 table,
+  and a DeepSeek-OCR-2 invoice grounding row select exact 8-bit snapshots. The four
+  rows match mlx-vlm 0.8.0 words. Maximum box differences are 1 on the Unlimited
+  sample, 0 on the table, and 2 on the invoice (0–1000 grid). The original ten
+  fixture outputs come from `main`. For a v2 benchmark, select
   `deepseek-ocr-2` or `unlimited-ocr-2` and pass the bf16 pack to `bench/run.sh`.
 
 ## Next

@@ -1,7 +1,7 @@
-#| Command: swift run -c release ocrduet Fixtures/sample.pdf --model deepseek --model-path ~/.cache/huggingface/hub/models--mlx-community--DeepSeek-OCR-2-8bit/snapshots/17e005594620469a9aca994d21834f9886cc0b69
+#| Command: swift run -c release ocrduet Fixtures/sample.pdf --model deepseek-ocr-2 --model-path ~/.cache/huggingface/hub/models--mlx-community--DeepSeek-OCR-2-8bit/snapshots/17e005594620469a9aca994d21834f9886cc0b69
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: dfa99d6ed0601ec34daabc6cfa4953d0b005b57e
+#| Engine: 56d3e8ad2a873072d0722f3762534e108f977fda
 # Streaming OCR Demo
 
 This page exists to exercise the DeepSeek-OCR pipeline end to end.  

@@ -1,0 +1,17 @@
+<|ref|>sub_title<|/ref|><|det|>[[66, 154, 226, 185]]<|/det|>
+## INVOICE
+
+<|ref|>text<|/ref|><|det|>[[65, 207, 331, 230]]<|/det|>
+Invoice #INV-2026-0042
+
+<|ref|>text<|/ref|><|det|>[[66, 244, 248, 267]]<|/det|>
+Bill To: Jane Doe
+
+<|ref|>text<|/ref|><|det|>[[66, 280, 238, 301]]<|/det|>
+Date: 2026-07-15
+
+<|ref|>table<|/ref|><|det|>[[65, 340, 928, 504]]<|/det|>
+<table><tr><td>Description</td><td>Qty</td><td>Unit</td><td>Amount</td></tr><tr><td>Consulting services - Phase 2</td><td>8</td><td>150.00</td><td>1,200.00</td></tr><tr><td>Document scanning kit</td><td>1</td><td>85.00</td><td>85.00</td></tr><tr><td>Rush delivery</td><td>1</td><td>40.00</td><td>40.00</td></tr></table>
+
+<|ref|>text<|/ref|><|det|>[[583, 533, 881, 560]]<|/det|>
+Total Due $1,325.00

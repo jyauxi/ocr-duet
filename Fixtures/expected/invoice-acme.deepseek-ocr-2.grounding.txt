@@ -1,0 +1,21 @@
+#| Command: swift run -c release ocrduet Fixtures/gold/invoice-acme.png --model deepseek-ocr-2 --require-detections --prompt \<\|grounding\|\>Convert\ the\ document\ to\ markdown. --model-path ~/.cache/huggingface/hub/models--mlx-community--DeepSeek-OCR-2-8bit/snapshots/17e005594620469a9aca994d21834f9886cc0b69
+#| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
+#| before the byte-exact diff; everything below this header is verbatim model output.
+#| Engine: 56d3e8ad2a873072d0722f3762534e108f977fda
+<|ref|>sub_title<|/ref|><|det|>[[66, 154, 226, 185]]<|/det|>
+## INVOICE
+
+<|ref|>text<|/ref|><|det|>[[66, 207, 331, 230]]<|/det|>
+Invoice #INV-2026-0042
+
+<|ref|>text<|/ref|><|det|>[[66, 244, 248, 267]]<|/det|>
+Bill To: Jane Doe
+
+<|ref|>text<|/ref|><|det|>[[66, 280, 238, 301]]<|/det|>
+Date: 2026-07-15
+
+<|ref|>table<|/ref|><|det|>[[65, 340, 928, 506]]<|/det|>
+<table><tr><td>Description</td><td>Qty</td><td>Unit</td><td>Amount</td></tr><tr><td>Consulting services - Phase 2</td><td>8</td><td>150.00</td><td>1,200.00</td></tr><tr><td>Document scanning kit</td><td>1</td><td>85.00</td><td>85.00</td></tr><tr><td>Rush delivery</td><td>1</td><td>40.00</td><td>40.00</td></tr></table>
+
+<|ref|>text<|/ref|><|det|>[[584, 534, 881, 560]]<|/det|>
+Total Due $1,325.00
