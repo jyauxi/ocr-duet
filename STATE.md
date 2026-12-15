@@ -42,13 +42,13 @@
   8-bit costs nothing; DeepSeek 4-bit costs 2.4 points in `base`, 0.5 in `gundam`.
   **OmniDocBench (2026-12-11):** `bench/run.sh omnidocbench|omnidocbench-v1.0` runs each
   model with its authors' evaluation settings (`ocrduet --authors-eval`) and `bench/score.py`
-  drives the official toolkit at pinned commits. Unlimited-OCR bf16 `gundam`: v1.5 text edit
-  0.041, TEDS 89.66, TEDS-S 93.18, order 0.044 (paper 0.038 / 90.93 / 94.07 / 0.045); v1.6
-  0.041 / 89.41 / 92.99 / 0.128 (paper 0.042 / 90.16 / 93.32 / 0.129); 8-bit and 6-bit also
-  run. DeepSeek-OCR bf16 on v1.0 at `2821e99` (2026-12-14), overall edit English / Chinese:
+  drives the official toolkit at pinned commits. Unlimited-OCR bf16 `gundam` at `2821e99`
+  (2026-12-15): v1.5 text edit 0.040, TEDS 90.79, TEDS-S 94.52, order 0.043 (paper 0.038 /
+  90.93 / 94.07 / 0.045); v1.6 0.040 / 89.85 / 93.30 / 0.128 (paper 0.042 / 90.16 / 93.32 /
+  0.129); 8-bit and 6-bit also run. DeepSeek-OCR bf16 on v1.0 at `2821e99` (2026-12-14), overall edit English / Chinese:
   `base` 0.221 / 0.268 (paper Small 0.221 / 0.284), `gundam` 0.134 / 0.186 (mlx-vlm 0.8.0
-  0.133 / 0.190, paper Gundam 0.127 / 0.181); its 8-bit and 4-bit runs, and the Unlimited
-  runs, are from `a07b5fe`.
+  0.133 / 0.190, paper Gundam 0.127 / 0.181); the 8-bit, 6-bit and 4-bit runs are from
+  `a07b5fe`.
 
 - DeepSeek-OCR runs `mlx-community/DeepSeek-OCR-4bit` (2.46 GB) since 2026-09-15; the
   mode selector still comes from the branch's registered 5-bit id (`registryID`).
@@ -74,6 +74,8 @@
   regexes before loading, because swift-transformers drops them (Fox token counts were off
   until it did). The model's own tokenizer is not patched; whether any prompt here contains
   a character those patterns would split on was not checked. (2026-12-10)
+- Fox and Alice were last run at `a07b5fe`/`4de96de`, before the pin moved to `2821e99`
+  (Pillow's pixels); their full-size runs at `2821e99` are still to be made. (2026-12-15)
 - Benchmark speed: estimated at about 3 s a page before the runs; measured 3–8 s a Fox page alone on the
   machine, more when two runs share it. Not tuned. (2026-12-10)
 - `--out-dir` and `--count-tokens` edges left open (2026-12-10 review): a resumed benchmark
@@ -122,6 +124,10 @@
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-12-15 — **Full-size OmniDocBench runs made again at `2821e99`**: DeepSeek `gundam`
+  now matches mlx-vlm 0.8.0 (0.134 / 0.186 against 0.133 / 0.190, was 0.137 / 0.209), `base`
+  0.221 / 0.268 (was 0.222 / 0.285); Unlimited's tables reach its paper (v1.6 TEDS 89.85,
+  was 89.41). Fox and Alice not yet run again.
 - 2026-12-14 — **Pin moved to `2821e99`, every changed row re-blessed**: the processor reads
   each image's RGB bytes and resizes with Pillow's bicubic, as mlx-vlm does, instead of Core
   Image. Every row's distance to mlx-vlm 0.8.0 fell or held; three rows now match it. The

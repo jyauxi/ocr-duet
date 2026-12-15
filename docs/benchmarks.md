@@ -26,13 +26,14 @@ scores.
 All runs were made on one Mac: Apple M4 Max, macOS 27.2.1 (26B131), Xcode 27.2 (27B52),
 Swift 6.4.2.
 
-Fox and Alice were measured on 2026-12-10. The `base` runs are at the pinned engine commit `a07b5fe`; the
+Fox and Alice were measured on 2026-12-10, before the switch to Pillow's pixels, and have not
+been run again since. The `base` runs are at the pinned engine commit `a07b5fe`; the
 `gundam` and Alice runs were made at `4de96de`, and `a07b5fe` changes only how `base` resizes
 a single page, so they stand (the gate's `gundam` rows are byte-identical across the two).
-OmniDocBench's full-size DeepSeek runs were made on 2026-12-14 at the pinned engine commit
-`2821e99` (ocr-duet `ab0e1c6`). The 8-bit and 4-bit runs and the Unlimited runs were made
-from 2026-12-10 to 12 at `a07b5fe`, which prepared images with Core Image instead of
-Pillow's pixels: the Unlimited runs at ocr-duet commit `1ff000d`, the DeepSeek runs at
+OmniDocBench's full-size runs were made on 2026-12-14 and 15 at the pinned engine commit
+`2821e99` (ocr-duet `ab0e1c6`). The 8-bit, 6-bit and 4-bit runs were made from 2026-12-10
+to 12 at `a07b5fe`, which prepared images with Core Image instead of Pillow's pixels: the
+Unlimited runs at ocr-duet commit `1ff000d`, the DeepSeek runs at
 `96b57a8` (its 8-bit and 4-bit `base` runs at `531d7f9`, which changes only `STATE.md`). The per-run files are in
 [`bench/results/`](../bench/results/).
 
@@ -42,10 +43,9 @@ densest pages. The tiled `gundam` mode, which the paper does not report on Fox, 
 for both models. On a real scanned book both models read 99% of the words. Shrinking the
 weights to 8-bit costs nothing measurable; DeepSeek's 4-bit pack costs about 2.5 points in
 `base` mode and under 1 point in `gundam`; Unlimited's 6-bit pack costs nothing.
-On OmniDocBench, Unlimited-OCR (`gundam`, full size) matches its paper on text and
-reading order and sits about 1 point under it on tables (TEDS 89.7 against 90.9 on v1.5,
-89.4 against 90.2 on v1.6); the 8-bit pack costs a further 0.2–0.6 points on tables and the
-6-bit pack 0.6–1.1. DeepSeek-OCR `base` (full size) matches its paper's Small row: overall
+On OmniDocBench, Unlimited-OCR (`gundam`, full size) matches its paper on text, tables and
+reading order (TEDS 90.8 against 90.9 on v1.5, 89.8 against 90.2 on v1.6). Measured on the
+earlier engine, its 8-bit pack cost 0.2–0.6 TEDS points and its 6-bit pack 0.6–1.1. DeepSeek-OCR `base` (full size) matches its paper's Small row: overall
 edit 0.221 against 0.221 on English pages, 0.268 against 0.284 on Chinese. Its `gundam`
 matches mlx-vlm 0.8.0 on the same pack (0.134 against 0.133 on English pages, 0.186 against
 0.190 on Chinese), both a little under the paper's Gundam row (0.127 and 0.181). Measured on the earlier engine
@@ -129,12 +129,13 @@ Text and reading order are edit distances (lower is better); table TEDS and TEDS
 | Version | Pages | | Text edit | Table TEDS | Table TEDS-S | Reading order |
 |---|---|---|---|---|---|---|
 | v1.5 | 1,355 | Paper (Table 1) | 0.038 | 90.93 | 94.07 | 0.045 |
-| | | This port, bf16 | 0.041 | 89.66 | 93.18 | 0.044 |
+| | | This port, bf16 | 0.040 | 90.79 | 94.52 | 0.043 |
 | v1.6 | 1,651 | Paper (Table 1) | 0.042 | 90.16 | 93.32 | 0.129 |
-| | | This port, bf16 | 0.041 | 89.41 | 92.99 | 0.128 |
+| | | This port, bf16 | 0.040 | 89.85 | 93.30 | 0.128 |
 
-Text and reading order match the paper to within 0.003. Tables score about 1 point under
-it (1.3 TEDS and 0.9 TEDS-S on v1.5, 0.8 and 0.3 on v1.6). The paper's FormulaCDM and Overall
+Text and reading order match the paper to within 0.002. Tables match it to within a third of
+a point (TEDS 0.14 under on v1.5 and 0.31 on v1.6; TEDS-S 0.45 over and 0.02 under). At
+`a07b5fe`, with Core Image's pixels, tables scored about 1 point under. The paper's FormulaCDM and Overall
 columns are not scored here (see "What is not compared").
 
 ### OmniDocBench: every run
@@ -144,16 +145,17 @@ Each row's file also holds the breakdowns by document type and language.
 
 | Version | Model | Mode | Pack | Text edit | Formula edit | Table edit | Table TEDS | Table TEDS-S | Reading order | Results file |
 |---|---|---|---|---|---|---|---|---|---|---|
-| v1.5 | unlimited | gundam | bf16 | 0.041 | 0.180 | 0.085 | 89.66 | 93.18 | 0.044 | [json](../bench/results/omnidocbench-v1.5.unlimited.Unlimited-OCR-bf16.gundam.json) |
+| v1.5 | unlimited | gundam | bf16 | 0.040 | 0.184 | 0.076 | 90.79 | 94.52 | 0.043 | [json](../bench/results/omnidocbench-v1.5.unlimited.Unlimited-OCR-bf16.gundam.json) |
 | v1.5 | unlimited | gundam | 8bit | 0.043 | 0.189 | 0.087 | 89.44 | 92.95 | 0.047 | [json](../bench/results/omnidocbench-v1.5.unlimited.Unlimited-OCR-8bit.gundam.json) |
 | v1.5 | unlimited | gundam | 6bit | 0.041 | 0.180 | 0.092 | 89.09 | 92.48 | 0.045 | [json](../bench/results/omnidocbench-v1.5.unlimited.Unlimited-OCR-6bit.gundam.json) |
-| v1.6 | unlimited | gundam | bf16 | 0.041 | 0.099 | 0.089 | 89.41 | 92.99 | 0.128 | [json](../bench/results/omnidocbench-v1.6.unlimited.Unlimited-OCR-bf16.gundam.json) |
+| v1.6 | unlimited | gundam | bf16 | 0.040 | 0.109 | 0.088 | 89.85 | 93.30 | 0.128 | [json](../bench/results/omnidocbench-v1.6.unlimited.Unlimited-OCR-bf16.gundam.json) |
 | v1.6 | unlimited | gundam | 8bit | 0.043 | 0.105 | 0.094 | 88.92 | 92.43 | 0.131 | [json](../bench/results/omnidocbench-v1.6.unlimited.Unlimited-OCR-8bit.gundam.json) |
 | v1.6 | unlimited | gundam | 6bit | 0.044 | 0.099 | 0.100 | 88.58 | 91.86 | 0.130 | [json](../bench/results/omnidocbench-v1.6.unlimited.Unlimited-OCR-6bit.gundam.json) |
 
-On v1.6 the toolkit fell back from its fast matcher on one page in the bf16 and 8-bit runs
-and on two in the 6-bit run, from its table matcher on one table in the bf16 run, and hit
-its page time limit on one page in the 6-bit run (`timeout_fallback_counts` in the file);
+The bf16 rows are at `2821e99`, the 8-bit and 6-bit rows at `a07b5fe`. On v1.6 the toolkit
+fell back from its fast matcher on one page in the 8-bit run and on two in the 6-bit run,
+from its table matcher on one table in the bf16 run, and hit its page time limit on one page
+in the bf16 and 6-bit runs (`timeout_fallback_counts` in the file);
 the v1.5 toolkit does not report this. The six DeepSeek runs (v1.0) are in the next section;
 each file also holds the per-document-type breakdowns.
 
