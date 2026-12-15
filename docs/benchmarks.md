@@ -583,7 +583,7 @@ checks that the app's default output is byte-identical to the committed fixtures
 
 ## OCR-2 bf16 on OmniDocBench
 
-DeepSeek-OCR-2 uses [OmniDocBench v1.5](https://github.com/deepseek-ai/DeepSeek-OCR-2)
+DeepSeek-OCR-2 uses [OmniDocBench v1.5](https://arxiv.org/abs/2601.20552)
 and the `mlx-community/DeepSeek-OCR-2-bf16` pack. The author's batch recipe uses the
 grounding prompt, 40-gram masking over 90 tokens with table-cell exemptions, and an
 8,192 generated-token cap. The Swift run uses the mlx-vlm 0.8.0 processor geometry,
@@ -597,8 +597,8 @@ preserves table HTML, and preserves block order on each independently generated 
 
 | Model | Dataset | Authors' text edit ↓ | Authors' table TEDS ↑ | Authors' reading order ↓ | Swift result |
 | --- | --- | ---: | ---: | ---: | --- |
-| DeepSeek-OCR-2 | v1.5 | 0.050 | 87.75 | 0.144 | Pending |
-| Unlimited-OCR-2 | v1.6 | 0.038 | 92.70 | 0.128 | Pending |
+| DeepSeek-OCR-2 | v1.5 | 0.048 | 87.75 | 0.057 | 0.0505 text edit, 87.69 TEDS, 0.0592 reading order |
+| Unlimited-OCR-2 | v1.6 | 0.038 | 89.60 | 0.128 | Pending |
 
 Both bf16 packs completed the one-page smoke on `PPT_1001115_eng_page_003.png`.
 The pack revisions are `9946f9ac306378a3e6a86cad7d7f8be8e536f092` (DeepSeek-OCR-2)
