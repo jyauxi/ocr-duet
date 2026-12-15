@@ -16,7 +16,9 @@ def pack_path(pack):
     if not pack:
         return ""
     repo, _, revision = pack.partition("@")
-    hub = Path(os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface")) / "hub"
+    default_home = Path.home() / ".cache" / "huggingface"
+    hf_home = Path(os.environ.get("HF_HOME") or default_home).expanduser()
+    hub = Path(os.environ.get("HF_HUB_CACHE") or hf_home / "hub").expanduser()
     snapshot = hub / ("models--" + repo.replace("/", "--")) / "snapshots" / revision
     return str(snapshot) if revision and (snapshot / "config.json").is_file() else "MISSING:" + pack
 

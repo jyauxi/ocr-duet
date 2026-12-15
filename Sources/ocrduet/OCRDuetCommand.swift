@@ -26,7 +26,8 @@ struct OCRDuetCommand: AsyncParsableCommand {
     var document: String?
 
     @Option(
-        help: "Model pack: deepseek | unlimited. Default: deepseek — except with --check, where omitting it runs BOTH models (the canary gate)."
+        help:
+            "Model: deepseek, unlimited, deepseek-ocr-2, or unlimited-ocr-2. Defaults to deepseek. With --check and no model, runs the two original models."
     )
     var model: OCRModelKind?
 

@@ -42,6 +42,20 @@ public struct OCRAuthorsEval: Sendable {
     }
 }
 
+extension OCRAuthorsEval.Settings {
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            prompt: try values.decode(String.self, forKey: .prompt),
+            ngramSize: try values.decode(Int.self, forKey: .ngramSize),
+            windowSize: try values.decode(Int.self, forKey: .windowSize),
+            exemptTokenIDs: try values.decode([Int].self, forKey: .exemptTokenIDs),
+            totalLength: try values.decode(Int.self, forKey: .totalLength),
+            generatedOnly: try values.decodeIfPresent(Bool.self, forKey: .generatedOnly) ?? false,
+            tileCap: try values.decode(Int.self, forKey: .tileCap))
+    }
+}
+
 extension OCRModelKind {
     func authorsEvalSettings(
         mode: OCRMode, prompt: String?, lookupTokenID: (String) -> Int?

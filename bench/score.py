@@ -427,7 +427,8 @@ def omnidoc_pages(ground_truth, manifest, version, metadata, run_dir):
         selected.append((page, output))
     if not selected:
         raise ValueError(f"OmniDocBench {version} has no ground-truth pages in this run")
-    if sample is not None and version != "v1.5" and len(selected) != sample:
+    score_subset = version == "v1.5" and metadata["benchmark"] == "omnidocbench"
+    if sample is not None and not score_subset and len(selected) != sample:
         raise ValueError(f"OmniDocBench {version} sample includes pages outside its ground truth")
     return selected
 
@@ -535,6 +536,7 @@ def score_omnidocbench(root, run_dir, metadata):
     pins = read_json(OMNIDOC_PIN)
     fields = {key: metadata[key] for key in OMNIDOC_FIELDS}
     settings = {key: metadata["settings"][key] for key in AUTHORS_SETTINGS}
+    settings["generatedOnly"] = metadata["settings"].get("generatedOnly", False)
     images = metadata["image_sha256"]
     sample = metadata.get("sample")
     if "sample" in metadata and (type(sample) is not int or sample <= 0 or sample != len(images)):

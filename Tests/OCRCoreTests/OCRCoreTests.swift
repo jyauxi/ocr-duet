@@ -326,6 +326,17 @@ private func scratchDirectory() throws -> URL {
         #expect(settings.tileCap == 32)
     }
 
+    @Test func legacySettingsDecodeAsPromptInclusive() throws {
+        let data = Data(
+            #"{"prompt":"document parsing.","ngramSize":35,"windowSize":128,"exemptTokenIDs":[],"totalLength":32768,"tileCap":32}"#
+                .utf8)
+        let stored = try JSONDecoder().decode(OCRAuthorsEval.Settings.self, from: data)
+        let current = try OCRModelKind.unlimited.authorsEvalSettings(mode: .gundam, prompt: nil) {
+            _ in nil
+        }
+        #expect(stored == current)
+    }
+
     @Test func ocr2SettingsUseTheirOwnOutputBudgetsAndTileCaps() throws {
         let deepseek = try OCRModelKind.deepseek2.authorsEvalSettings(mode: .gundam, prompt: nil) {
             $0 == "<td>" ? 128821 : 128822

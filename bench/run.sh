@@ -80,6 +80,7 @@ pack="$3"
 mode="$4"
 case "$benchmark" in fox|alice-scan|omnidocbench|omnidocbench-v1.0|omnidocbench-v1.5) ;; *) usage ;; esac
 case "$model" in deepseek|unlimited|deepseek-ocr-2|unlimited-ocr-2) ;; *) usage ;; esac
+case "$benchmark:$model" in fox:*-ocr-2|alice-scan:*-ocr-2) usage ;; esac
 case "$mode" in gundam|base) ;; *) usage ;; esac
 [[ "$pack" =~ ^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-][a-zA-Z0-9._-]*$ ]] || usage
 
