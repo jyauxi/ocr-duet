@@ -10,13 +10,9 @@
   The repo's job is to let a PR-473 reviewer clone it and check the branch, so every
   document here is written for a stranger, not for this machine.
 
-- **Pin:** `https://github.com/jyauxi/mlx-swift-lm` at
-  `revision: 2821e9972b08cfd6e216ae3a7891c141fe70efe4` — the fork's staging head for PR 473
-  review round 2: round 1's commits rebased on upstream `main` `191bdfa`, plus `b869231`,
-  `0f65f4f`, `124054c`, `220702a`, `e9d2336` and `2821e99`; the PR branch moves to it when
-  round 2 is sent. Held by
-  revision, not branch, while the PR is under review. Bump `PR_REVISION` in
-  `scripts/use-dependency.sh` to advance it.
+- **Pin on `ocr2-rows`:** stacked Unlimited-OCR-2 engine `f2e3326d1fe334553f33fdae138464be44f1f2ee`
+  on PR 473's round-2 `2821e99`. The public `main` branch pins `2821e99`.
+  Advance the OCR-2 pin with `scripts/use-dependency.sh` and run the gate.
 
 - **One gate, ten fixture rows (2026-09-15; the tenth since 2026-09-23).** `./scripts/gate.sh` reads
   `Fixtures/MANIFEST.json`: both packs, every registered prompt mode, DeepSeek grounding
@@ -53,17 +49,10 @@
 - DeepSeek-OCR runs `mlx-community/DeepSeek-OCR-4bit` (2.46 GB) since 2026-09-15; the
   mode selector still comes from the branch's registered 5-bit id (`registryID`).
 
-- **OCR-2 rows, local branch `ocr2-rows` (2026-11-18).** Two rows run the PR after 473:
-  `sample.deepseek-ocr-2` and `sample.unlimited-ocr-2`. Each pins its pack with the
-  manifest's new `pack` field, which the gate resolves from the Hugging Face cache and passes
-  as `--model-path`. The rows have no `python` reference, because `python-reference.py` runs
-  only the two PR 473 packs. The mlx-vlm 0.8.0 comparison is in the engine's notes.
-  - With the dependency `swift package edit`ed to the OCR-2 engine `c364343` (two commits on
-    PR 473's round 1 head `9931c80`), the gate is 12 PASS / 0 SKIP, every row byte-identical
-    to its blessing (2026-12-06). No row was re-blessed for the move from `dfa99d6`.
-  - `gate.sh` and `bless.sh` now read rows on 0x1F instead of tab: tab is IFS whitespace, so
-    a row with an empty middle field shifted its prompt and pack.
-  - The branch stays local until the OCR-2 engine is pushed.
+- **OCR-2 rows on `ocr2-rows`:** the sample page runs through both 8-bit v2 packs.
+  Each fixture selects an exact cache snapshot with the manifest's `pack` field. The
+  original ten fixture outputs come from `main`. For a v2 benchmark, select
+  `deepseek-ocr-2` or `unlimited-ocr-2` and pass the bf16 pack to `bench/run.sh`.
 
 ## Next
 

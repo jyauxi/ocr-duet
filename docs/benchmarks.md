@@ -579,3 +579,31 @@ checks that the app's default output is byte-identical to the committed fixtures
 - Published scores: Wei et al., *DeepSeek-OCR: Contexts Optical Compression*,
   [arXiv 2510.18234](https://arxiv.org/abs/2510.18234), Tables 2 and 3; Yin et al.,
   *Unlimited OCR Works*, [arXiv 2606.23050](https://arxiv.org/abs/2606.23050), Table 1.
+
+
+## OCR-2 bf16 on OmniDocBench
+
+DeepSeek-OCR-2 uses [OmniDocBench v1.5](https://github.com/deepseek-ai/DeepSeek-OCR-2)
+and the `mlx-community/DeepSeek-OCR-2-bf16` pack. The author's batch recipe uses the
+grounding prompt, 40-gram masking over 90 tokens with table-cell exemptions, and an
+8,192 generated-token cap. The Swift run uses the mlx-vlm 0.8.0 processor geometry,
+including its one-tile minimum. The authors' vLLM recipe sets two as its minimum.
+
+Unlimited-OCR-2 uses [OmniDocBench v1.6](https://arxiv.org/abs/2610.39308) and
+`mlx-community/Unlimited-OCR-2-bf16`. The Swift run uses the author's single-page
+35-gram and 128-token repetition window, page-layout prompt, and 20,000-token page cap
+from the published serving recipe. The scorer reads the `<PAGE>` and `<BLOCK>` grammar,
+preserves table HTML, and preserves block order on each independently generated page.
+
+| Model | Dataset | Authors' text edit ↓ | Authors' table TEDS ↑ | Authors' reading order ↓ | Swift result |
+| --- | --- | ---: | ---: | ---: | --- |
+| DeepSeek-OCR-2 | v1.5 | 0.050 | 87.75 | 0.144 | Pending |
+| Unlimited-OCR-2 | v1.6 | 0.038 | 92.70 | 0.128 | Pending |
+
+The local toolkit records table TEDS and edit-distance metrics. The papers report formula
+CDM in their overall scores, which this evaluation setup omits.
+
+```sh
+bench/run.sh omnidocbench-v1.5 deepseek-ocr-2 mlx-community/DeepSeek-OCR-2-bf16 gundam
+bench/run.sh omnidocbench unlimited-ocr-2 mlx-community/Unlimited-OCR-2-bf16 gundam
+```

@@ -1,17 +1,13 @@
 # CLAUDE.md — ocr-duet
 
 ## Hard invariant — the dependency IS the experiment
-This app exists to run the PR #473 branch of mlx-swift-lm end to end. Package.swift pins
-`https://github.com/jyauxi/mlx-swift-lm` at `revision:` — the exact fork commit PR 473 is
-opened from (`2821e99`), so a reviewer's clone runs what the PR proposes and no
-`swift package update` can move it. Never repoint it at upstream or at `stable` while
-PR 473 is open — garbage output here is SIGNAL (it caught a BOS regression once), not a
-demo bug to paper over. After the PR merges upstream, switch to
-`https://github.com/ml-explore/mlx-swift-lm` and delete this section.
-To pick up new commits on the branch, push to the fork first, then bump `PR_REVISION` in
-`scripts/use-dependency.sh`, re-run `scripts/use-dependency.sh fork`, and gate.
-`scripts/use-dependency.sh <fork|local|upstream>` does the switching; `swift package edit
-mlx-swift-lm --path ../mlx-swift-lm` is the working-tree option for iterating on a fix.
+
+This checkout is the `ocr2-rows` branch. It pins the stacked OCR-2 engine at
+`f2e3326d1fe334553f33fdae138464be44f1f2ee` so reviewers can reproduce the fixture output. On
+`main`, ocr-duet stays pinned to PR 473 at `2821e99` while review is open.
+Advance a pin via `PR_REVISION` in `scripts/use-dependency.sh`, run
+`scripts/use-dependency.sh fork`, then gate. For local engine changes, use
+`swift package edit mlx-swift-lm --path <engine-worktree>`.
 
 ## What this is
 A TWO-model demo — the name says so: OCR Duet puts DeepSeek-OCR and Unlimited-OCR side by
