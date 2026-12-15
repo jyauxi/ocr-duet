@@ -603,7 +603,9 @@ preserves table HTML, and preserves block order on each independently generated 
 Both bf16 packs completed the one-page smoke on `PPT_1001115_eng_page_003.png`.
 The pack revisions are `9946f9ac306378a3e6a86cad7d7f8be8e536f092` (DeepSeek-OCR-2)
 and `850d1e483f5a82a0597f0a45aac31b07ba840df2` (Unlimited-OCR-2).
-Both runs used engine `56d3e8ad` and greedy generation.
+Both runs used engine `56d3e8ad` and greedy generation. The CLI prints the model's
+default `8bit` display label. The resolved snapshot paths and safetensors headers
+identify the evaluated weights as bf16.
 
 | Pack | File | Bytes | SHA-256 |
 | --- | --- | ---: | --- |
