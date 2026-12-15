@@ -3,7 +3,7 @@
   "model": "deepseek",
   "pack": "mlx-community/DeepSeek-OCR-bf16",
   "mode": "base",
-  "ocrduet_commit": "2491eda6ea440c730462f3cfa8182c2de52be9d2",
+  "ocrduet_commit": "053384f0719269205d052f5e00625ca8f9c5be40",
   "pack_revision": "320479c70a9d235942d1bd55038184dc8630019b",
   "image_sha256": {
     "en_1.png": "390302ff62c2af1d259f67988dafac4f8d4a96b1fffbcc250c5aee9e2c2bf5ee",
@@ -119,53 +119,53 @@
     "en_98.png": "cb8428d9a052a3b376bc324b15e2e96aef8a9fc103612a308f85147b0e3600f2",
     "en_99.png": "a8ec1e9c47980d77a2d2bbaaff6030eb318ec3c8001c7a76bf0078472f4aade9"
   },
-  "date": "2026-12-10T08:36:13.531101+00:00",
+  "date": "2026-12-15T08:05:07.599929+00:00",
   "scores": {
     "all": {
       "pages": 112,
-      "precision": 0.9137396184254745,
-      "edit_distance": 0.07014983977886448
+      "precision": 0.9158289662614706,
+      "edit_distance": 0.07431753170748218
     },
     "subset_600_1300": {
       "pages": 100,
-      "precision": 0.9298694415805164,
-      "edit_distance": 0.06161418966389023
+      "precision": 0.9345405171241499,
+      "edit_distance": 0.060276055191528684
     },
     "buckets": {
       "600-700": {
         "pages": 7,
-        "precision": 0.9738377155895277,
-        "edit_distance": 0.0251181854233395
+        "precision": 0.9769372804496691,
+        "edit_distance": 0.024177379044759504
       },
       "700-800": {
         "pages": 28,
-        "precision": 0.9469919210962647,
-        "edit_distance": 0.04619641102932516
+        "precision": 0.9471357968640727,
+        "edit_distance": 0.04506955458236334
       },
       "800-900": {
         "pages": 28,
-        "precision": 0.9466102773237242,
-        "edit_distance": 0.06110525483757355
+        "precision": 0.9497706344638266,
+        "edit_distance": 0.05976345763762863
       },
       "900-1000": {
         "pages": 14,
-        "precision": 0.9477252279594982,
-        "edit_distance": 0.031388173259729424
+        "precision": 0.9545328785257169,
+        "edit_distance": 0.03234543197087163
       },
       "1000-1100": {
         "pages": 11,
-        "precision": 0.8936293965326012,
-        "edit_distance": 0.05675002499223726
+        "precision": 0.9083183881049338,
+        "edit_distance": 0.05287504571682859
       },
       "1100-1200": {
         "pages": 8,
-        "precision": 0.8492802417818003,
-        "edit_distance": 0.14221612405589074
+        "precision": 0.847728492608171,
+        "edit_distance": 0.14314540175028
       },
       "1200-1300": {
         "pages": 4,
-        "precision": 0.8142250264048168,
-        "edit_distance": 0.19493283278863355
+        "precision": 0.8413300406766113,
+        "edit_distance": 0.18585368980005487
       }
     }
   }

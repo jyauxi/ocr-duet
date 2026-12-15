@@ -36,9 +36,9 @@
 - **Accuracy benchmarks (2026-12-10), run by hand, not a gate.** `bench/` fetches Fox
   (English pages) and the Wikisource scan of the 1866 *Alice*, runs `ocrduet --out-dir`
   page by page (resumable) and scores with `bench/score.py`; results in `bench/results/`,
-  method and tables in [docs/benchmarks.md](docs/benchmarks.md). At `a07b5fe`: DeepSeek-OCR
-  `base` on Fox's 600–1300-token pages 93.0% against the paper's 95.5% (Table 2, Small);
-  `gundam` 95.5% (DeepSeek) and 96.3% (Unlimited); scanned Alice word recall 99.4% and 99.0%.
+  method and tables in [docs/benchmarks.md](docs/benchmarks.md). At `2821e99` (2026-12-15): DeepSeek-OCR
+  `base` on Fox's 600–1300-token pages 93.5% against the paper's 95.5% (Table 2, Small);
+  `gundam` 95.6% (DeepSeek) and 96.3% (Unlimited); scanned Alice word recall 99.3% and 99.0%.
   8-bit costs nothing; DeepSeek 4-bit costs 2.4 points in `base`, 0.5 in `gundam`.
   **OmniDocBench (2026-12-11):** `bench/run.sh omnidocbench|omnidocbench-v1.0` runs each
   model with its authors' evaluation settings (`ocrduet --authors-eval`) and `bench/score.py`
@@ -74,8 +74,6 @@
   regexes before loading, because swift-transformers drops them (Fox token counts were off
   until it did). The model's own tokenizer is not patched; whether any prompt here contains
   a character those patterns would split on was not checked. (2026-12-10)
-- Fox and Alice were last run at `a07b5fe`/`4de96de`, before the pin moved to `2821e99`
-  (Pillow's pixels); their full-size runs at `2821e99` are still to be made. (2026-12-15)
 - Benchmark speed: estimated at about 3 s a page before the runs; measured 3–8 s a Fox page alone on the
   machine, more when two runs share it. Not tuned. (2026-12-10)
 - `--out-dir` and `--count-tokens` edges left open (2026-12-10 review): a resumed benchmark
@@ -86,17 +84,6 @@
 - The benchmark pages are scored by our reading of Fox's script and of the Wikisource
   templates; Fox's ground truth and the paper's output format do not fully match, so its
   numbers and ours both understate the models. (2026-12-10)
-- OmniDocBench: DeepSeek-OCR bf16 `gundam` scores 0.010 (English) and 0.028 (Chinese) worse
-  overall than its paper's Gundam row, most of it in text and Chinese formulas, while `base`
-  matches the Small row to within 0.001. Investigated 2026-12-13: 227 of v1.0's images are
-  low-resolution copies of v1.6's; read sharp, `gundam` reaches 0.136 / 0.203 and its text
-  is within 0.009 of the paper. mlx-vlm 0.8.0 on all 981 pages (one-off, same settings):
-  0.133 / 0.190 overall, matching the paper on text and tables, so most of the gap is in the
-  port, largest on the 227 small pages; image preparation (Core Image against PIL) is the
-  suspect.
-  Next step: prepare `gundam`'s views with PIL's bicubic resize in the engine (upstream
-  mlx-swift-lm now has an exact port of it), then compare the gate's parity and these pages
-  again; the same change may narrow the Fox `base` gap (93.0% against 95.5%). (2026-12-13)
 - OmniDocBench speed: no run had the machine to itself (an Android emulator, other runs'
   scoring and other projects' builds beside them), so no time is clean; DeepSeek `base` runs
   took 1.7 to 4.9 hours (not the 1.5 estimated), most of it on newspaper pages that repeat
@@ -127,7 +114,8 @@
 - 2026-12-15 — **Full-size OmniDocBench runs made again at `2821e99`**: DeepSeek `gundam`
   now matches mlx-vlm 0.8.0 (0.134 / 0.186 against 0.133 / 0.190, was 0.137 / 0.209), `base`
   0.221 / 0.268 (was 0.222 / 0.285); Unlimited's tables reach its paper (v1.6 TEDS 89.85,
-  was 89.41). Fox and Alice not yet run again.
+  was 89.41). Fox and Alice full-size at `2821e99` moved by under a point (DeepSeek Fox
+  `base` 93.0% → 93.5%); the DeepSeek `gundam` gap investigated on 2026-12-13 is closed.
 - 2026-12-14 — **Pin moved to `2821e99`, every changed row re-blessed**: the processor reads
   each image's RGB bytes and resizes with Pillow's bicubic, as mlx-vlm does, instead of Core
   Image. Every row's distance to mlx-vlm 0.8.0 fell or held; three rows now match it. The

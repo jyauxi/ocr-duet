@@ -26,10 +26,11 @@ scores.
 All runs were made on one Mac: Apple M4 Max, macOS 27.2.1 (26B131), Xcode 27.2 (27B52),
 Swift 6.4.2.
 
-Fox and Alice were measured on 2026-12-10, before the switch to Pillow's pixels, and have not
-been run again since. The `base` runs are at the pinned engine commit `a07b5fe`; the
-`gundam` and Alice runs were made at `4de96de`, and `a07b5fe` changes only how `base` resizes
-a single page, so they stand (the gate's `gundam` rows are byte-identical across the two).
+Fox and Alice's full-size (bf16) runs were made on 2026-12-15 at the pinned engine commit
+`2821e99` (ocr-duet `053384f`). Their 8-bit, 6-bit and 4-bit runs are from 2026-12-10, before
+the switch to Pillow's pixels: the `base` runs at `a07b5fe`, the `gundam` and Alice runs at
+`4de96de` (`a07b5fe` changes only how `base` resizes a single page). The switch moved the
+full-size scores by less than a point.
 OmniDocBench's full-size runs were made on 2026-12-14 and 15 at the pinned engine commit
 `2821e99` (ocr-duet `ab0e1c6`). The 8-bit, 6-bit and 4-bit runs were made from 2026-12-10
 to 12 at `a07b5fe`, which prepared images with Core Image instead of Pillow's pixels: the
@@ -38,7 +39,7 @@ Unlimited runs at ocr-duet commit `1ff000d`, the DeepSeek runs at
 [`bench/results/`](../bench/results/).
 
 **In short.** On the one row the paper lets us check, the port scores a few points below the
-authors (93.0% against about 95.5% over the same 100 pages), and the gap widens on the
+authors (93.5% against about 95.5% over the same 100 pages), and the gap widens on the
 densest pages. The tiled `gundam` mode, which the paper does not report on Fox, scores 95–96%
 for both models. On a real scanned book both models read 99% of the words. Shrinking the
 weights to 8-bit costs nothing measurable; DeepSeek's 4-bit pack costs about 2.5 points in
@@ -59,20 +60,21 @@ in the page's ground truth.
 
 | Text tokens | Pages | Paper (Small, 100 vision tokens) | This port, bf16 | 8-bit | 4-bit |
 |---|---|---|---|---|---|
-| 600-700 | 7 | 98.5% | 97.4% | 97.9% | 96.4% |
+| 600-700 | 7 | 98.5% | 97.7% | 97.9% | 96.4% |
 | 700-800 | 28 | 97.3% | 94.7% | 94.7% | 93.1% |
-| 800-900 | 28 | 96.8% | 94.7% | 94.7% | 93.2% |
-| 900-1000 | 14 | 96.8% | 94.8% | 94.8% | 93.7% |
-| 1000-1100 | 11 | 91.5% | 89.4% | 89.5% | 83.2% |
-| 1100-1200 | 8 | 89.8% | 84.9% | 87.4% | 82.8% |
-| 1200-1300 | 4 | 87.1% | 81.4% | 78.8% | 69.4% |
-| 600-1300 | 100 | — | 93.0% | 93.1% | 90.6% |
+| 800-900 | 28 | 96.8% | 95.0% | 94.7% | 93.2% |
+| 900-1000 | 14 | 96.8% | 95.5% | 94.8% | 93.7% |
+| 1000-1100 | 11 | 91.5% | 90.8% | 89.5% | 83.2% |
+| 1100-1200 | 8 | 89.8% | 84.8% | 87.4% | 82.8% |
+| 1200-1300 | 4 | 87.1% | 84.1% | 78.8% | 69.4% |
+| 600-1300 | 100 | — | 93.5% | 93.1% | 90.6% |
 
 The paper's per-bucket numbers, weighted by its page counts, average 95.5%; it does not
 print an overall figure. The port's gap is 1 point on the shortest pages and grows to about
-6 on the longest, where the 100 vision tokens hold the most text each. Until `a07b5fe` the
+3–5 on the longest, where the 100 vision tokens hold the most text each. Until `a07b5fe` the
 port letterboxed the page into the 640² view where the reference stretches it, which cost
-1.2 points overall and 6 on the longest pages (91.8% before). The rest is not explained:
+1.2 points overall and 6 on the longest pages (91.8% before; 93.0% after it, at `a07b5fe`).
+The bf16 column is at `2821e99`, the 8-bit and 4-bit columns at `a07b5fe`. The rest is not explained:
 missed words on these pages are mostly line-end hyphens joined, case and punctuation, and
 footnote marks written as LaTeX, which the paper's caveat below also covers.
 
@@ -84,16 +86,16 @@ rows have no published counterpart.
 
 | Model | Mode | Pack | 600-1300 precision | 600-1300 edit dist. | All 112 precision | All 112 edit dist. |
 |---|---|---|---|---|---|---|
-| deepseek | base | bf16 | 93.0% | 0.062 | 91.4% | 0.070 |
+| deepseek | base | bf16 | 93.5% | 0.060 | 91.6% | 0.074 |
 | deepseek | base | 8bit | 93.1% | 0.064 | 91.2% | 0.077 |
 | deepseek | base | 4bit | 90.6% | 0.095 | 87.9% | 0.118 |
-| deepseek | gundam | bf16 | 95.5% | 0.038 | 95.1% | 0.037 |
+| deepseek | gundam | bf16 | 95.6% | 0.037 | 95.2% | 0.037 |
 | deepseek | gundam | 8bit | 95.4% | 0.038 | 95.0% | 0.037 |
 | deepseek | gundam | 4bit | 95.0% | 0.047 | 94.7% | 0.047 |
-| unlimited | base | bf16 | 92.7% | 0.088 | 89.1% | 0.127 |
+| unlimited | base | bf16 | 92.4% | 0.107 | 90.1% | 0.136 |
 | unlimited | base | 8bit | 92.9% | 0.086 | 89.7% | 0.118 |
 | unlimited | base | 6bit | 93.1% | 0.078 | 89.9% | 0.111 |
-| unlimited | gundam | bf16 | 96.3% | 0.036 | 95.7% | 0.041 |
+| unlimited | gundam | bf16 | 96.3% | 0.036 | 95.6% | 0.042 |
 | unlimited | gundam | 8bit | 96.3% | 0.036 | 95.7% | 0.041 |
 | unlimited | gundam | 6bit | 96.3% | 0.036 | 95.8% | 0.036 |
 
@@ -104,20 +106,21 @@ edit distance (lower is better), averaged over pages.
 
 | Model | Pack | Word recall | Edit distance |
 |---|---|---|---|
-| deepseek | bf16 | 99.4% | 0.0017 |
+| deepseek | bf16 | 99.3% | 0.0017 |
 | deepseek | 8bit | 99.4% | 0.0016 |
 | deepseek | 4bit | 99.2% | 0.0027 |
-| unlimited | bf16 | 99.0% | 0.0061 |
+| unlimited | bf16 | 99.0% | 0.0068 |
 | unlimited | 8bit | 99.0% | 0.0062 |
 | unlimited | 6bit | 99.0% | 0.0066 |
 
-More than half the pages of every run (105 to 113 of 192) are read without a single
+The bf16 rows are at `2821e99`, the others at `4de96de`. More than half the pages of every
+run (105 to 116 of 192) are read without a single
 difference after normalisation. Unlimited-OCR's lower average comes almost entirely from
 one page: scan page 111 (printed page 91), where the Cheshire Cat's dialogue is printed
 inside the frame of an illustration and the model labels the whole region as an image, so it
 returns 6 of the page's 61 words. Without that page
-its recall is 99.5%. The pages both models miss most are scan page 57, the Mouse's tale set as a
-winding tail, and scan page 123, verse under an illustration.
+its recall is 99.5%. The page both models miss most is scan page 57, the Mouse's tale set as a
+winding tail.
 
 ### OmniDocBench: Unlimited-OCR against its paper
 

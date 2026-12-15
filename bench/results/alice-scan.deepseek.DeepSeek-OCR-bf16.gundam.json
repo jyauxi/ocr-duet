@@ -3,7 +3,7 @@
   "model": "deepseek",
   "pack": "mlx-community/DeepSeek-OCR-bf16",
   "mode": "gundam",
-  "ocrduet_commit": "5c02c5c3a7ecd773570ca5a1e44a2fdebeb9f961",
+  "ocrduet_commit": "053384f0719269205d052f5e00625ca8f9c5be40",
   "pack_revision": "320479c70a9d235942d1bd55038184dc8630019b",
   "image_sha256": {
     "page-021.jpg": "f9c9d942ff8ac37263dff4e792c10a9104cf93612fb4fbd612908901ac0fb453",
@@ -199,12 +199,12 @@
     "page-211.jpg": "bfd9ab7d7700df57c52bc623744544ef1bb711e8139eae6d042793414c4eac34",
     "page-212.jpg": "6961afc8352d32369b0d622d029b951323ccb458544972d72eeec79bfbd830b3"
   },
-  "date": "2026-12-10T03:45:10.389400+00:00",
+  "date": "2026-12-15T09:09:57.839935+00:00",
   "scores": {
     "overall": {
       "pages": 192,
-      "word_recall": 0.9937085316365585,
-      "edit_distance": 0.0016723151984074068
+      "word_recall": 0.9933419173792513,
+      "edit_distance": 0.0016719901682447972
     },
     "pages": {
       "page-021": {
@@ -285,7 +285,7 @@
       },
       "page-040": {
         "word_recall": 0.9930555555555556,
-        "edit_distance": 0.0012674271229404308
+        "edit_distance": 0.0025348542458808617
       },
       "page-041": {
         "word_recall": 1.0,
@@ -304,8 +304,8 @@
         "edit_distance": 0.0
       },
       "page-045": {
-        "word_recall": 0.9938271604938271,
-        "edit_distance": 0.0010976948408342481
+        "word_recall": 0.9876543209876543,
+        "edit_distance": 0.0021953896816684962
       },
       "page-046": {
         "word_recall": 0.9900990099009901,
@@ -324,8 +324,8 @@
         "edit_distance": 0.011976047904191617
       },
       "page-050": {
-        "word_recall": 0.9947089947089947,
-        "edit_distance": 0.0010416666666666667
+        "word_recall": 1.0,
+        "edit_distance": 0.0
       },
       "page-051": {
         "word_recall": 0.9932885906040269,
@@ -344,8 +344,8 @@
         "edit_distance": 0.0011037527593818985
       },
       "page-055": {
-        "word_recall": 1.0,
-        "edit_distance": 0.0
+        "word_recall": 0.9714285714285714,
+        "edit_distance": 0.004739336492890996
       },
       "page-056": {
         "word_recall": 1.0,
@@ -400,8 +400,8 @@
         "edit_distance": 0.003129890453834116
       },
       "page-069": {
-        "word_recall": 0.9940119760479041,
-        "edit_distance": 0.0011627906976744186
+        "word_recall": 1.0,
+        "edit_distance": 0.0
       },
       "page-070": {
         "word_recall": 0.9938271604938271,
@@ -428,8 +428,8 @@
         "edit_distance": 0.0
       },
       "page-076": {
-        "word_recall": 0.994475138121547,
-        "edit_distance": 0.001059322033898305
+        "word_recall": 1.0,
+        "edit_distance": 0.0
       },
       "page-077": {
         "word_recall": 0.9893617021276596,
@@ -464,16 +464,16 @@
         "edit_distance": 0.0
       },
       "page-085": {
-        "word_recall": 1.0,
-        "edit_distance": 0.0
+        "word_recall": 0.9436619718309859,
+        "edit_distance": 0.011267605633802818
       },
       "page-086": {
-        "word_recall": 0.9714285714285714,
-        "edit_distance": 0.008241758241758242
+        "word_recall": 0.9428571428571428,
+        "edit_distance": 0.011019283746556474
       },
       "page-087": {
-        "word_recall": 0.9937888198757764,
-        "edit_distance": 0.0010869565217391304
+        "word_recall": 1.0,
+        "edit_distance": 0.0
       },
       "page-088": {
         "word_recall": 0.9880239520958084,
@@ -521,7 +521,7 @@
       },
       "page-099": {
         "word_recall": 0.9939393939393939,
-        "edit_distance": 0.0034482758620689655
+        "edit_distance": 0.0023014959723820483
       },
       "page-100": {
         "word_recall": 0.9934640522875817,
@@ -536,8 +536,8 @@
         "edit_distance": 0.0
       },
       "page-103": {
-        "word_recall": 0.9878048780487805,
-        "edit_distance": 0.002280501710376283
+        "word_recall": 0.9939024390243902,
+        "edit_distance": 0.001141552511415525
       },
       "page-104": {
         "word_recall": 0.9885057471264368,
@@ -608,8 +608,8 @@
         "edit_distance": 0.0
       },
       "page-121": {
-        "word_recall": 1.0,
-        "edit_distance": 0.0
+        "word_recall": 0.9928057553956835,
+        "edit_distance": 0.00261437908496732
       },
       "page-122": {
         "word_recall": 0.9795918367346939,
@@ -617,11 +617,11 @@
       },
       "page-123": {
         "word_recall": 0.9444444444444444,
-        "edit_distance": 0.012861736334405145
+        "edit_distance": 0.00964630225080386
       },
       "page-124": {
-        "word_recall": 0.9933333333333333,
-        "edit_distance": 0.0023952095808383233
+        "word_recall": 1.0,
+        "edit_distance": 0.0
       },
       "page-125": {
         "word_recall": 0.9937888198757764,
@@ -676,8 +676,8 @@
         "edit_distance": 0.014492753623188406
       },
       "page-138": {
-        "word_recall": 0.9935483870967742,
-        "edit_distance": 0.0034924330616996507
+        "word_recall": 1.0,
+        "edit_distance": 0.0
       },
       "page-139": {
         "word_recall": 1.0,
@@ -732,8 +732,8 @@
         "edit_distance": 0.0
       },
       "page-152": {
-        "word_recall": 1.0,
-        "edit_distance": 0.0
+        "word_recall": 0.9803921568627451,
+        "edit_distance": 0.0035335689045936395
       },
       "page-153": {
         "word_recall": 1.0,
@@ -780,8 +780,8 @@
         "edit_distance": 0.0035885167464114833
       },
       "page-164": {
-        "word_recall": 0.9777777777777777,
-        "edit_distance": 0.0036101083032490976
+        "word_recall": 1.0,
+        "edit_distance": 0.0
       },
       "page-165": {
         "word_recall": 1.0,
@@ -824,8 +824,8 @@
         "edit_distance": 0.0
       },
       "page-175": {
-        "word_recall": 0.9933774834437086,
-        "edit_distance": 0.002317497103128621
+        "word_recall": 0.9801324503311258,
+        "edit_distance": 0.004624277456647399
       },
       "page-176": {
         "word_recall": 0.9939393939393939,
@@ -833,7 +833,7 @@
       },
       "page-177": {
         "word_recall": 0.9814814814814815,
-        "edit_distance": 0.003629764065335753
+        "edit_distance": 0.0036429872495446266
       },
       "page-178": {
         "word_recall": 1.0,
@@ -844,12 +844,12 @@
         "edit_distance": 0.0
       },
       "page-180": {
-        "word_recall": 0.9285714285714286,
-        "edit_distance": 0.01584786053882726
+        "word_recall": 0.9489795918367347,
+        "edit_distance": 0.012658227848101266
       },
       "page-181": {
         "word_recall": 0.9868421052631579,
-        "edit_distance": 0.006802721088435374
+        "edit_distance": 0.004524886877828055
       },
       "page-182": {
         "word_recall": 0.9894736842105263,
@@ -884,8 +884,8 @@
         "edit_distance": 0.0
       },
       "page-190": {
-        "word_recall": 0.9912280701754386,
-        "edit_distance": 0.003134796238244514
+        "word_recall": 0.9824561403508771,
+        "edit_distance": 0.004702194357366771
       },
       "page-191": {
         "word_recall": 0.9847328244274809,
@@ -904,12 +904,12 @@
         "edit_distance": 0.0011507479861910242
       },
       "page-195": {
-        "word_recall": 0.9927536231884058,
-        "edit_distance": 0.0012706480304955528
+        "word_recall": 1.0,
+        "edit_distance": 0.0
       },
       "page-196": {
-        "word_recall": 0.9811320754716981,
-        "edit_distance": 0.007029876977152899
+        "word_recall": 0.9905660377358491,
+        "edit_distance": 0.0017574692442882249
       },
       "page-197": {
         "word_recall": 1.0,
@@ -920,8 +920,8 @@
         "edit_distance": 0.0
       },
       "page-199": {
-        "word_recall": 1.0,
-        "edit_distance": 0.0
+        "word_recall": 0.9925925925925926,
+        "edit_distance": 0.0012004801920768306
       },
       "page-200": {
         "word_recall": 0.9932432432432432,
@@ -936,8 +936,8 @@
         "edit_distance": 0.0
       },
       "page-203": {
-        "word_recall": 0.9801980198019802,
-        "edit_distance": 0.004210526315789474
+        "word_recall": 0.9900990099009901,
+        "edit_distance": 0.002109704641350211
       },
       "page-204": {
         "word_recall": 0.9841269841269841,
@@ -968,8 +968,8 @@
         "edit_distance": 0.0
       },
       "page-211": {
-        "word_recall": 0.9940476190476191,
-        "edit_distance": 0.0010111223458038423
+        "word_recall": 0.9880952380952381,
+        "edit_distance": 0.0020242914979757085
       },
       "page-212": {
         "word_recall": 0.9936305732484076,
