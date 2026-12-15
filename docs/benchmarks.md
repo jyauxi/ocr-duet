@@ -600,6 +600,11 @@ preserves table HTML, and preserves block order on each independently generated 
 | DeepSeek-OCR-2 | v1.5 | 0.050 | 87.75 | 0.144 | Pending |
 | Unlimited-OCR-2 | v1.6 | 0.038 | 92.70 | 0.128 | Pending |
 
+Both bf16 packs completed the one-page smoke on `PPT_1001115_eng_page_003.png`.
+The pack revisions are `9946f9ac306378a3e6a86cad7d7f8be8e536f092` (DeepSeek-OCR-2)
+and `850d1e483f5a82a0597f0a45aac31b07ba840df2` (Unlimited-OCR-2).
+Both runs used engine `56d3e8ad` and greedy generation.
+
 The local toolkit records table TEDS and edit-distance metrics. The papers report formula
 CDM in their overall scores, which this evaluation setup omits.
 
