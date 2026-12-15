@@ -17,7 +17,7 @@ let package = Package(
         // before changing this line by hand.
         .package(
             url: "https://github.com/jyauxi/mlx-swift-lm",
-            revision: "f2e3326d1fe334553f33fdae138464be44f1f2ee"),
+            revision: "56d3e8ad2a873072d0722f3762534e108f977fda"),
         // Tokenizer implementation: mlx-swift-lm 3.x abstracts tokenization behind
         // MLXLMCommon.TokenizerLoader; the concrete loader comes from swift-transformers
         // (same floor as the branch's IntegrationTesting project).
