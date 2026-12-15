@@ -10,7 +10,7 @@
   The repo's job is to let a PR-473 reviewer clone it and check the branch, so every
   document here is written for a stranger, not for this machine.
 
-- **Pin on `ocr2-rows`:** stacked Unlimited-OCR-2 engine `56d3e8ad2a873072d0722f3762534e108f977fda`
+- **Pin on `ocr2-rows`:** stacked Unlimited-OCR-2 engine `072dc77606a50036fccf429f794f0c9480ce5370`
   on PR 473's round-2 `2821e99`. The public `main` branch pins `2821e99`.
   Advance the OCR-2 pin with `scripts/use-dependency.sh` and run the gate.
 

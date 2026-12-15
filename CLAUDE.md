@@ -3,7 +3,7 @@
 ## Hard invariant — the dependency IS the experiment
 
 This checkout is the `ocr2-rows` branch. It pins the stacked OCR-2 engine at
-`56d3e8ad2a873072d0722f3762534e108f977fda` so reviewers can reproduce the fixture output. On
+`072dc77606a50036fccf429f794f0c9480ce5370` so reviewers can reproduce the fixture output. On
 `main`, ocr-duet stays pinned to PR 473 at `2821e99` while review is open.
 Advance a pin via `PR_REVISION` in `scripts/use-dependency.sh`, run
 `scripts/use-dependency.sh fork`, then gate. For local engine changes, use
