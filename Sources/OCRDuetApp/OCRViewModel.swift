@@ -74,8 +74,8 @@ final class OCRViewModel {
     /// Run button: DeepSeek OCRs the displayed page; Unlimited starts the fused job.
     func start() {
         switch model {
-        case .deepseek: startPage()
-        case .unlimited: startFused()
+        case .deepseek, .deepseek2: startPage()
+        case .unlimited, .unlimited2: startFused()
         }
     }
 

@@ -9,14 +9,20 @@
 import CoreGraphics
 import CoreImage
 import Foundation
+import Hub
 import MLXLMCommon
 import MLXVLM
 import PDFKit
+import Tokenizers
 
-/// The two model packs this demo exercises.
+/// The model families the CLI can exercise.
 public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
     case deepseek
     case unlimited
+    case deepseek2 = "deepseek-ocr-2"
+    case unlimited2 = "unlimited-ocr-2"
+
+    public static let demoModels: [Self] = [.deepseek, .unlimited]
 
     public var id: String { rawValue }
 
@@ -24,6 +30,8 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .deepseek: "DeepSeek-OCR 4bit"
         case .unlimited: "Unlimited-OCR 6bit"
+        case .deepseek2: "DeepSeek-OCR-2 8bit"
+        case .unlimited2: "Unlimited-OCR-2 8bit"
         }
     }
 
@@ -36,6 +44,8 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .deepseek: "mlx-community/DeepSeek-OCR-4bit"
         case .unlimited: "mlx-community/Unlimited-OCR-6bit"
+        case .deepseek2: "mlx-community/DeepSeek-OCR-2-8bit"
+        case .unlimited2: "mlx-community/Unlimited-OCR-2-8bit"
         }
     }
 
@@ -45,6 +55,8 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .deepseek: "OCRDUET_DEEPSEEK_PATH"
         case .unlimited: "OCRDUET_UNLIMITED_PATH"
+        case .deepseek2: "OCRDUET_DEEPSEEK2_PATH"
+        case .unlimited2: "OCRDUET_UNLIMITED2_PATH"
         }
     }
 
@@ -75,6 +87,7 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .deepseek: 2_460_000_000
         case .unlimited: 3_200_000_000
+        case .deepseek2, .unlimited2: 4_100_000_000
         }
     }
 
@@ -145,6 +158,8 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .deepseek: "mlx-community/DeepSeek-OCR-5bit"
         case .unlimited: "mlx-community/Unlimited-OCR-6bit"
+        case .deepseek2: "mlx-community/DeepSeek-OCR-2-8bit"
+        case .unlimited2: "mlx-community/Unlimited-OCR-2-8bit"
         }
     }
 
@@ -208,6 +223,9 @@ public enum OCRError: LocalizedError {
     case packMissing(URL)
     case overrideMissing(String, URL)
     case invalidHubID(String)
+    case tokenizerSnapshotMissing(String)
+    case authorsEvalMissingToken(String)
+    case authorsEvalMissingEOS
 
     public var errorDescription: String? {
         switch self {
@@ -219,7 +237,67 @@ public enum OCRError: LocalizedError {
             "\(origin) points at \(url.path), which does not exist"
         case .invalidHubID(let id):
             "Invalid Hugging Face repository id: '\(id)'. Expected 'namespace/name'."
+        case .tokenizerSnapshotMissing(let id):
+            "No cached tokenizer snapshot for \(id). Use --model-path to point to a local pack."
+        case .authorsEvalMissingToken(let token):
+            "The pack's tokenizer lacks the token '\(token)' required by --authors-eval."
+        case .authorsEvalMissingEOS:
+            "The pack has no end-of-sequence token for --authors-eval."
         }
+    }
+}
+
+/// Counts raw text with the pack's tokenizer, including its configured special tokens.
+public struct OCRTokenCounter: Sendable {
+    private let tokenizer: any Tokenizers.Tokenizer
+
+    /// Loads only the tokenizer from a local pack or an existing Hub snapshot.
+    public static func load(
+        _ kind: OCRModelKind = .deepseek,
+        directory: URL? = nil
+    ) async throws -> Self {
+        let tokenizerDirectory: URL
+        switch try kind.resolveSource(explicitDirectory: directory) {
+        case .directory(let directory):
+            tokenizerDirectory = directory
+        case .hub(let id):
+            guard let snapshot = HubDownloader.cachedSnapshot(for: id) else {
+                throw OCRError.tokenizerSnapshotMissing(id)
+            }
+            tokenizerDirectory = snapshot
+        }
+        let configuration = LanguageModelConfigurationFromHub(modelFolder: tokenizerDirectory)
+        guard let tokenizerConfig = try await configuration.tokenizerConfig else {
+            throw Tokenizers.TokenizerError.missingConfig
+        }
+        let tokenizerData = try await configuration.tokenizerData
+        var data = tokenizerData.dictionary(or: [:])
+        if let preTokenizer = data["pre_tokenizer"] {
+            data["pre_tokenizer"] = escapeSplitNewlines(preTokenizer)
+        }
+        return Self(tokenizer: try AutoTokenizer.from(
+            tokenizerConfig: tokenizerConfig, tokenizerData: Config(data)))
+    }
+
+    /// swift-transformers drops literal newlines in character classes, causing counts to
+    /// disagree with the Hugging Face tokenizer used for the paper's token buckets.
+    static func escapeSplitNewlines(_ preTokenizer: Config) -> Config {
+        guard var fields = preTokenizer.dictionary() else { return preTokenizer }
+        if fields["type"] == "Split", var pattern = fields["pattern"]?.dictionary(),
+            let regex = pattern["Regex"]?.string()
+        {
+            pattern["Regex"] = Config(regex
+                .replacingOccurrences(of: "\r", with: #"\r"#, options: .literal)
+                .replacingOccurrences(of: "\n", with: #"\n"#, options: .literal))
+            fields["pattern"] = Config(pattern)
+        } else if fields["type"] == "Sequence", let children = fields["pretokenizers"]?.array() {
+            fields["pretokenizers"] = Config(children.map(escapeSplitNewlines))
+        }
+        return Config(fields)
+    }
+
+    public func count(in text: String) -> Int {
+        tokenizer.encode(text: text, addSpecialTokens: true).count
     }
 }
 
@@ -310,6 +388,22 @@ public struct OCRPipeline: Sendable {
         self.container = container
     }
 
+    /// Resolve the settings against the tokenizer of the loaded pack.
+    public func authorsEval(mode: OCRMode, prompt: String? = nil) async throws -> OCRAuthorsEval {
+        let tokenizer = await container.tokenizer
+        let settings = try kind.authorsEvalSettings(mode: mode, prompt: prompt) { token in
+            guard let id = tokenizer.convertTokenToId(token),
+                tokenizer.convertIdToToken(id) == token
+            else { return nil }
+            return id
+        }
+        let configuration = await container.configuration
+        guard let eosTokenID = tokenizer.eosTokenId ?? configuration.eosTokenIds.min() else {
+            throw OCRError.authorsEvalMissingEOS
+        }
+        return OCRAuthorsEval(settings: settings, eosTokenID: eosTokenID, kind: kind)
+    }
+
     /// Number of pages in the PDF (0 if unreadable — callers that need an error
     /// should render instead).
     public static func pageCount(of url: URL) -> Int {
@@ -393,44 +487,46 @@ public struct OCRPipeline: Sendable {
         pageIndex: Int? = nil,
         mode: OCRMode = .gundam,
         prompt: String? = nil,
-        maxTokens: Int = 8192
+        maxTokens: Int = 8192,
+        authorsEval: OCRAuthorsEval? = nil
     ) -> AsyncThrowingStream<String, Error> {
+        Self.flattenPages(transcribePages(
+            documentAt: url, pageIndex: pageIndex, mode: mode, prompt: prompt,
+            maxTokens: maxTokens, authorsEval: authorsEval))
+    }
+
+    /// Streams page boundaries and text with zero-based document indices.
+    /// With an output directory, completed files are reused and their text is streamed.
+    public func transcribePages(
+        documentAt url: URL,
+        pageIndex: Int? = nil,
+        mode: OCRMode = .gundam,
+        prompt: String? = nil,
+        maxTokens: Int = 8192,
+        outputDirectory: URL? = nil,
+        authorsEval: OCRAuthorsEval? = nil,
+        onSkip: @escaping @Sendable (String) -> Void = { _ in }
+    ) -> AsyncThrowingStream<OCRPageEvent, Error> {
         let kind = kind
         let container = container
-        let prompt = prompt ?? kind.registeredDefaultPrompt
-        return AsyncThrowingStream { continuation in
-            let task = Task {
-                do {
-                    let document = try OCRDocument(url: url)
-                    let indices = pageIndex.map { [$0] } ?? Array(0 ..< document.pageCount)
-                    guard !indices.isEmpty else { throw OCRError.emptyDocument(url) }
-                    for (ordinal, index) in indices.enumerated() {
-                        try Task.checkCancellation()
-                        if ordinal > 0 {
-                            continuation.yield(Self.pageSeparator(pageNumber: ordinal + 1))
-                        }
-                        let page = try document.pageInput(at: index)
-                        // processing: .init() — keep native resolution; the
-                        // processor's own contain-resize/tiling is the pipeline.
-                        // ChatSession's default would shrink pages to 512².
-                        let session = ChatSession(
-                            container,
-                            generateParameters: GenerateParameters(
-                                maxTokens: maxTokens, temperature: 0),
-                            processing: .init(),
-                            additionalContext: kind.additionalContext(mode: mode))
-                        let stream = session.streamResponse(to: prompt, images: [page])
-                        for try await chunk in stream {
-                            try Task.checkCancellation()
-                            continuation.yield(chunk)
-                        }
-                    }
-                    continuation.finish()
-                } catch {
-                    continuation.finish(throwing: error)
-                }
-            }
-            continuation.onTermination = { _ in task.cancel() }
+        let prompt = authorsEval?.settings.prompt ?? prompt ?? kind.registeredDefaultPrompt
+        let maxTokens = authorsEval?.settings.totalLength ?? maxTokens
+        var context = kind.additionalContext(mode: mode)
+        if mode == .gundam, let authorsEval, kind != .unlimited {
+            context[DeepseekOCRProcessor.maxNumTilesContextKey] = authorsEval.settings.tileCap
+        }
+        return OCRPageOutput.stream(
+            documentAt: url, pageIndex: pageIndex, outputDirectory: outputDirectory, onSkip: onSkip
+        ) { [context] document, index in
+            let page = try document.pageInput(at: index)
+            // Keep native resolution for the processor's own resizing and tiling.
+            let session = ChatSession(
+                container,
+                generateParameters: GenerateParameters(maxTokens: maxTokens, temperature: 0),
+                components: authorsEval?.components ?? .init(),
+                processing: .init(),
+                additionalContext: context)
+            return session.streamResponse(to: prompt, images: [page])
         }
     }
 

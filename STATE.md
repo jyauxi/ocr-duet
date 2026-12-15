@@ -11,9 +11,10 @@
   document here is written for a stranger, not for this machine.
 
 - **Pin:** `https://github.com/jyauxi/mlx-swift-lm` at
-  `revision: 9931c804eb08fd006b13b3e6cd7bc76c85be9800` — the head of
-  `feature/deepseek-unlimited-ocr` and the fork commit PR 473 is open from (review round 1,
-  published 2026-12-05). Held by
+  `revision: 2821e9972b08cfd6e216ae3a7891c141fe70efe4` — the fork's staging head for PR 473
+  review round 2: round 1's commits rebased on upstream `main` `191bdfa`, plus `b869231`,
+  `0f65f4f`, `124054c`, `220702a`, `e9d2336` and `2821e99`; the PR branch moves to it when
+  round 2 is sent. Held by
   revision, not branch, while the PR is under review. Bump `PR_REVISION` in
   `scripts/use-dependency.sh` to advance it.
 
@@ -21,16 +22,33 @@
   `Fixtures/MANIFEST.json`: both packs, every registered prompt mode, DeepSeek grounding
   with `parseDetections` asserted, fused multipage; byte-exact against
   `Fixtures/expected/`, line distance to the mlx-vlm 0.8.0 reference in `Fixtures/python/`
-  printed beside each row. Plan: [one-gate](plans/one-gate.md). **At the pin `9931c80`
-  the gate is 10 PASS / 0 SKIP and the book scan passes, byte-identical to the files
-  blessed at engine `882aad4` (2026-12-06).** The README lists each row's distance. The
+  printed beside each row. Plan: [one-gate](plans/one-gate.md). **At the pin `2821e99`
+  the gate is 10 PASS / 0 SKIP and the book scan passes, against files re-blessed at that
+  engine (2026-12-14), when the processor moved to Pillow's pixels.** The README lists each row's distance. The
   Unlimited rows run `mlx-community/Unlimited-OCR-6bit`, the engine's registered pack.
 
 - **Tests and merging (2026-11-17).** `swift test` runs `Tests/OCRCoreTests` (non-tensor
   rules: model resolution, prompts, documents, the `--check` comparison);
   `scripts/tests/` covers the gate's Python helpers. `scripts/merge.sh <branch>` is the only
   way `main` moves (`merge-gate.toml`): docs run nothing, code runs `unit` and `duet-gate`,
-  `--release-lanes` adds the book scan.
+  a `Package.swift` or `Package.resolved` change adds the book scan, as does `--release-lanes`.
+
+- **Accuracy benchmarks (2026-12-10), run by hand, not a gate.** `bench/` fetches Fox
+  (English pages) and the Wikisource scan of the 1866 *Alice*, runs `ocrduet --out-dir`
+  page by page (resumable) and scores with `bench/score.py`; results in `bench/results/`,
+  method and tables in [docs/benchmarks.md](docs/benchmarks.md). At `2821e99` (2026-12-15): DeepSeek-OCR
+  `base` on Fox's 600–1300-token pages 93.5% against the paper's 95.5% (Table 2, Small);
+  `gundam` 95.6% (DeepSeek) and 96.3% (Unlimited); scanned Alice word recall 99.3% and 99.0%.
+  8-bit costs nothing; DeepSeek 4-bit costs 2.4 points in `base`, 0.5 in `gundam`.
+  **OmniDocBench (2026-12-11):** `bench/run.sh omnidocbench|omnidocbench-v1.0` runs each
+  model with its authors' evaluation settings (`ocrduet --authors-eval`) and `bench/score.py`
+  drives the official toolkit at pinned commits. Unlimited-OCR bf16 `gundam` at `2821e99`
+  (2026-12-15): v1.5 text edit 0.040, TEDS 90.79, TEDS-S 94.52, order 0.043 (paper 0.038 /
+  90.93 / 94.07 / 0.045); v1.6 0.040 / 89.85 / 93.30 / 0.128 (paper 0.042 / 90.16 / 93.32 /
+  0.129); 8-bit and 6-bit also run. DeepSeek-OCR bf16 on v1.0 at `2821e99` (2026-12-14), overall edit English / Chinese:
+  `base` 0.221 / 0.268 (paper Small 0.221 / 0.284), `gundam` 0.134 / 0.186 (mlx-vlm 0.8.0
+  0.133 / 0.190, paper Gundam 0.127 / 0.181); the 8-bit, 6-bit and 4-bit runs are from
+  `a07b5fe`.
 
 - DeepSeek-OCR runs `mlx-community/DeepSeek-OCR-4bit` (2.46 GB) since 2026-09-15; the
   mode selector still comes from the branch's registered 5-bit id (`registryID`).
@@ -54,6 +72,9 @@
 - App screenshots in `design/two-pane/` predate the 4-bit pack switch; the only visible
   change is the "5bit" in the per-page block label. Re-capture when the app is next
   relaunched for another reason.
+- Roadmap, benchmarks stage 3: formula CDM on OmniDocBench. Needs a CDM environment: the
+  toolkit's image with the container store moved to the external SSD, or a native TeX Live
+  and ImageMagick 7; then Unlimited's FormulaCDM and Overall can be set beside its paper.
 - After PR 473 merges upstream: repoint Package.swift at ml-explore/mlx-swift-lm main,
   delete the hard-invariant section in CLAUDE.md.
 
@@ -61,11 +82,79 @@
 
 - `scripts/merge.sh` needs the maintainer's merge engine (`merge-gate`), which is not part of
   this repository; the app, CLI and gate do not need it. (2026-11-17)
+- `ocrduet --count-tokens` escapes literal CR/LF characters inside the tokenizer's Split
+  regexes before loading, because swift-transformers drops them (Fox token counts were off
+  until it did). The model's own tokenizer is not patched; whether any prompt here contains
+  a character those patterns would split on was not checked. (2026-12-10)
+- Benchmark speed: estimated at about 3 s a page before the runs; measured 3–8 s a Fox page alone on the
+  machine, more when two runs share it. Not tuned. (2026-12-10)
+- `--out-dir` and `--count-tokens` edges left open (2026-12-10 review): a resumed benchmark
+  run records only its first `ocrduet_commit`; two images with one name and different
+  extensions share one page file; a page another run published first is kept and this
+  run's text is dropped; `--count-tokens` ignores `--dump-pages`, `--mode` and `--prompt`
+  instead of refusing them. (2026-12-10)
+- The benchmark pages are scored by our reading of Fox's script and of the Wikisource
+  templates; Fox's ground truth and the paper's output format do not fully match, so its
+  numbers and ours both understate the models. (2026-12-10)
+- OmniDocBench speed: no run had the machine to itself (an Android emulator, other runs'
+  scoring and other projects' builds beside them), so no time is clean; DeepSeek `base` runs
+  took 1.7 to 4.9 hours (not the 1.5 estimated), most of it on newspaper pages that repeat
+  to the length limit; scoring takes 2–3 minutes for a v1.0 run, 74 minutes to 2.7 hours for an Unlimited
+  run. A scoring run cut short leaves a `score-*` folder in its run folder; the next scoring
+  run makes a fresh one. (2026-12-12)
+- OmniDocBench: parity with the authors' runs is unverified (settings copied from their
+  released code; neither paper prints them all), the Unlimited paper does not state its mode
+  (`gundam` used), and DeepSeek's use of v1.0 is inferred. (2026-12-11)
+- OmniDocBench: formula CDM, and so Unlimited's Overall, is not scored (Roadmap stage 3); the
+  v1.5 toolkit does not report timeout fallbacks (`timeout_fallback_counts` is null). (2026-12-11)
+- `--authors-eval` edges left open (2026-12-11 review, kept out so `Sources/` stays as the
+  paused 6-bit run was made): `--check` is not refused with it; `transcribePages` takes the
+  prompt from `authorsEval` over its own `prompt` argument; `bench/score.py` leaves each
+  scoring's `score-<version>-*` folder (a toolkit copy and predictions) in the run folder.
+  (2026-12-11)
+- OmniDocBench resume edges from the second review (Codex, 2026-12-11), left open: a checkout
+  using `swift package edit mlx-swift-lm` builds the edited engine while `run.json` records
+  `Package.resolved`'s revision; two runs started at the same moment into one new run folder
+  can both write `run.json`; `ocrduet --out-dir` without `--authors-eval` into an
+  authors-eval run folder is not refused. Run each benchmark command alone from a plain
+  checkout. (2026-12-11)
 
 ## Done
 
 <!-- One line each, newest first. Entries are kept, not deleted for space. -->
 
+- 2026-12-15 — **Full-size OmniDocBench runs made again at `2821e99`**: DeepSeek `gundam`
+  now matches mlx-vlm 0.8.0 (0.134 / 0.186 against 0.133 / 0.190, was 0.137 / 0.209), `base`
+  0.221 / 0.268 (was 0.222 / 0.285); Unlimited's tables reach its paper (v1.6 TEDS 89.85,
+  was 89.41). Fox and Alice full-size at `2821e99` moved by under a point (DeepSeek Fox
+  `base` 93.0% → 93.5%); the DeepSeek `gundam` gap investigated on 2026-12-13 is closed.
+- 2026-12-14 — **Pin moved to `2821e99`, every changed row re-blessed**: the processor reads
+  each image's RGB bytes and resizes with Pillow's bicubic, as mlx-vlm does, instead of Core
+  Image. Every row's distance to mlx-vlm 0.8.0 fell or held; three rows now match it. The
+  book's match to its source rose (0.9989 → 0.9991). The benchmarks are being rerun on it.
+
+- 2026-12-13 — **Pin moved to `e9d2336`**: round 2 rebased on upstream `main` `191bdfa`; the
+  shared antialiased bicubic weights move next to upstream's resize filters. Gate 10 PASS /
+  0 SKIP and the book scan byte-identical to the files at `a07b5fe`, so every benchmark
+  stands. A pin change now runs `book-gate` in the merge (`fea8334`).
+
+- 2026-12-12 — **OmniDocBench complete**: the seven remaining runs made and scored (Unlimited
+  6-bit `gundam`; DeepSeek bf16, 8-bit and 4-bit in `gundam` and `base`, v1.0). DeepSeek
+  `base` matches its paper's Small row; `gundam` sits 0.010–0.028 under its Gundam row.
+  docs/benchmarks.md and the README carry every number. Engine and `Sources/` unchanged.
+- 2026-12-10 — **Pin moved to `a07b5fe`**: `base` stretches a single page to 640² as the
+  reference does, instead of letterboxing it; found by the Fox benchmark. Fox `base` reruns
+  for all six packs (DeepSeek bf16 91.8% → 93.0%). Gate 10 PASS / 0 SKIP and the book scan
+  pass, byte-identical; no row is re-blessed.
+- 2026-12-10 — **Accuracy benchmarks.** `ocrduet --out-dir` (one file per page, temp file
+  then rename, resume by skipping finished pages) and `--count-tokens`; `bench/fetch.py`,
+  `bench/run.sh`, `bench/score.py` with unit tests; Fox and scanned-Alice results for both
+  models at bf16, 8-bit and the app's packs; README leads with how to run and how accurate
+  it is. Gate and book scan unchanged.
+- 2026-12-10 — **Pin moved to `4de96de`**, PR 473's review round 2 head (two fixes on top of
+  `9931c80`: sanitize drops per-expert keys once stacked; the ring cache's restore uses the
+  shared prompt-cache checks). Gate 10 PASS / 0 SKIP and the book scan pass, byte-identical;
+  no row is re-blessed.
 - 2026-12-06 — **Pin moved to `9931c80`**, PR 473's review round 1 head (mlx-swift 0.33.0).
   Gate 10 PASS / 0 SKIP and the book scan pass, byte-identical to the files blessed at
   `882aad4`; both former skips run. The Unlimited rows and references use

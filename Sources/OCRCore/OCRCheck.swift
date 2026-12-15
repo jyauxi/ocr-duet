@@ -33,10 +33,9 @@ public enum OCRCheck {
 
     /// Drops a leading run of `#|` annotation lines from an expected file.
     ///
-    /// Expected files are verbatim model output, and Unlimited-OCR's output opens with a
-    /// line that is not on the page (docs/model-notes.md). Blessing that as ground truth
-    /// with no explanation misleads anyone who opens the file first, so the files carry a
-    /// short `#|` header saying what they are. Only the leading run is stripped, so a
+    /// Expected files are verbatim model output, mistakes included. Blessing that as ground
+    /// truth with no explanation misleads anyone who opens the file first, so the files carry
+    /// a short `#|` header saying what they are. Only the leading run is stripped, so a
     /// `#|` the model emits anywhere in the body still counts against the byte-exact diff.
     public static func strippingAnnotations(_ text: String) -> String {
         var lines = text.split(separator: "\n", omittingEmptySubsequences: false)

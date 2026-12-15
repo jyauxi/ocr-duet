@@ -1,0 +1,981 @@
+{
+  "benchmark": "alice-scan",
+  "model": "deepseek",
+  "pack": "mlx-community/DeepSeek-OCR-8bit",
+  "mode": "gundam",
+  "ocrduet_commit": "5c02c5c3a7ecd773570ca5a1e44a2fdebeb9f961",
+  "pack_revision": "0e2b0e49226b5d9efc4799f4c5b1a5f423a90178",
+  "image_sha256": {
+    "page-021.jpg": "f9c9d942ff8ac37263dff4e792c10a9104cf93612fb4fbd612908901ac0fb453",
+    "page-022.jpg": "9a9fa43147588c01719c0ed08c09fcf024cb8ed03401c8078892ac50ea000303",
+    "page-023.jpg": "f3199834e3545d63603e2f16a9b971cbb2bad6968cd1b6f33364d26bded5837f",
+    "page-024.jpg": "61396098259ccecb95f7f9ce88a3022d2c1fb183f82bb481adea341bd0d252f4",
+    "page-025.jpg": "6f338e0bca7a2ea73975ee58be8e7f6e10325e57223e10120b22ad9ba213650d",
+    "page-026.jpg": "0e799dc17316fa462c0d373e53c0ba79710ff444b9d28827950ceb87c7944860",
+    "page-027.jpg": "25dea824dc33ef2adbad44125ca8eb010605c53761d56f95015f3ee6782cacf9",
+    "page-028.jpg": "36d9186b857cbcc00f7af63b4952bad68267d3893f96b35fbae011da7036b638",
+    "page-029.jpg": "a8de3fb175b48e22ed521cc8a2677e92dfed2c1984e4942aed70344b4b4fa845",
+    "page-030.jpg": "c37a223e1173f83bd4245f48576a7516e48d5b74a22b5846ddeab8a93b0a3e40",
+    "page-031.jpg": "4d295b2f6258730ff43b9978425663df036fb030a6bf44aed4ee6dc92e61d6a9",
+    "page-032.jpg": "61125e1d7aeea1a78e2e6b398bf32d3f740de41a8509fcdca3c0d750e4b09940",
+    "page-033.jpg": "a248f5d3cb4734e56b12a0de93af4fc6491dfdda93b505911309ef6c7eb42c27",
+    "page-034.jpg": "8def9482f3fc8918b2f9b6bc002bb1510b73b25a1f7614fff456ba11466cbe18",
+    "page-035.jpg": "0d3fa4c1f029967b50dbc1b49ed5d628702693d9937f9b553895414de1fbba45",
+    "page-036.jpg": "745b47f0608715cb6a1913a56b9e3a88a5fde96ee88bf81a64d1aab6b457a897",
+    "page-037.jpg": "860bf4df6c9b14212e3d6b9321d985af1b0b78aea5d92d65df3e1c557df3c7c5",
+    "page-038.jpg": "8127f5a1d3813dd22e234275dab9e1f6797e55184605b7c306e813a7bd0b5d77",
+    "page-039.jpg": "93b4bed9b2d50ef927c00d4db22870004754835ebf369f49ba968fc1be7dd7ad",
+    "page-040.jpg": "d6823bd03896a13c2b9c11d4f1a61977fcc57760c094448744a85d07aa35fc0f",
+    "page-041.jpg": "e10ec4b8e012d2610b88c4ed85bc0eb701a9443db575958fa4586be5a1e42e7e",
+    "page-042.jpg": "b02da988fa4f62af5a16f932e418f4ff223eab97e26d944323a8f8f7b7536a5a",
+    "page-043.jpg": "65811fccae47b0b759cf5398884fc5fa1f3036609bb533e4f4479886c74920a0",
+    "page-044.jpg": "e9cb77a16b7213d1a602908e3956357a9df4c44a36f80dd4e0390728e401b08a",
+    "page-045.jpg": "2da358235f4b6bd584abc6227536b890249625e3e980d1c28de17cd75caadf50",
+    "page-046.jpg": "a273b58b7d4ce64db59896984b17e6fbd7fac9fbb5c10e5e5555a7e80445131a",
+    "page-047.jpg": "468d83044598c6c22fd2e98df353352eeb0bc3bb4356f3ffccdcbd9fab881696",
+    "page-048.jpg": "cf0dbdfbcc1fcbb406e11a4c54e99fe028c3eeb7e229119c7dd96d2be54e5397",
+    "page-049.jpg": "ed6f922733356d1cd74b844370862c9032826a0c3c60a933f031ee13a7daf29d",
+    "page-050.jpg": "f792183954557ead906c4df9e0493fd5d01caa90fa233a6ca6c1da4e215504e6",
+    "page-051.jpg": "b104f0557a7eda02f2cb67c1c40ccf08cc7043356779ea1b721904551faa9e7e",
+    "page-052.jpg": "bfea283500f7baa06223c060ce57b01066078c1f67ddad8036b619d8af030606",
+    "page-053.jpg": "4e616e8b39cc3abee791d000c7c0a3382d142934b6096c3bb6bc3d2816e3147c",
+    "page-054.jpg": "1716f5688c1912d33b542636a65ff57533647f98c232f40c7a6c37726c398276",
+    "page-055.jpg": "e9a6c13644d1e73e245be6d20191eb6c098d1a8619dee26ba2a78a835a7b2b33",
+    "page-056.jpg": "cabf3a26b166904ce06a8e3b27f5f55dddea45a757829c76787284a7d4f54272",
+    "page-057.jpg": "01185250bcb7bbb3f01569c35d6c62304df7a751ceb796d616ffbb64fa98b950",
+    "page-058.jpg": "2c747dcde3c70aa80fe7ca936cca9a938d914700bee1672bb514c429727dbd43",
+    "page-059.jpg": "54e9c1a4e6170a0b45abb610f55b1e5eccbc6ff3d3c75ce94a946462f736c050",
+    "page-060.jpg": "1379ad515f2323fd0c2fc48b481c845dde0e29efe58d04e8a30acde3b80bc1f6",
+    "page-061.jpg": "88865a12e5a7a92597647f7b0e5fcbbd463ecca7f1baf5172023b9139f2e4620",
+    "page-062.jpg": "2e83e294e315359a88cee8b4f4b3ed9dfccdb559f40ac3a981ce025cb92229e6",
+    "page-063.jpg": "2586b6d614bd59c45f76047a83c6a3c391c927676347a2e8249e85bc3fc0129d",
+    "page-064.jpg": "bf681610b9d53ce04c2b7551d1bb575f5623a725f58207fd663bcdc0cd78f722",
+    "page-065.jpg": "a2d65ed5245731c1b7de94276c69d15f6e4534ad7e3045f058baea9314ea464b",
+    "page-066.jpg": "b109f0d6572bef59e3e6baf415460abe56fa8d6267389665265fc7d3fd1984b5",
+    "page-067.jpg": "c96c317a35f0563a78fab5c7e4dfdc5f76bdcb0a4e694de18ced87c0723d39ce",
+    "page-068.jpg": "9255bbe0687f2aae8f24952ad3a458e306e2946e33808145e5400f5fb47a8170",
+    "page-069.jpg": "9b346e8c0fd265b3f390f1841c18819cec0b20360d585814453374acdda27ff0",
+    "page-070.jpg": "4cecdf241067a6fc23d9a29ba5eef3d90358b381616353efe896318f814c721a",
+    "page-071.jpg": "2bc3f51cdc4422b28b14bc76d4a048250e2b05b3fe973f0357c5465d451cc7a1",
+    "page-072.jpg": "f4a8443633dd2fc97554f38b032db51aad7e17c3362af252e8881aec06ad7525",
+    "page-073.jpg": "4c701dfa0e65b5b5059c934e43b6b3d3ffd9c01eff7e9ffabb1a83ccf828baca",
+    "page-074.jpg": "4e7302998b1c5b2fd7b4914d0e18b6f04bb938a29bb096e59fe841074366e452",
+    "page-075.jpg": "db7e980751617ea11a46924b4418215ef7e3839fac162ab4b7abe7083b2108d3",
+    "page-076.jpg": "d1afd64737fd0f6f107616a32f9c360a2b75524790150c23b15fe64059a2b8a4",
+    "page-077.jpg": "ef576786d290ff41542815b148b94e4c2fb4b7b2e8e62c8e1188b277a5a65b75",
+    "page-078.jpg": "6132cb6f746860778720d89244cae5c1920770d79f0c2f248a3a4444b0b4ac9f",
+    "page-079.jpg": "e49e7608ddfdd59ba454d1319af94179edb88a50fd395b16dd1aa7cf4b6535f3",
+    "page-080.jpg": "454596ddddf89fd73033c727a58da93f01e564d11b33b80707a56217cc42fee9",
+    "page-081.jpg": "1c783ca94824f1195fa1aeb5c5d1d94989ce7be67e7388a6ddc409aca85fda09",
+    "page-082.jpg": "aaf00b5e44b02c910bf9e869de4137064a23bc67ecc6efe281821725754026c8",
+    "page-083.jpg": "30430e66827b6f419c59d349a386e4b34b0b864577585731010072fb2f7e1e33",
+    "page-084.jpg": "8029639efd05ac6c11fa522a4afe66c18b931c2c5274a26406c3376e31f6b96f",
+    "page-085.jpg": "f98c59b33a69f4fea0207a5a020459b82c126ce4ec20e494b46d3d9a6df2ac66",
+    "page-086.jpg": "d594f00b4dbcc90f7e7f1b8f02db529c5648c13d9bb7662dccc49c65f414387c",
+    "page-087.jpg": "9e9ba77fb77c245115373643c752a0bd4539ae89aa25e32704230a0e26572759",
+    "page-088.jpg": "458dc2f37de8a7b5f478cd0d35789402b05381febe0c0bf829cd21351123852d",
+    "page-089.jpg": "f2accc0204d51b540541bdce38052a7935ac3bb524b67499571b99fb82536c47",
+    "page-090.jpg": "a47f2c51bb9becc62f3fbd0ab547544a0dc47b0c6c029c1c04aab453997f080c",
+    "page-091.jpg": "c24b52fe39972e3978966e137248837ce88de953f0bbe1ba027ab2370210d6d1",
+    "page-092.jpg": "1944388a559ea834dcd9f3408542c9ef4a7c49ce6601af8e38d0b1217478661d",
+    "page-093.jpg": "c7d37e18aa203f24c4e910a3508463bd29dfdd7cb7ab432c5bd71df4b3e8d382",
+    "page-094.jpg": "e8e2d8b6d9abb8cd356a718f94ffbe78515c54577a303dd51b6f26b716a3a942",
+    "page-095.jpg": "fd1f6571fbfe2fa98edf218b456d86f4bd8be8e1d80d8c5da7679abc3b55f59a",
+    "page-096.jpg": "2ea829054e0ea65662fcb9888dc995f7c6b60c98c75981a10522ab100b05f600",
+    "page-097.jpg": "c7c97d0eb81448afa800c34182a523d3cea82e5e5d9f8af2a4991b35783dd296",
+    "page-098.jpg": "f062775b357d4216cdae61a5dc01408ca31c58e0680d02bce4bf0fc8f6dfbe39",
+    "page-099.jpg": "1354605dbfce21bcfe8784386d82acd79468afb4b26b4b9873a7d3c439a41378",
+    "page-100.jpg": "884f1409d5ad910931740dcbb1ed81efb4c7b812509ae63c093ea8914a6c93db",
+    "page-101.jpg": "2f0054eb83690e7e42630cd8113efaa9b48c97f9e7346debe61a45bb23fdf705",
+    "page-102.jpg": "a3896dc978aa4ee0b31a91faf7ebe81af9c91ae2908e233ae5290e23c12994d7",
+    "page-103.jpg": "d75a93832df293e8713e1b94ad001f54258aa4807ff7902dde8311945c8102f9",
+    "page-104.jpg": "cbd7488502b1d060fb9fb3ea6ac529483510e3170694c74c28fdc05093fea6e1",
+    "page-105.jpg": "7f0a4bea3c699c23b8aba3eb838e76aabd44131edec6bc1ac4adc218b1e80208",
+    "page-106.jpg": "6cf844c30dcce2e9f0edf16ba9ed21f3fc4dc77a60dea95203e32cc27e0c5bd7",
+    "page-107.jpg": "362daad89a57b998b44d59a135672c168c5affe130bef9509529d82cb6eb63e0",
+    "page-108.jpg": "64810ee0cf11b152ce58d3475876b3147d2d8d12f6b97b1bed6ee3282595722d",
+    "page-109.jpg": "6d94f797b315bb95c64cdd5a05b338d58171cbb84253cce81e7a84f77514c71d",
+    "page-110.jpg": "ed034aebca546c1e56faab717c0df6993e5da27866fb8ae80d2ae16f96b02d3c",
+    "page-111.jpg": "1ceac95574f7b19795d61a898f47f9a66677f2f18a5bc59d6f07023abd12dd73",
+    "page-112.jpg": "4fd9b4ae9ee44516b588448f298576333a0956aa7c7be2fad7ccfbcf54b1d92b",
+    "page-113.jpg": "24eb1dc1571758f0de08f27d6acda6a31134495a96dc23204540ac6a8ea68964",
+    "page-114.jpg": "d92835e3e57d97d273fb4a5df2cabfb24ff5da06a8d6db4b55b61d51bf79dc10",
+    "page-115.jpg": "6ced7d5fdca6fabe9859d7937a46fa03c74f183b648a6068350b3d80208405c0",
+    "page-116.jpg": "d501e90d8fead84431638e3d64ae4591395ce0446a7f8d9c3be4dbc61dd921a2",
+    "page-117.jpg": "cc82957386397fd01ddd824212a96497431437e37c905279a82f98bb73789e78",
+    "page-118.jpg": "b36c620eeffb097dc80adcc9ed84e17b9357666676ef0b916e229e97ea0e81f9",
+    "page-119.jpg": "30a0198b8f3ab95d5aa6c6327a0efb330bfc0ac7adf4db2c4f3bb841f0e27f90",
+    "page-120.jpg": "731320eb89d274bde90e625da9b5d68205acd149fb2c9f6cd94e10c13307dcda",
+    "page-121.jpg": "40e6b4e217aef71dd02bb1664a519df70dbbe4eb2364b324f57cf9a6a8d7f173",
+    "page-122.jpg": "2768a4f724f07000a3df2776f44d18012d1f3c19ce755fc7a9465de74305043b",
+    "page-123.jpg": "44ebee65965413a09ecc2419fe0c45e3b6a6d7960514318ad9c2edfaec392cb5",
+    "page-124.jpg": "786ead7667b851bbc73be32fb3dbea4785b4ccf51c674d0fc39ffedc5cebc9ae",
+    "page-125.jpg": "2f04095b82ff85aa33c6fd7be547e39004f307429f091d80f8372040f324cc4e",
+    "page-126.jpg": "87f9cce5e7d22063028cf701833238e7e7f0051f7048130ce7dc2f62e0a9eab1",
+    "page-127.jpg": "1bf92f251a4cffefc57c5606954c011f7ec42d55c8a983f1b474831cadf54070",
+    "page-128.jpg": "3e4b84b22da305ede662fb522b3ddd3ec6de98b0dbeb5d76527265737cd032c2",
+    "page-129.jpg": "83b86a3077ba1ff3ef305829829f40283461f6c44d71a9a4c42371ac9ec31646",
+    "page-130.jpg": "4a6c5cbb25be129eaa297197ab506cbe6b087b444025e881b4cc83ee7c434ed3",
+    "page-131.jpg": "954de8096224db09bd7c2e2218a04c3cd2a4fe9979829b9e3c21f76d639c436e",
+    "page-132.jpg": "f497c01fa3d69030438a320a68fc78412ca638d906743d6a8179e9b4a8bf5c31",
+    "page-133.jpg": "ed97fe34a7f0dd4204a657c8f8b205147800b4e6771f80e824e5ec4fe0aab437",
+    "page-134.jpg": "b94ddefa84539c090f4654e19f76b26a01afada10bbb7f763c252da0ed304684",
+    "page-135.jpg": "cfff2806738ec99fa63c46d801e71b19b8c0356fdcd87b4ce5e395d83ef60ede",
+    "page-136.jpg": "b7fed89ba260f514d9e109cf031900dbb11009c1e488fb2b56cec1ef15f2454c",
+    "page-137.jpg": "5dd729b18c062d8ff280ae7307ea043b65e0a66c5da101adaf6053a86f5367f9",
+    "page-138.jpg": "55ce2d81671e228c6b67130ffa84c63bedb6cff8849d41ac410be5fc0e3ce515",
+    "page-139.jpg": "8803118ac1a08e4d6750115520eebd4d1abca5daf7a04ce16c51b8ce62e70cec",
+    "page-140.jpg": "be3cc843c4f13c0449ccba85cacae886f8a2a14c81731bc200f5bd12fd4cbdd3",
+    "page-141.jpg": "80465cd35fe7bc9b47b69f26fa13b2cc39f80bcace1efecb395b579996a4d9b6",
+    "page-142.jpg": "127a473b5592cdf51e314236ed3cb7fdf00c647a2e77335b87e5a839db20e989",
+    "page-143.jpg": "6633ef0b9db6bc8d1bc2657343b1ab0973eba11748e8bcb103f10830188f6b4d",
+    "page-144.jpg": "5bad9caa1de4812545291e60a657f879dbe9110ef4e25c119b4ee5cfacd4a950",
+    "page-145.jpg": "73a6bb5e92aa354b96048dc6f6576042a9d903246ff4f896cc146000264c8eb5",
+    "page-146.jpg": "fff475e704c9878ecdea0c819e4414d13997c08c665862a124110b70db173bb8",
+    "page-147.jpg": "8fc8aa717d8290efa0844646bfc3941a57050f7f7350bee931999f6c6468dfbc",
+    "page-148.jpg": "77c2b1a2300fa06a3cfd51bfb8b835fc96c2dff1a095628e369412030c596fb3",
+    "page-149.jpg": "36a0e56e986d00aabd5fcf50ffc38daa29a151c20145c742035e2eed761a49ac",
+    "page-150.jpg": "6fe222a0f9d645cccf06428b1764450fb78a5f8a5009d907c87f0562739ad21b",
+    "page-151.jpg": "ac7cd963369f746efa44dc124e11116f8a919236473d8139fc054f993a05414a",
+    "page-152.jpg": "cec81c1c353795a2c524693fa22770f42f1d6db1c90f064401f2a6d0993c88b2",
+    "page-153.jpg": "287bc62706bd6c759f4022d095ff743b77e2611730f87559a7bafa125a24919c",
+    "page-154.jpg": "634acc1adca8fba39da65b63fed3e694f57d7d5bf09557499c8b1a1e381bb4e4",
+    "page-155.jpg": "f52860404d07398565ae6a408c23c4d850169de093f3fc53087e8c102023609d",
+    "page-156.jpg": "70517d99a4422e98800db8f46535fc3c553808e50689eeb9881a095b7b19069e",
+    "page-157.jpg": "92eb1136791240e3c466c621174eacf81d863e008eba1b8970b157ea4fbe2cdd",
+    "page-158.jpg": "2014c31ccde43d54c9847a04c44d49e94a54efeefa9943e70f00b3f7b9068fc0",
+    "page-159.jpg": "187e84bc401a69855b729be907f3dc16c14838903f7c16c8672b163b7b9f8ad6",
+    "page-160.jpg": "d15d4293be3e8e32747788be7123c57840d9ed7f7fa1d8943888a2c4aea8130b",
+    "page-161.jpg": "51dc62226b0ea5ee619c9d781da6aec771b24d0d8cd132c7386880afb483039f",
+    "page-162.jpg": "180ad9ef9a2d80a9429407869d9199844f924052d6b8b89cbde2aba5d924bcb4",
+    "page-163.jpg": "2b5ececc0fac5851834e530618963ae1b05ef4f4f1835519b2be4e2ab2b2211c",
+    "page-164.jpg": "e3fd63459bd5e32ff58a86953457dc67ceed9199192088ed0d98719161e1184f",
+    "page-165.jpg": "bf0273d8e09cd7f5256fb60b65f414edc41188c517f7e07f3a5e4d58e05667fa",
+    "page-166.jpg": "40d0122cb12f3058e71824dbe560808cc978b79aa9a64ce9a1604c1e39c769c6",
+    "page-167.jpg": "5ab4fe3890a6d5faa51d03aa2a7f1c07a08f37a4b30cd49bfca16ab00eb90aa2",
+    "page-168.jpg": "03fb6fc42a8128086e2c8a95e507a4634ea2e789e61c8bfb59dadc202ed14314",
+    "page-169.jpg": "4e13e389b9a40f2b7592919388a60538665098aca011d9f6b91d8705938716f9",
+    "page-170.jpg": "1f88a9cb947ca74deadf9994aee06661087e16e9ca163f0b41006ce0e567c524",
+    "page-171.jpg": "3f1a65a9b0a93104a2d28e5c52de953cc7af70a655711d8cb126d3100da16590",
+    "page-172.jpg": "4147693d829be3e0a50e11d375abc505c7d5daa225f301636bedd4e5a90d6619",
+    "page-173.jpg": "bf5fb772e57171cf0e549092e37de4bad28f36d3a152fa4db272815e2705e63d",
+    "page-174.jpg": "025df51d8a5164e9721967f84e1aee3b45767b2f23fb0c3030ff1b256d937d58",
+    "page-175.jpg": "cf37aec6286f0ad6aec59575be42039f3a2dfe03f5d09a7180df82702956ba27",
+    "page-176.jpg": "20604ef8df601d610e160625b857e01a026dfb1872e9541581dda045346a09d3",
+    "page-177.jpg": "e337f474747fa4405e1b81ba6989d493e8da6b93f0bed279e9b54d68f230f43c",
+    "page-178.jpg": "92f7dfbc43acdb03e1458b0f8e3df067ac017c74e5003a43f95c68e96bae574a",
+    "page-179.jpg": "aad317e96b6c9fa711ac3336d3e1807adca8c2b2677bdd06a66e973dfd78f260",
+    "page-180.jpg": "93d14aa445613b6ff09c748bdeab307c8b15bc2ccdf54f6faa6ee3a2fa5d92f8",
+    "page-181.jpg": "a57d89f8dabf5454480ac62bd99174570b82e5d3fad8f05dcab7e30f5267cf72",
+    "page-182.jpg": "a288dddfdec9d97ee157ad22c8750faf0006130be1c1f9a4a45ba3ae3af6b325",
+    "page-183.jpg": "d5733c35491756def3a202f1658dec692b06b34e61093ce2d639a94b43b7d60b",
+    "page-184.jpg": "d9bb45eadb38f6e5a5ce294e477a9d565cc1e8734a87b04ab901ab890da6f216",
+    "page-185.jpg": "dc3b6a0d3a2c7e72b5e89ac00c070520016b0f90d0b9802c7ac5556706813796",
+    "page-186.jpg": "592fa42665e26524b0042a5ba5b1a96ddb78219586501ce577a8654db7f251d2",
+    "page-187.jpg": "fcf75cabd0e548d78a3bf540d9ea61646d925b46e5a41af66f86e24c59bba8f1",
+    "page-188.jpg": "3bc2629327ff1493d8722fc2c1a212cca9dc810f4b82894e1689e4b612035216",
+    "page-189.jpg": "5d073df4fe101596a89f81b7c0ef4f1dfe642f209a5fabe684b3c2bd3814aa61",
+    "page-190.jpg": "2c1e2d19312c1c30a398e28abb66a58d446f636bdfb0f1227d47323713755d5d",
+    "page-191.jpg": "bdd5e4cdc667d8dc64b6478ba847b9f8af6bdaafbfd7ad579344da72d1fc388d",
+    "page-192.jpg": "762e622eda16b40eeac0e129da0fda11a16694fba0b662dc75b87687033ce8b5",
+    "page-193.jpg": "7ee7e1c6594e23d295e302d26c76c4be83553c7e7d5d5b4214ed914ddc5526c0",
+    "page-194.jpg": "e470d57599f37a0eaeaaf71aa2409d014798b3e9993b247c0f0421b8fbb497cc",
+    "page-195.jpg": "2b9357effe9dd1e4fc17e76e9b93fdea76a036530217903886bd2417140977f3",
+    "page-196.jpg": "0d49fd734c7487b7ea8166d0237500af3c0ebea10f904fb2b33055bb6c1849e8",
+    "page-197.jpg": "52ec20eb0e13a14d378736eee4247135e481f929181497e6d31c038ec0a83401",
+    "page-198.jpg": "95fab3a3f1ab10ed23b7d235dfd30eaadc720515fd37c80ca4aabb9d337416f4",
+    "page-199.jpg": "fc3fbdc619eca34f03465825c64d57c4f2707629b7b757db6492e620031fe291",
+    "page-200.jpg": "353d75991311ced0333446c89598156ea0ffa9f7eed79f4e8fd54a90ba5e603e",
+    "page-201.jpg": "c8bc5255e6087c048ba01e752b3841b0f95cf3b96384f8f122ae4fd439bea742",
+    "page-202.jpg": "d386d31e844b7dfeb68e4ce5bd23364232dc7d82641dfe545f10543fdba8f033",
+    "page-203.jpg": "338d4d82d92583539cf55d668870242e1fe8525336cd89a0ed24873abbbfe73c",
+    "page-204.jpg": "7e06afa77dfe210bda8d4880aad7e733d6574e0d3c98fa6328d1fec587f28235",
+    "page-205.jpg": "714670028eec539370e3c8b2d19a33649da6ff1c4e92b297443385abfc3ac74f",
+    "page-206.jpg": "07767cff1d381607d11e1cd0400224d420e644034dcd392b8befba1b8e77b2a8",
+    "page-207.jpg": "9b274444f87e4a122dc0d80159225adbc02a6fb0461cdb078607895b1b09b1ad",
+    "page-208.jpg": "456a944ca768f7a7722e4db1fa8dd851ab4a3d2907242ad499d955bb055a9cbe",
+    "page-209.jpg": "f831e4e358ddbf52c98fbec9ef811e368459d027b4ca707cbb4bd0bf36f2fe91",
+    "page-210.jpg": "fb2d9e4662c3e208be6c7cbfcbf571ce19fd685ae73ccc4c6b29b6cb55bf3147",
+    "page-211.jpg": "bfd9ab7d7700df57c52bc623744544ef1bb711e8139eae6d042793414c4eac34",
+    "page-212.jpg": "6961afc8352d32369b0d622d029b951323ccb458544972d72eeec79bfbd830b3"
+  },
+  "date": "2026-12-10T03:53:51.943611+00:00",
+  "scores": {
+    "overall": {
+      "pages": 192,
+      "word_recall": 0.9937858661471927,
+      "edit_distance": 0.0016408413582984565
+    },
+    "pages": {
+      "page-021": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-022": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-023": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-024": {
+        "word_recall": 0.9946524064171123,
+        "edit_distance": 0.0010214504596527069
+      },
+      "page-025": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-026": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-027": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-028": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-029": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-030": {
+        "word_recall": 0.9830508474576272,
+        "edit_distance": 0.0046439628482972135
+      },
+      "page-031": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-032": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-033": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-034": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-035": {
+        "word_recall": 0.9857142857142858,
+        "edit_distance": 0.02072538860103627
+      },
+      "page-036": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-037": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-038": {
+        "word_recall": 0.9777777777777777,
+        "edit_distance": 0.00851063829787234
+      },
+      "page-039": {
+        "word_recall": 0.995049504950495,
+        "edit_distance": 0.001002004008016032
+      },
+      "page-040": {
+        "word_recall": 0.9930555555555556,
+        "edit_distance": 0.0012674271229404308
+      },
+      "page-041": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-042": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-043": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-044": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-045": {
+        "word_recall": 0.9938271604938271,
+        "edit_distance": 0.0010976948408342481
+      },
+      "page-046": {
+        "word_recall": 0.9900990099009901,
+        "edit_distance": 0.001976284584980237
+      },
+      "page-047": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-048": {
+        "word_recall": 0.9875,
+        "edit_distance": 0.0012437810945273632
+      },
+      "page-049": {
+        "word_recall": 0.9642857142857143,
+        "edit_distance": 0.011976047904191617
+      },
+      "page-050": {
+        "word_recall": 0.9947089947089947,
+        "edit_distance": 0.0010416666666666667
+      },
+      "page-051": {
+        "word_recall": 0.9932885906040269,
+        "edit_distance": 0.0011507479861910242
+      },
+      "page-052": {
+        "word_recall": 0.9827586206896551,
+        "edit_distance": 0.0031847133757961785
+      },
+      "page-053": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-054": {
+        "word_recall": 0.9881656804733728,
+        "edit_distance": 0.0011037527593818985
+      },
+      "page-055": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-056": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-057": {
+        "word_recall": 0.9120879120879121,
+        "edit_distance": 0.015283842794759825
+      },
+      "page-058": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-059": {
+        "word_recall": 0.9884393063583815,
+        "edit_distance": 0.001081081081081081
+      },
+      "page-060": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-061": {
+        "word_recall": 0.9906542056074766,
+        "edit_distance": 0.0017211703958691911
+      },
+      "page-062": {
+        "word_recall": 0.9945652173913043,
+        "edit_distance": 0.0010672358591248667
+      },
+      "page-063": {
+        "word_recall": 0.9782608695652174,
+        "edit_distance": 0.004250797024442083
+      },
+      "page-064": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-065": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-066": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-067": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-068": {
+        "word_recall": 0.9827586206896551,
+        "edit_distance": 0.003129890453834116
+      },
+      "page-069": {
+        "word_recall": 0.9940119760479041,
+        "edit_distance": 0.0011627906976744186
+      },
+      "page-070": {
+        "word_recall": 0.9938271604938271,
+        "edit_distance": 0.0010683760683760685
+      },
+      "page-071": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-072": {
+        "word_recall": 0.9886363636363636,
+        "edit_distance": 0.0010330578512396695
+      },
+      "page-073": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-074": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-075": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-076": {
+        "word_recall": 0.994475138121547,
+        "edit_distance": 0.001059322033898305
+      },
+      "page-077": {
+        "word_recall": 0.9893617021276596,
+        "edit_distance": 0.0010384215991692627
+      },
+      "page-078": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-079": {
+        "word_recall": 0.9736842105263158,
+        "edit_distance": 0.009345794392523364
+      },
+      "page-080": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-081": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-082": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-083": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-084": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-085": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-086": {
+        "word_recall": 0.9714285714285714,
+        "edit_distance": 0.008241758241758242
+      },
+      "page-087": {
+        "word_recall": 0.9937888198757764,
+        "edit_distance": 0.0010869565217391304
+      },
+      "page-088": {
+        "word_recall": 0.9880239520958084,
+        "edit_distance": 0.0011160714285714285
+      },
+      "page-089": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-090": {
+        "word_recall": 0.9947368421052631,
+        "edit_distance": 0.0010384215991692627
+      },
+      "page-091": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-092": {
+        "word_recall": 0.9878787878787879,
+        "edit_distance": 0.0045662100456621
+      },
+      "page-093": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-094": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-095": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-096": {
+        "word_recall": 0.9916666666666667,
+        "edit_distance": 0.0031545741324921135
+      },
+      "page-097": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-098": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-099": {
+        "word_recall": 0.9939393939393939,
+        "edit_distance": 0.0034482758620689655
+      },
+      "page-100": {
+        "word_recall": 0.9934640522875817,
+        "edit_distance": 0.0023923444976076554
+      },
+      "page-101": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-102": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-103": {
+        "word_recall": 0.9878048780487805,
+        "edit_distance": 0.002280501710376283
+      },
+      "page-104": {
+        "word_recall": 0.9885057471264368,
+        "edit_distance": 0.004232804232804233
+      },
+      "page-105": {
+        "word_recall": 0.9736842105263158,
+        "edit_distance": 0.0033783783783783786
+      },
+      "page-106": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-107": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-108": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-109": {
+        "word_recall": 0.9826589595375722,
+        "edit_distance": 0.006696428571428571
+      },
+      "page-110": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-111": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-112": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-113": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-114": {
+        "word_recall": 0.9924812030075187,
+        "edit_distance": 0.0014641288433382138
+      },
+      "page-115": {
+        "word_recall": 0.990909090909091,
+        "edit_distance": 0.006825938566552901
+      },
+      "page-116": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-117": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-118": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-119": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-120": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-121": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-122": {
+        "word_recall": 0.9795918367346939,
+        "edit_distance": 0.006150061500615006
+      },
+      "page-123": {
+        "word_recall": 0.9444444444444444,
+        "edit_distance": 0.012861736334405145
+      },
+      "page-124": {
+        "word_recall": 0.9933333333333333,
+        "edit_distance": 0.0023952095808383233
+      },
+      "page-125": {
+        "word_recall": 0.9937888198757764,
+        "edit_distance": 0.002207505518763797
+      },
+      "page-126": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-127": {
+        "word_recall": 0.9928571428571429,
+        "edit_distance": 0.0024330900243309003
+      },
+      "page-128": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-129": {
+        "word_recall": 0.9798657718120806,
+        "edit_distance": 0.007425742574257425
+      },
+      "page-130": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-131": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-132": {
+        "word_recall": 0.9805825242718447,
+        "edit_distance": 0.010657193605683837
+      },
+      "page-133": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-134": {
+        "word_recall": 0.9941860465116279,
+        "edit_distance": 0.0010695187165775401
+      },
+      "page-135": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-136": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-137": {
+        "word_recall": 0.96,
+        "edit_distance": 0.014492753623188406
+      },
+      "page-138": {
+        "word_recall": 0.9935483870967742,
+        "edit_distance": 0.0034924330616996507
+      },
+      "page-139": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-140": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-141": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-142": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-143": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-144": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-145": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-146": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-147": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-148": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-149": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-150": {
+        "word_recall": 0.9716981132075472,
+        "edit_distance": 0.0053475935828877
+      },
+      "page-151": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-152": {
+        "word_recall": 0.9901960784313726,
+        "edit_distance": 0.0017730496453900709
+      },
+      "page-153": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-154": {
+        "word_recall": 0.9884393063583815,
+        "edit_distance": 0.0010857763300760044
+      },
+      "page-155": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-156": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-157": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-158": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-159": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-160": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-161": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-162": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-163": {
+        "word_recall": 0.9784172661870504,
+        "edit_distance": 0.0035885167464114833
+      },
+      "page-164": {
+        "word_recall": 0.9777777777777777,
+        "edit_distance": 0.0036101083032490976
+      },
+      "page-165": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-166": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-167": {
+        "word_recall": 0.9904761904761905,
+        "edit_distance": 0.0035971223021582736
+      },
+      "page-168": {
+        "word_recall": 0.9921875,
+        "edit_distance": 0.00522875816993464
+      },
+      "page-169": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-170": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-171": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-172": {
+        "word_recall": 0.9873417721518988,
+        "edit_distance": 0.0011494252873563218
+      },
+      "page-173": {
+        "word_recall": 0.9870967741935484,
+        "edit_distance": 0.0024009603841536613
+      },
+      "page-174": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-175": {
+        "word_recall": 0.9933774834437086,
+        "edit_distance": 0.002317497103128621
+      },
+      "page-176": {
+        "word_recall": 0.9939393939393939,
+        "edit_distance": 0.001122334455667789
+      },
+      "page-177": {
+        "word_recall": 0.9814814814814815,
+        "edit_distance": 0.003629764065335753
+      },
+      "page-178": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-179": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-180": {
+        "word_recall": 0.9285714285714286,
+        "edit_distance": 0.01584786053882726
+      },
+      "page-181": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-182": {
+        "word_recall": 0.9894736842105263,
+        "edit_distance": 0.004123711340206186
+      },
+      "page-183": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-184": {
+        "word_recall": 0.9938650306748467,
+        "edit_distance": 0.001092896174863388
+      },
+      "page-185": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-186": {
+        "word_recall": 0.9714285714285714,
+        "edit_distance": 0.005376344086021506
+      },
+      "page-187": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-188": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-189": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-190": {
+        "word_recall": 0.9912280701754386,
+        "edit_distance": 0.003134796238244514
+      },
+      "page-191": {
+        "word_recall": 0.9847328244274809,
+        "edit_distance": 0.005420054200542005
+      },
+      "page-192": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-193": {
+        "word_recall": 0.9861111111111112,
+        "edit_distance": 0.004866180048661801
+      },
+      "page-194": {
+        "word_recall": 0.9937106918238994,
+        "edit_distance": 0.0011507479861910242
+      },
+      "page-195": {
+        "word_recall": 0.9927536231884058,
+        "edit_distance": 0.0012706480304955528
+      },
+      "page-196": {
+        "word_recall": 0.9811320754716981,
+        "edit_distance": 0.007029876977152899
+      },
+      "page-197": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-198": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-199": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-200": {
+        "word_recall": 0.9932432432432432,
+        "edit_distance": 0.0012239902080783353
+      },
+      "page-201": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-202": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-203": {
+        "word_recall": 0.9801980198019802,
+        "edit_distance": 0.004210526315789474
+      },
+      "page-204": {
+        "word_recall": 0.9841269841269841,
+        "edit_distance": 0.0029806259314456036
+      },
+      "page-205": {
+        "word_recall": 0.9820359281437125,
+        "edit_distance": 0.0035545023696682463
+      },
+      "page-206": {
+        "word_recall": 0.9863013698630136,
+        "edit_distance": 0.0024752475247524753
+      },
+      "page-207": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-208": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-209": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-210": {
+        "word_recall": 1.0,
+        "edit_distance": 0.0
+      },
+      "page-211": {
+        "word_recall": 0.9940476190476191,
+        "edit_distance": 0.0010111223458038423
+      },
+      "page-212": {
+        "word_recall": 0.9936305732484076,
+        "edit_distance": 0.0011261261261261261
+      }
+    },
+    "unknown_templates": {}
+  }
+}

@@ -211,7 +211,7 @@ struct ContentView: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItemGroup {
             Picker("Model", selection: $viewModel.model) {
-                ForEach(OCRModelKind.allCases) { kind in
+                ForEach(OCRModelKind.demoModels) { kind in
                     Text(kind.displayName).tag(kind)
                 }
             }

@@ -2,12 +2,14 @@
 # engine.md reference documents every key). `scripts/merge.sh <branch>...` runs it.
 #
 # A docs or comments change runs nothing. Code runs the lanes of the changed paths: `scripts`
-# (the gate helpers' Python tests), `unit`
+# (the gate helpers' and benchmark tools' Python tests), `unit`
 # (builds every target, the app included, and runs the non-tensor unit tests) and `duet-gate`
 # (the app gate: every manifest row through both packs, byte-exact against Fixtures/expected/;
 # the definition of done for engine work). `book-gate` (the 92-page fused book scan) runs with
 # the release lanes: `scripts/merge.sh --release-lanes`, or by itself when a code merge finds
-# them over 30 days old. The gates read the two model packs (see CLAUDE.md, Model resolution).
+# them over 30 days old, and with the code lanes when `Package.swift` or `Package.resolved`
+# changes, so a pin move never reuses the book pass from the old pin. The gates read the two model packs (see CLAUDE.md, Model resolution).
+# Benchmark data pins and results start no lane. Benchmark runs are manual.
 #
 # Limits: about twice the lane's cold-build time. Measured 2026-11-17 (Xcode 27.2, M4 Max), from
 # an empty build folder with packages cached: scripts 1 s · unit 92 s (debug build of the engine,
@@ -22,14 +24,15 @@ unmapped = ["unit", "duet-gate"]
 manifest_lanes = ["unit", "duet-gate"]
 release_lanes = ["unit", "duet-gate", "book-gate"]
 ignore = ["*.md", "LICENSE", ".gitignore", "design/", "plans/", "docs/",
-          "scripts/bless.sh", "scripts/use-dependency.sh", "scripts/python-reference.py"]
+          "scripts/bless.sh", "scripts/use-dependency.sh", "scripts/python-reference.py",
+          "bench/results/", "bench/*.json"]
 
 [lanes.procedure]
 command = "merge-gate check-config && merge-gate-guard check -C \"$MERGE_MAIN_WORKTREE\""
 limit = "2m"
 
 [lanes.scripts]
-command = "python3 -m unittest discover scripts/tests"
+command = "python3 -m unittest discover scripts/tests && python3 -m unittest discover -s bench/tests -t ."
 limit = "2m"
 
 [lanes.unit]
@@ -60,6 +63,18 @@ glob = "scripts/tests/"
 lanes = ["scripts"]
 
 [[paths]]
+glob = "bench/*.py"
+lanes = ["scripts"]
+
+[[paths]]
+glob = "bench/run.sh"
+lanes = ["scripts"]
+
+[[paths]]
+glob = "bench/tests/"
+lanes = ["scripts"]
+
+[[paths]]
 glob = "scripts/fixture-args.py"
 lanes = ["scripts"]
 also = true
@@ -78,6 +93,17 @@ also = true
 [[paths]]
 glob = "Fixtures/gold/"
 lanes = ["unit"]
+also = true
+
+# A pin move changes the engine the book scan runs on.
+[[paths]]
+glob = "Package.swift"
+lanes = ["book-gate"]
+also = true
+
+[[paths]]
+glob = "Package.resolved"
+lanes = ["book-gate"]
 also = true
 
 [[paths]]

@@ -3,7 +3,7 @@
 ## Hard invariant — the dependency IS the experiment
 This app exists to run the PR #473 branch of mlx-swift-lm end to end. Package.swift pins
 `https://github.com/jyauxi/mlx-swift-lm` at `revision:` — the exact fork commit PR 473 is
-opened from (`9931c80`), so a reviewer's clone runs what the PR proposes and no
+opened from (`2821e99`), so a reviewer's clone runs what the PR proposes and no
 `swift package update` can move it. Never repoint it at upstream or at `stable` while
 PR 473 is open — garbage output here is SIGNAL (it caught a BOS regression once), not a
 demo bug to paper over. After the PR merges upstream, switch to
@@ -40,8 +40,8 @@ the pipeline first — CLI-logic-first.
   parsing.`, fused `Multi page parsing.`) — never hard-code one selector for both. The
   lookup keys on `registryID` (the one quantization the branch registers per family), not
   on the downloaded pack: DeepSeek runs the 4-bit pack, the registry knows the 5-bit id. No
-  trailing space. Crop modes: `gundam` (default) / `base` via
-  `DeepseekOCRProcessor.modeContext(_:)`.
+  trailing space. Crop modes `gundam` (default) / `base`: `DeepseekOCRProcessor.modeContext`.
+  Exception: `--authors-eval` (OmniDocBench only) uses `OCRModelKind.authorsEvalSettings`.
 
 ## Published — write for the stranger who cloned it
 This repo is public at https://github.com/jyauxi/ocr-duet (default branch `main`), and
@@ -67,10 +67,20 @@ maintainer pushes.
   is traced to a bf16 tie (the invoice grounding row's last region is one: a single step at
   the page end). The book scan is judged against its source text: no differing run of 40
   words or more, and a difflib word-sequence match no more than 0.03 below the last blessed
-  book's (0.943 at the current one).
+  book's (0.999 at the current one: lowercased words, `<|det|>` spans and `<PAGE>` removed,
+  curly quotes made straight, `SequenceMatcher(autojunk=False)`).
 - Unit: `swift test` runs `Tests/OCRCoreTests`, the non-tensor rules in OCRCore; a rule
   that needs no model is tested there, not through the gate. `python3 -m unittest discover
   scripts/tests` covers the gate's helpers.
+- Benchmarks (`bench/`, docs/benchmarks.md) are run by hand, never a gate: hours of
+  generation. `python3 -m unittest discover -s bench/tests -t .` tests their rules on
+  made-up samples (the `scripts` lane). `bench/score.py` owns every scoring rule,
+  `bench/fetch.py` every fetch and checksum. Commit no dataset content: no Fox pages, ground
+  truth or output on them (CC BY-NC-SA), no Alice scan pages, texts or outputs, no
+  OmniDocBench data, page names or outputs ("for research purposes only and not for
+  commercial use"; its toolkit Apache-2.0, downloaded, not vendored); only scripts, pins and
+  the scores in `bench/results/`. Data and runs live under `$OCRDUET_BENCH_DIR`. Python
+  never runs a model.
 - A manifest row whose output cannot be blessed at the current pin carries a `skip` reason;
   the gate prints it as SKIP. Remove the skip when the pin moves and the row passes.
 - App: launch, drag `Fixtures/sample.pdf`, screenshot both panes mid-stream.

@@ -5,9 +5,24 @@
 // no MLX metallib, so tensor work is scripts/gate.sh's job.
 
 import Foundation
+import Hub
 import Testing
 
 @testable import OCRCore
+
+@Test func counterEscapesOnlySplitRegexNewlines() {
+    let unchanged: [Config] = [
+        ["type": "Split", "pattern": ["Regex": #"\s+"#]],
+        ["type": "Split", "pattern": ["String": "\n"]],
+    ]
+    func sequence(_ regex: Config) -> Config {
+        let split: Config = ["type": "Split", "pattern": ["Regex": regex]]
+        return ["type": "Sequence", "pretokenizers": Config(unchanged + [
+            ["type": "Sequence", "pretokenizers": [split]],
+        ])]
+    }
+    #expect(OCRTokenCounter.escapeSplitNewlines(sequence("[\r\n\r]+")) == sequence(#"[\r\n\r]+"#))
+}
 
 /// The repository root, found from this file so the tests read the committed fixtures.
 private let root = URL(fileURLWithPath: #filePath)
@@ -165,6 +180,91 @@ private func scratchDirectory() throws -> URL {
     }
 }
 
+@Suite struct PageOutput {
+    @Test("page boundaries from the per-page form on a stubbed generator")
+    func pageBoundariesFromStubbedGenerator() async throws {
+        let pages = OCRPageOutput.stream(
+            documentAt: fixtures.appending(path: "gold/multipage-demo")
+        ) { _, index in
+            AsyncThrowingStream { continuation in
+                if index != 1 {
+                    continuation.yield("page ")
+                    continuation.yield("\(index + 1)")
+                }
+                continuation.finish()
+            }
+        }
+        var chunks: [String] = []
+        for try await chunk in OCRPipeline.flattenPages(pages) {
+            chunks.append(chunk)
+        }
+        #expect(chunks == [
+            "page ", "1", "\n\n----- page 2 -----\n\n", "\n\n----- page 3 -----\n\n",
+            "page ", "3",
+        ])
+    }
+
+    @Test func outputNamesUseTheImageStemsInPageOrder() throws {
+        let document = try OCRDocument(url: fixtures.appending(path: "gold/multipage-demo"))
+        let directory = URL(fileURLWithPath: "/output")
+        let paths = try (0 ..< document.pageCount).map { index in
+            OCRPageOutput.fileURL(for: try document.pageStem(at: index), in: directory).path
+        }
+        #expect(paths == ["/output/page-01.md", "/output/page-02.md", "/output/page-03.md"])
+    }
+
+    @Test func existingPageIsReplayedWithoutGenerating() async throws {
+        let directory = try scratchDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appending(path: "invoice-acme.md")
+        try Data("saved page".utf8).write(to: file)
+        try await confirmation("Reported the skipped page") { skipped in
+            let pages = OCRPageOutput.stream(
+                documentAt: fixtures.appending(path: "gold/invoice-acme.png"),
+                outputDirectory: directory,
+                onSkip: { stem in
+                    #expect(stem == "invoice-acme")
+                    skipped()
+                }
+            ) { _, _ in
+                Issue.record("Generated a page with an existing output file")
+                return AsyncThrowingStream { $0.finish() }
+            }
+            var events: [OCRPageEvent] = []
+            for try await event in pages {
+                events.append(event)
+            }
+            #expect(events == [
+                .pageStarted(pageIndex: 0), .chunk(pageIndex: 0, text: "saved page"),
+                .pageEnded(pageIndex: 0),
+            ])
+        }
+        #expect(try String(contentsOf: file, encoding: .utf8) == "saved page")
+    }
+
+    @Test func pageFileAppearsOnlyWhenThePageEnds() async throws {
+        let directory = try scratchDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appending(path: "invoice-acme.md")
+        let (chunks, generator) = AsyncThrowingStream<String, Error>.makeStream()
+        let pages = OCRPageOutput.stream(
+            documentAt: fixtures.appending(path: "gold/invoice-acme.png"), outputDirectory: directory
+        ) { _, _ in chunks }
+        var events = pages.makeAsyncIterator()
+        #expect(try await events.next() == .pageStarted(pageIndex: 0))
+        generator.yield("first ")
+        #expect(try await events.next() == .chunk(pageIndex: 0, text: "first "))
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        generator.yield("second")
+        generator.finish()
+        #expect(try await events.next() == .chunk(pageIndex: 0, text: "second"))
+        #expect(try await events.next() == .pageEnded(pageIndex: 0))
+        #expect(try String(contentsOf: file, encoding: .utf8) == "first second")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["invoice-acme.md"])
+        #expect(try await events.next() == nil)
+    }
+}
+
 @Suite struct Check {
     @Test func headerLinesAndTrailingNewlinesAreNotCompared() {
         let expected = "#| Command: ocrduet x\n#| Blessed output\nline one\nline two\n"
@@ -190,5 +290,83 @@ private func scratchDirectory() throws -> URL {
         let outcome = OCRCheck.compare(output: "abc", expectedFile: "abcdef")
         #expect(outcome.passed == false)
         #expect(outcome.firstDivergence == 3)
+    }
+}
+
+@Suite struct AuthorsEval {
+    @Test func deepSeekSettingsResolveExemptionsAndCapGundamTiles() throws {
+        let ids = ["<td>": 91, "</td>": 52]
+        let settings = try OCRModelKind.deepseek.authorsEvalSettings(mode: .gundam, prompt: nil) {
+            ids[$0]
+        }
+        #expect(settings.prompt == "<|grounding|>Convert the document to markdown.")
+        #expect(settings.ngramSize == 40)
+        #expect(settings.windowSize == 90)
+        #expect(settings.exemptTokenIDs == [52, 91])
+        #expect(settings.totalLength == 8192)
+        #expect(settings.tileCap == 6)
+
+        let base = try OCRModelKind.deepseek.authorsEvalSettings(mode: .base, prompt: "override") {
+            ids[$0]
+        }
+        #expect(base.prompt == "override")
+        #expect(base.tileCap == 0)
+    }
+
+    @Test func unlimitedSettingsUseTheSingleImageGuardAndPackTileCap() throws {
+        let settings = try OCRModelKind.unlimited.authorsEvalSettings(mode: .gundam, prompt: nil) { _ in
+            Issue.record("Unlimited should not look up exempt tokens")
+            return nil
+        }
+        #expect(settings.prompt == "document parsing.")
+        #expect(settings.ngramSize == 35)
+        #expect(settings.windowSize == 128)
+        #expect(settings.exemptTokenIDs.isEmpty)
+        #expect(settings.totalLength == 32768)
+        #expect(settings.tileCap == 32)
+    }
+
+    @Test func ocr2SettingsUseTheirOwnOutputBudgetsAndTileCaps() throws {
+        let deepseek = try OCRModelKind.deepseek2.authorsEvalSettings(mode: .gundam, prompt: nil) {
+            $0 == "<td>" ? 128821 : 128822
+        }
+        #expect(deepseek.prompt == "<|grounding|>Convert the document to markdown.")
+        #expect(deepseek.totalLength == 8192)
+        #expect(deepseek.generatedOnly)
+        #expect(deepseek.exemptTokenIDs == [128821, 128822])
+        #expect(deepseek.tileCap == 6)
+
+        let unlimited = try OCRModelKind.unlimited2.authorsEvalSettings(mode: .gundam, prompt: nil) {
+            _ in nil
+        }
+        #expect(unlimited.prompt == "Multi page parsing.")
+        #expect(unlimited.totalLength == 20000)
+        #expect(unlimited.generatedOnly)
+        #expect(unlimited.ngramSize == 35 && unlimited.windowSize == 128)
+        #expect(unlimited.tileCap == 16)
+    }
+
+    @Test(arguments: ["<td>", "</td>"])
+    func aMissingDeepSeekExemptionNamesTheToken(_ missing: String) {
+        do {
+            _ = try OCRModelKind.deepseek.authorsEvalSettings(mode: .gundam, prompt: nil) {
+                $0 == missing ? nil : 10
+            }
+            Issue.record("Missing token \(missing) did not fail")
+        } catch OCRError.authorsEvalMissingToken(let token) {
+            #expect(token == missing)
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+    }
+
+    @Test(arguments: [8192, 32768])
+    func forcesEOSWhenThePromptAndGeneratedTokensReachTheLimit(_ limit: Int) {
+        let prompt = 795
+        let budget = limit - prompt
+        #expect(!TotalLengthStop.shouldForceEOS(promptTokens: prompt, generatedTokens: budget - 1, limit: limit))
+        #expect(TotalLengthStop.shouldForceEOS(promptTokens: prompt, generatedTokens: budget, limit: limit))
+        #expect(TotalLengthStop.shouldForceEOS(promptTokens: limit, generatedTokens: 0, limit: limit))
+        #expect(TotalLengthStop.shouldForceEOS(promptTokens: limit + 1, generatedTokens: 0, limit: limit))
     }
 }

@@ -1,0 +1,107 @@
+{
+  "benchmark": "omnidocbench-v1.0",
+  "model": "deepseek",
+  "pack": "mlx-community/DeepSeek-OCR-4bit",
+  "pack_revision": "4958b6b0d46d7dc3cf27556989dab659996ea426",
+  "mode": "gundam",
+  "ocrduet_commit": "96b57a8a0d757d17ab74cbceb27a93cd15ef4de0",
+  "engine_commit": "a07b5feb1ece5bad1bfea8ec428e09e9159ca0c5",
+  "version": "v1.0",
+  "settings": {
+    "prompt": "<|grounding|>Convert the document to markdown.",
+    "ngramSize": 40,
+    "windowSize": 90,
+    "exemptTokenIDs": [
+      128821,
+      128822
+    ],
+    "totalLength": 8192,
+    "tileCap": 6
+  },
+  "toolkit_commit": "337cc26965893db3ef53ddc119a6d6bb5bde096f",
+  "ground_truth_revision": "f5f559bddf50e36f7f9899d842d0006f13ce8afc",
+  "ground_truth_sha256": "2fafe9329dc92fc426b30036aee51c716b3fcdcc1d20cb964dc7670579533817",
+  "image_manifest_sha256": "e3dda067083f0c375a2426aff9b92e8397dbbf32608ceb73d89254567e7af4b2",
+  "page_count": 981,
+  "timeout_fallback_counts": {
+    "plain_text_match_timeout": 1
+  },
+  "scores": {
+    "english": {
+      "text_block": 0.06931044990033652,
+      "display_formula": 0.3079483518341545,
+      "table": 0.16254209202179468,
+      "reading_order": 0.08327667872858727,
+      "overall": 0.15576939312121824
+    },
+    "simplified_chinese": {
+      "text_block": 0.17243817397321531,
+      "display_formula": 0.5463811667200852,
+      "table": 0.1321915269245867,
+      "reading_order": 0.14991564417364553,
+      "overall": 0.2502316279478832
+    }
+  },
+  "groups": {
+    "text_block": {
+      "Edit_dist": {
+        "data_source: PPT2PDF": 0.10484971533262286,
+        "data_source: academic_literature": 0.0546013384360159,
+        "data_source: book": 0.038003770976963315,
+        "data_source: colorful_textbook": 0.08968274133887176,
+        "data_source: exam_paper": 0.13029772537014433,
+        "data_source: magazine": 0.06902570014163709,
+        "data_source: newspaper": 0.47843498697557996,
+        "data_source: note": 0.18405797182400488,
+        "data_source: research_report": 0.04350893358842011,
+        "language: en_ch_mixed": 0.16072893765400129,
+        "language: english": 0.06931044990033652,
+        "language: simplified_chinese": 0.17243817397321531
+      }
+    },
+    "display_formula": {
+      "Edit_dist": {
+        "data_source: PPT2PDF": 0.44283601579036636,
+        "data_source: academic_literature": 0.3161876141903296,
+        "data_source: book": 0.5248591408043247,
+        "data_source: colorful_textbook": 0.4470696927577082,
+        "data_source: exam_paper": 0.48081325840233735,
+        "data_source: note": 1.0,
+        "language: english": 0.3079483518341545,
+        "language: simplified_chinese": 0.5463811667200852
+      }
+    },
+    "table": {
+      "Edit_dist": {
+        "data_source: PPT2PDF": 0.12532001261376272,
+        "data_source: academic_literature": 0.17838053732925724,
+        "data_source: book": 0.12396422807130629,
+        "data_source: colorful_textbook": 0.12034449465035987,
+        "data_source: exam_paper": 0.08893690555238878,
+        "data_source: magazine": 0.06942086629613284,
+        "data_source: newspaper": 0.39781100521676677,
+        "data_source: note": 0.2022991951349475,
+        "data_source: research_report": 0.11429189377476089,
+        "language: en_ch_mixed": 0.08310071003167518,
+        "language: english": 0.16254209202179468,
+        "language: simplified_chinese": 0.1321915269245867
+      }
+    },
+    "reading_order": {
+      "Edit_dist": {
+        "data_source: PPT2PDF": 0.08385416666666666,
+        "data_source: academic_literature": 0.047088597132861,
+        "data_source: book": 0.06327411839705704,
+        "data_source: colorful_textbook": 0.10005942165110246,
+        "data_source: exam_paper": 0.1403816848815571,
+        "data_source: magazine": 0.11440732939176174,
+        "data_source: newspaper": 0.4303927666947465,
+        "data_source: note": 0.10733440600697237,
+        "data_source: research_report": 0.03345038174759537,
+        "language: en_ch_mixed": 0.14719182764054559,
+        "language: english": 0.08327667872858727,
+        "language: simplified_chinese": 0.14991564417364553
+      }
+    }
+  }
+}

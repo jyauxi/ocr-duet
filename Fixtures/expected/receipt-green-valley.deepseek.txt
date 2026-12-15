@@ -1,7 +1,7 @@
 #| Command: swift run -c release ocrduet Fixtures/gold/receipt-green-valley.png --model deepseek
 #| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
 #| before the byte-exact diff; everything below this header is verbatim model output.
-#| Engine: 882aad42914e1b730e2b77a6f107da1bdc37a32b
+#| Engine: 2821e9972b08cfd6e216ae3a7891c141fe70efe4
 # GREEN VALLEY MARKET
 
 14 Orchard Lane  
@@ -12,12 +12,12 @@ Tel: (555) 010-2211
 **Order #GV-88421**  
 2026-07-18 14:32  
 
-|    |    |
-|---|---|
-| Organic Apples 1lb    | 3.49    |
-| Whole Milk Gallon    | 4.29    |
-| Sourdough Loaf    | 5.50    |
-| Cheddar Block 8oz    | 3.99    |
+|    |    |    |
+|---|---|---|
+| Organic Apples 1lb    | 3.49    |    |
+| Whole Milk Gallon    | 4.29    |    |
+| Sourdough Loaf    | 5.50    |    |
+| Cheddar Block 8oz    | 3.99    |    |
 
 **SUBTOTAL**  
 17.27  

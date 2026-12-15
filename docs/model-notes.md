@@ -50,6 +50,28 @@ which mode produced which output.
 Until 2026-09-10 the demo sent `document parsing.` to both models, which ran the
 canary's DeepSeek leg outside the mode PR 473 registers for it.
 
+### `--authors-eval`: the per-page repetition guard
+
+For the OmniDocBench benchmark, `ocrduet --authors-eval` applies what each author's own
+evaluation code uses, on the per-page path, and nothing else changes without it
+(`OCRModelKind.authorsEvalSettings`):
+
+- **DeepSeek-OCR:** prompt `<|grounding|>Convert the document to markdown.` (unless
+  `--prompt` is given), a no-repeat n-gram guard of 40 tokens over a 90-token window with
+  `<td>` and `</td>` exempt (their ids looked up in the pack's tokenizer; a tokenizer without
+  them is an error), a total length of 8,192 tokens and a `gundam` tile cap of 6.
+- **Unlimited-OCR:** its registered prompt, the guard 35 over 128
+  (`SlidingWindowNoRepeatNGramProcessor.unlimitedOCRSingleImage()`), a total length of
+  32,768 tokens and the pack's tile cap of 32.
+
+The guard uses the engine's `SlidingWindowNoRepeatNGramProcessor`. The total length counts
+prompt plus output, as the references' `max_model_len` and `max_length` do, and is enforced
+by a logit processor that forces end-of-sequence when it is reached; `--max-tokens` is
+refused with the flag. Without the guard, DeepSeek looped on 1 of 20 sample pages (one line
+598 times, to the cap) and Unlimited on 2, so a run without it scores a different decoder
+from the authors'. The resolved settings are printed on stderr as
+`[ocrduet] authors-eval {…}` and written to `settings.json` in the `--out-dir` folder.
+
 ### Measured: does `Free OCR.` change DeepSeek output here?
 
 **No — not on this repo's fixtures.** Both prompts were run through DeepSeek-OCR at
@@ -86,7 +108,11 @@ default regardless of what a wider sample would show.
   boxes: with Unlimited at cap 9 the invoice table box is `[62, 342, 932, 511]`, at cap
   32 it is `[66, 344, 932, 507]` against Python's `[68, 344, 932, 507]`. This repo uses
   32; goldens captured elsewhere at 9 do not reproduce here for that reason.
-- `base` — global view only, no tiling.
+- `base` — global view only, no tiling. A single page is stretched to 640² (100 vision
+  tokens: the DeepSeek-OCR paper's "Small" setting, which resizes rather than pads); a
+  multi-image input, such as Unlimited's fused run, pads each page to 1024² (273 tokens a
+  page). The paper's Tiny
+  (512²), 1024² Base and Large single-page settings have no mode here.
 
 **Quirks**
 
@@ -150,13 +176,6 @@ reports it as ignored rather than throwing.
   Full elimination table in [fused-long-doc-findings.md](fused-long-doc-findings.md).
 - **Single fused generations of ~48+ pages drift mid-decode**, separately from the
   band above. Same mitigation.
-- **Every run so far opens with a line that is not on the page** — `2014年1月1日`
-  on the sample fixture, `2013-10-20 10:00 AM` on the multipage one, `2.2.2` on the
-  book. DeepSeek runs show nothing equivalent. Not investigated; cause unknown.
-  These lines are checked in as the first line of each `Fixtures/expected/*.unlimited*.txt`
-  golden, because `--check` is a byte-exact diff of the whole generation. Each of those
-  files carries a `#|` header pointing back here, so nobody meets the fabricated date
-  believing it is ground truth.
 - **Two packs, same output.** `mlx-community/Unlimited-OCR-6bit` (registered since
   2026-11-18) ships `model_type: unlimited-ocr` and a consistent weight index. The older
   `majentik/Unlimited-OCR-MLX-6bit` ships `model_type: deepseekocr` with
