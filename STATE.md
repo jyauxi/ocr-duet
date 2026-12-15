@@ -53,8 +53,8 @@
   and a DeepSeek-OCR-2 invoice grounding row select exact 8-bit snapshots. The four
   rows match mlx-vlm 0.8.0 words. Maximum box differences are 1 on the Unlimited
   sample, 0 on the table, and 2 on the invoice (0–1000 grid). The original ten
-  fixture outputs come from `main`. The final gate at `56d3e8ad` passed all 14 fixtures
-  with zero skips. For a v2 benchmark, select
+  fixture outputs come from `main`. The final gate at `072dc776` passed all 14 fixtures on Xcode
+  27.3 with zero skips. The app also passed all 33 Swift unit tests. For a v2 benchmark, select
   `deepseek-ocr-2` or `unlimited-ocr-2` and pass the bf16 pack to `bench/run.sh`.
 
 ## Next
