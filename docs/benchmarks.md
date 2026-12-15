@@ -605,6 +605,15 @@ The pack revisions are `9946f9ac306378a3e6a86cad7d7f8be8e536f092` (DeepSeek-OCR-
 and `850d1e483f5a82a0597f0a45aac31b07ba840df2` (Unlimited-OCR-2).
 Both runs used engine `56d3e8ad` and greedy generation.
 
+| Pack | File | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| DeepSeek-OCR-2-bf16 | `config.json` | 3,067 | `32142c491aaef01ee2c35a45bebd618306555448c79cecd5c8de5ed585bb1fb0` |
+| DeepSeek-OCR-2-bf16 | `model-00001-of-00002.safetensors` | 5,349,441,421 | `77ad1f844fcbe678ea6f80ffa2089d67d7b9914e96effdc78458cb9a1590f672` |
+| DeepSeek-OCR-2-bf16 | `model-00002-of-00002.safetensors` | 1,428,876,643 | `f24d32b6611969ac57246df0297e543b2e9530d10ba9ebb281c58097d606caca` |
+| Unlimited-OCR-2-bf16 | `config.json` | 6,685 | `7b306db5229b0fee36059f778cc4538702223323054b56e40df822cde081ba6c` |
+| Unlimited-OCR-2-bf16 | `model-00001-of-00002.safetensors` | 5,247,030,176 | `1dde15597f56b6416eca589a38759a253369456b5f1a7de72de65952bd7f225e` |
+| Unlimited-OCR-2-bf16 | `model-00002-of-00002.safetensors` | 1,433,142,079 | `c026f79748721d0b5a9ebb1dd5b2176802b396278e8dcd649598d377af7a4208` |
+
 The local toolkit records table TEDS and edit-distance metrics. The papers report formula
 CDM in their overall scores, which this evaluation setup omits.
 
