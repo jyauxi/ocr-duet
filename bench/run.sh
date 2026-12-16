@@ -92,7 +92,7 @@ done
 [[ -z "$sample" || "$benchmark" == omnidocbench || "$benchmark" == omnidocbench-v1.0 || "$benchmark" == omnidocbench-v1.5 ]] || usage
 case "$benchmark" in fox|alice-scan|omnidocbench|omnidocbench-v1.0|omnidocbench-v1.5|mpdocbench) ;; *) usage ;; esac
 case "$model" in deepseek|unlimited|deepseek-ocr-2|unlimited-ocr-2) ;; *) usage ;; esac
-case "$benchmark:$model" in fox:*-ocr-2|alice-scan:*-ocr-2|mpdocbench:*-ocr-2) usage ;; esac
+case "$benchmark:$model:$mode" in fox:*-ocr-2:*|alice-scan:*-ocr-2:*|mpdocbench:deepseek-ocr-2:base) usage ;; esac
 case "$mode" in gundam|base) ;; *) usage ;; esac
 [[ "$pack" =~ ^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-][a-zA-Z0-9._-]*$ ]] || usage
 

@@ -22,11 +22,13 @@ if __package__:
         BENCH, FOX_DIR, MPDOC_PIN, OMNIDOC_PIN, data_root, mpdoc_documents, mpdoc_source,
         page_stem, read_json, verify_sha256, write_json,
     )
+    from .vendor.unlimited_ocr2.process_unlimitedOCR2 import convert as mpdoc_unlimited2
 else:
     from fetch import (
         BENCH, FOX_DIR, MPDOC_PIN, OMNIDOC_PIN, data_root, mpdoc_documents, mpdoc_source,
         page_stem, read_json, verify_sha256, write_json,
     )
+    from vendor.unlimited_ocr2.process_unlimitedOCR2 import convert as mpdoc_unlimited2
 
 FOX_COUNTS = "counts.tsv"
 BUCKET_STARTS = range(600, 1300, 100)
@@ -678,12 +680,15 @@ def mpdoc_unlimited(text, first_page=1):
     return "\n\n".join(filter(None, blocks))
 
 
-def mpdoc_fused_document(text, stats, chunk_pages):
+def mpdoc_fused_document(text, stats, chunk_pages, *, model="unlimited"):
     # A capped chunk may omit page markers. Start the next chunk at its actual input page.
+    chunks = stats["chunks"]
+    if model == "unlimited-ocr-2" and len(chunks) != 1:
+        raise ValueError("Unlimited-OCR-2 requires stats for one generation request")
     output = text.encode("utf-8")
     marker = b"<PAGE>"
     converted = []
-    for index, chunk in enumerate(stats["chunks"]):
+    for index, chunk in enumerate(chunks):
         if index:
             if not output.startswith(marker):
                 raise ValueError("Fused output is missing its chunk separator")
@@ -691,7 +696,11 @@ def mpdoc_fused_document(text, stats, chunk_pages):
         size = chunk["output_bytes"]
         if type(size) is not int or not 0 <= size <= len(output):
             raise ValueError("Invalid fused chunk output byte count")
-        converted.append(mpdoc_unlimited(output[:size].decode("utf-8"), index * chunk_pages + 1))
+        raw = output[:size].decode("utf-8")
+        if model == "unlimited-ocr-2":
+            converted.append(mpdoc_unlimited2(raw))
+        else:
+            converted.append(mpdoc_unlimited(raw, index * chunk_pages + 1))
         output = output[size:]
     if output.strip():
         raise ValueError("Fused chunk stats do not cover the published output")
@@ -787,7 +796,7 @@ def score_mpdocbench(root, run, metadata, probe_docs=None):
         if fused:
             stats = read_json(run / f"{name}.stats.json")
             text = mpdoc_fused_document(read_text(run / f"{name}.md"), stats,
-                                         metadata["settings"]["chunk_pages"])
+                                         metadata["settings"]["chunk_pages"], model=metadata["model"])
             cut_short += mpdoc_cut_short(stats)
             two_chunks += len(stats["chunks"]) == 2
         else:

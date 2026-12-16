@@ -15,8 +15,15 @@ def settings_for(model, mode):
         return {"generation": "fused", "chunk_pages": 28, "token_cap": 32768,
                 "temperature": 0, "crop_mode": "base", "prompt": "Multi page parsing.",
                 "ngram_size": 35, "ngram_window": 1024, "ngram_exempt_token_ids": []}
-    return {"generation": "per-page", "token_cap": 8192, "temperature": 0,
-            "crop_mode": mode, "prompt": DEEPSEEK_GROUNDING}
+    if model == "unlimited-ocr-2":
+        return {"generation": "fused", "chunk_pages": None, "token_cap": 16384,
+                "temperature": 0, "crop_mode": "base", "base_size": 1024,
+                "prompt": "Multi page parsing.", "ngram_size": None}
+    settings = {"generation": "per-page", "token_cap": 8192, "temperature": 0,
+                "crop_mode": mode, "prompt": DEEPSEEK_GROUNDING}
+    if model == "deepseek-ocr-2":
+        settings.update(base_size=1024, tile_size=768, min_tiles=1, max_tiles=6)
+    return settings
 
 
 def run_documents(run, documents, binary, model, pack_dir, mode):
@@ -50,12 +57,15 @@ def run_documents(run, documents, binary, model, pack_dir, mode):
                         subprocess.run([*command, "--fused", "--stats-file", str(draft_stats)],
                                        stdout=stream, check=True)
                     chunks = read_json(draft_stats)["chunks"]
-                    expected_chunks = (len(pages) + settings["chunk_pages"] - 1) // settings["chunk_pages"]
+                    chunk_pages = settings["chunk_pages"] or len(pages)
+                    expected_chunks = (len(pages) + chunk_pages - 1) // chunk_pages
                     if len(chunks) != expected_chunks:
                         raise ValueError(f"Expected {expected_chunks} generation chunks for {name}")
                     # Publish Markdown last so an interrupted stats write never looks complete.
                     draft_stats.replace(stats)
                     draft.replace(output)
                 else:
-                    subprocess.run([*command, "--out-dir", str(page_output), "--prompt", settings["prompt"]],
-                                   stdout=subprocess.DEVNULL, check=True)
+                    command.extend(["--out-dir", str(page_output), "--prompt", settings["prompt"]])
+                    if model == "deepseek-ocr-2":
+                        command.extend(["--max-tokens", str(settings["token_cap"])])
+                    subprocess.run(command, stdout=subprocess.DEVNULL, check=True)

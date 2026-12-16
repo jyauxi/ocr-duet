@@ -574,6 +574,8 @@ Face Hub cache before starting.
 python3 bench/fetch.py mpdocbench
 bench/run.sh mpdocbench unlimited mlx-community/Unlimited-OCR-bf16 gundam
 bench/run.sh mpdocbench deepseek mlx-community/DeepSeek-OCR-bf16 gundam
+bench/run.sh mpdocbench unlimited-ocr-2 mlx-community/Unlimited-OCR-2-bf16 gundam
+bench/run.sh mpdocbench deepseek-ocr-2 mlx-community/DeepSeek-OCR-2-bf16 gundam
 python3 bench/score.py mpdocbench-probe "$RUN_DIR" <document-stem> <document-stem> <document-stem>
 python3 bench/score.py mpdocbench "$RUN_DIR"
 ```
@@ -592,6 +594,21 @@ Unlimited-OCR uses its shipping fused settings, including base views, 28-page ch
 with 29 or 30 pages use two chunks. A document counts as cut short if any chunk reaches
 its cap. DeepSeek-OCR runs each page with the grounding prompt and joins the saved pages
 for scoring. The cut-short count is collected for fused runs.
+
+Unlimited-OCR-2 uses one fused request per document, with `Multi page parsing.`,
+1024² base views with `<PAGE>` markers, temperature 0, and a 16,384-token cap. The
+model's fused settings disable the repetition guard and chunking. The scorer counts
+documents that reach the cap from the single request recorded by `--stats-file`.
+Baidu's [pinned document converter](https://github.com/baidu/Unlimited-OCR/blob/8dd699a59e36ed1eba6c28ba7d6f17e73fb0f925/utils/process_unlimitedOCR2.py)
+joins cross-page continuations, renders grounded figures as Markdown images, and
+keeps tables as HTML.
+
+DeepSeek-OCR-2 runs page by page at temperature 0 with
+`<|grounding|>Convert the document to markdown.` and an 8,192-token cap. The Swift
+`gundam` processor uses a 1024² base view and 768² tiles with a one-to-six tile range.
+The MPDocBench release uses the same sizes and maximum with a two-tile minimum.
+The scorer joins pages in order and rewrites grounded image references into
+`![](pageN_x1_y1_x2_y2.jpg)`.
 
 Run directories under `$OCRDUET_BENCH_DIR/runs` end in the first eight hex digits of the
 executable's SHA-256. Re-run the same command to resume with matching inputs. To reuse

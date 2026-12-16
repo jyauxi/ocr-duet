@@ -18,6 +18,8 @@ class RunScriptTests(unittest.TestCase):
 
     def test_executable_checksum_refused_before_model_lookup(self):
         for benchmark, model in (("mpdocbench", "unlimited"),
+                                 ("mpdocbench", "deepseek-ocr-2"),
+                                 ("mpdocbench", "unlimited-ocr-2"),
                                  ("omnidocbench-v1.5", "deepseek-ocr-2"),
                                  ("omnidocbench", "unlimited-ocr-2")):
             with self.subTest(benchmark=benchmark, model=model):

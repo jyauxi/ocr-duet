@@ -6,7 +6,7 @@ from types import ModuleType
 import unittest
 from unittest.mock import Mock, patch
 
-from bench import fetch, score
+from bench import fetch, runmpdoc, score
 
 
 class MPDocBenchTests(unittest.TestCase):
@@ -63,6 +63,69 @@ class MPDocBenchTests(unittest.TestCase):
         self.assertEqual(len(score.mpdoc_scores(raw)), 7)
         self.assertEqual(score.mpdoc_scores(raw)["Figure F1"], 0.25)
         self.assertIsNone(score.mpdoc_scores(raw)["Text Edit"])
+
+    def test_unlimited2_keeps_document_merges_tables_and_figures(self):
+        raw = (
+            "<PAGE><BLOCK>cross_text[0,0,9,9]<FORK>Book"
+            "<MERGE><BLOCK>text[0,0,9,9]<FORK>mark"
+            "<BLOCK>cross_table[0,0,9,9]<FORK><table><tr><td>Header</td></tr>"
+            "<tr><td>A</td></tr></table>"
+            "<PAGE><BLOCK>append_text[0,0,9,9]<FORK>ed."
+            "<BLOCK>append_table[0,0,9,9]<FORK><table><tr><td>Header</td></tr>"
+            "<tr><td>B</td></tr></table>"
+            "<BLOCK>figure[1,2,3,4]<FORK>"
+        )
+        stats = {"chunks": [{"output_bytes": len(raw.encode("utf-8"))}]}
+        self.assertEqual(
+            score.mpdoc_fused_document(raw + "\n", stats, None, model="unlimited-ocr-2"),
+            "Bookmarked.\n\n<table><tr><td>Header</td></tr>"
+            "<tr><td>A</td></tr><tr><td>B</td></tr></table>\n\n![](page2_1_2_3_4.jpg)",
+        )
+
+    def test_deepseek2_mpdoc_settings_and_page_command(self):
+        settings = runmpdoc.settings_for("deepseek-ocr-2", "gundam")
+        self.assertEqual(settings, {
+            "generation": "per-page", "token_cap": 8192, "temperature": 0, "crop_mode": "gundam",
+            "prompt": "<|grounding|>Convert the document to markdown.",
+            "base_size": 1024, "tile_size": 768, "min_tiles": 1, "max_tiles": 6,
+        })
+        with tempfile.TemporaryDirectory() as directory, patch.object(runmpdoc.subprocess, "run") as cli:
+            root = Path(directory)
+            runmpdoc.run_documents(root, {"fake": (None, [root / "page_1.jpg"])},
+                                   "ocrduet", "deepseek-ocr-2", "pack", "gundam")
+            command = cli.call_args.args[0]
+            self.assertEqual(command[2:], [
+                "--model", "deepseek-ocr-2", "--model-path", "pack", "--mode", "gundam",
+                "--out-dir", str(root / "fake"), "--prompt", settings["prompt"], "--max-tokens", "8192",
+            ])
+
+    def test_unlimited2_counts_a_capped_single_request(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            pages = [root / f"page_{n}.jpg" for n in range(1, 31)]
+            for tokens, cut_short in ((16383, False), (16384, True)):
+                with self.subTest(tokens=tokens):
+                    run = root / str(tokens)
+                    run.mkdir()
+
+                    def generate(command, *, stdout, check):
+                        self.assertIn("--fused", command)
+                        self.assertNotIn("--chunk-pages", command)
+                        self.assertNotIn("--max-tokens", command)
+                        self.assertEqual(len(list(Path(command[1]).iterdir())), 30)
+                        stats_path = Path(command[command.index("--stats-file") + 1])
+                        fetch.write_json(stats_path, {"chunks": [{
+                            "generated_tokens": tokens, "token_cap": 16384, "output_bytes": 3,
+                        }]})
+                        stdout.write(b"doc")
+
+                    with patch.object(runmpdoc.subprocess, "run", side_effect=generate) as cli:
+                        runmpdoc.run_documents(run, {"fake": (None, pages)},
+                                               "ocrduet", "unlimited-ocr-2", "pack", "gundam")
+                    cli.assert_called_once()
+                    self.assertEqual((run / "fake.md").read_bytes(), b"doc")
+                    self.assertEqual(score.mpdoc_cut_short(fetch.read_json(run / "fake.stats.json")),
+                                     cut_short)
 
     def test_probe_requires_cross_page_and_figure_matches(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -122,6 +185,22 @@ class MPDocBenchTests(unittest.TestCase):
             self.assertEqual(len(report["scores"]), 7)
             self.assertNotIn("Overall", report["scores"])
             self.assertNotIn("fake", str(report))
+
+            raw = "<PAGE><BLOCK>figure[1,2,3,4]<FORK>"
+            (run / "fake.md").write_text(raw + "\n")
+            fetch.write_json(run / "fake.stats.json", {"chunks": [
+                {"generated_tokens": 16384, "token_cap": 16384, "output_bytes": len(raw.encode())},
+            ]})
+            metadata.update(model="unlimited-ocr-2",
+                            settings=runmpdoc.settings_for("unlimited-ocr-2", "gundam"))
+            with patch.object(score, "run_mpdoc_toolkit", return_value=result) as toolkit, \
+                    patch.object(score, "BENCH", base), patch("builtins.print"):
+                score.score_mpdocbench(root, run, metadata)
+            predictions = toolkit.call_args.args[3]
+            self.assertEqual((predictions / "fake.md").read_text(), "![](page1_1_2_3_4.jpg)")
+            report = fetch.read_json(base / "results/run.json")
+            self.assertEqual(report["cut_short_documents"], 1)
+            self.assertEqual(report["two_chunk_documents"], 0)
 
     def test_fused_figure_page_numbers_restart_at_chunk_boundary(self):
         first = "<PAGE>Café"
