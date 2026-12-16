@@ -106,6 +106,7 @@ revisions, and copy-paste commands to repeat each run are in
 | OmniDocBench v1.5 (1,355 pages), `gundam`, `--authors-eval`: text edit / table TEDS / TEDS-S / reading order | not run (Unlimited only) | 0.040 / 90.79 / 94.52 / 0.043 | Unlimited: 0.038 / 90.93 / 94.07 / 0.045 (Unlimited-OCR paper, Table 1) |
 | OmniDocBench v1.6 (1,651 pages), the same | not run (Unlimited only) | 0.040 / 89.85 / 93.30 / 0.128 | Unlimited: 0.042 / 90.16 / 93.32 / 0.129 (Table 1) |
 | OmniDocBench v1.0 (981 pages), overall edit distance, English / Chinese, `--authors-eval` | `gundam` 0.134 / 0.186 (mlx-vlm 0.8.0: 0.133 / 0.190); `base` 0.221 / 0.268 | not run (DeepSeek only) | DeepSeek: Gundam 0.127 / 0.181, Small 0.221 / 0.284 (DeepSeek-OCR paper, Table 3) |
+| MPDocBench-Parse (409 of 420 multi-page documents), fused: text edit / table TEDS / figure F1 / reading order / heading TEDS | not run | 0.176 / 75.37 / 49.33 / 0.199 / 15.41 | Unlimited: 0.167 / 73.51 / 53.19 / 0.204 / 31.58 (*Unlimited-OCR 2* paper, Table 1; document set not stated) |
 
 Full-size (bf16) weights. The packs this app downloads score within a point of these, except
 DeepSeek's 4-bit pack in `base` mode, about 2.5 points lower. On Fox the port scores a few
@@ -119,6 +120,9 @@ compared yet, and the paper does not say which mode it used (`gundam` here). Dee
 matches mlx-vlm 0.8.0, the port's reference, and both score 0.005–0.009 worse than the
 paper's Gundam row ([details](docs/benchmarks.md#omnidocbench-deepseek-ocr-against-its-paper)).
 On the earlier engine its 8-bit pack cost under 0.01, the app's 4-bit pack 0.02–0.07.
+On MPDocBench-Parse, whole documents read in one pass, Unlimited-OCR lands near the published
+row on text, tables and reading order, 3.9 points under on figures and 16 under on headings
+([details](docs/benchmarks.md#mpdocbench-parse-unlimited-ocr-against-the-published-row)).
 
 ## Where the models come from
 
@@ -368,5 +372,6 @@ The accuracy benchmarks commit no dataset content, only scores. They download th
 benchmark (Liu et al., CC BY-NC-SA 4.0), the scanned *Alice* with its transcription by
 Wikisource contributors (CC BY-SA 4.0), and OmniDocBench (Ouyang et al.; its data is for
 research purposes only and not for commercial use, its scoring toolkit Apache-2.0,
-downloaded, not vendored); credits are in
+downloaded, not vendored), and MPDocBench-Parse (data and evaluator downloaded, not
+vendored); credits are in
 [docs/benchmarks.md](docs/benchmarks.md#credits).

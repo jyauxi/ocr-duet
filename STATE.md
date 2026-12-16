@@ -49,6 +49,12 @@
   `base` 0.221 / 0.268 (paper Small 0.221 / 0.284), `gundam` 0.134 / 0.186 (mlx-vlm 0.8.0
   0.133 / 0.190, paper Gundam 0.127 / 0.181); the 8-bit, 6-bit and 4-bit runs are from
   `a07b5fe`.
+  **MPDocBench-Parse (2026-12-17):** `bench/run.sh mpdocbench` reads each document whole
+  (Unlimited: fused chunks; DeepSeek: page by page) and `bench/score.py mpdocbench` runs the
+  pinned Qwen-Doc evaluator. Unlimited-OCR bf16 at `2821e99`, 409 of 420 documents: text edit
+  0.176, table TEDS 75.37, figure F1 49.33, reading order 0.199, heading TEDS 15.41 (published
+  0.167 / 73.51 / 53.19 / 0.204 / 31.58); the two cross-page columns are unsupported (the model
+  writes no `<MERGE>` marker); 25 documents cut short.
 
 - DeepSeek-OCR runs `mlx-community/DeepSeek-OCR-4bit` (2.46 GB) since 2026-09-15; the
   mode selector still comes from the branch's registered 5-bit id (`registryID`).
@@ -70,6 +76,9 @@
 
 - `scripts/merge.sh` needs the maintainer's merge engine (`merge-gate`), which is not part of
   this repository; the app, CLI and gate do not need it. (2026-11-17)
+- MPDocBench-Parse scores 409 of 420 documents: the 11 SlideVQA ones are gated on Hugging Face
+  and need an account that accepted the dataset's terms. Sign in, run `bench/fetch.py
+  mpdocbench` and rescore the MPDocBench runs. (2026-12-17)
 - `ocrduet --count-tokens` escapes literal CR/LF characters inside the tokenizer's Split
   regexes before loading, because swift-transformers drops them (Fox token counts were off
   until it did). The model's own tokenizer is not patched; whether any prompt here contains

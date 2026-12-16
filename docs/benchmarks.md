@@ -243,6 +243,35 @@ Which OmniDocBench version DeepSeek used is our inference: Table 3 names none, b
 rows match the v1.0 leaderboard exactly (Marker-1.7.1 0.296/0.497, Mathpix 0.191/0.364,
 MinerU2.0 0.133/0.238, GOT-OCR 0.287/0.411), and v1.5 dropped the English/Chinese split.
 
+### MPDocBench-Parse: Unlimited-OCR against the published row
+
+MPDocBench-Parse reads whole multi-page documents (420 PDFs) and scores text, tables,
+figures, reading order and headings, including text and tables that run across a page break.
+Unlimited-OCR, full-size (bf16) weights, its shipping fused settings (28-page chunks, `base`
+views, 32,768 tokens per chunk, a 35-token no-repeat guard over 1,024 tokens), run on
+2026-12-16 and 17 at the pinned engine commit `2821e99` (ocr-duet `82d4f4a`). Edit
+distances are lower-is-better; TEDS and F1 are similarities × 100, higher is better. The
+published row is the Unlimited-OCR line of the *Unlimited-OCR 2* paper's Table 1.
+
+| | Documents | Text edit | Trunc. text edit | Table TEDS | Trunc. table TEDS | Figure F1 | Read order | Heading TEDS |
+|---|---|---|---|---|---|---|---|---|
+| Published | not stated | 0.167 | 0.605 | 73.51 | 60.76 | 53.19 | 0.204 | 31.58 |
+| This port, bf16 | 409 of 420 | 0.176 | not supported | 75.37 | not supported | 49.33 | 0.199 | 15.41 |
+
+Text, tables and reading order land within 0.01 edit or 2 TEDS points of the published row;
+figures are 3.9 F1 points under and headings 16 TEDS points under. No cause is claimed for
+the heading gap: the published row does not state its document set, prompt or page handling.
+
+- **The two "truncated" columns are not supported**: they score the `<MERGE>` marker a model
+  writes where text or a table continues onto the next page. Unlimited-OCR (the first model)
+  wrote none in any document checked, so the evaluator finds nothing to match and its numbers
+  there (0.389 and 60.06 TEDS) measure nothing. They are left out of the comparison.
+- **409 of 420 documents.** The 11 SlideVQA documents need a Hugging Face sign-in that has
+  accepted that dataset's terms; they were not fetched (see `STATE.md`, Known gaps).
+- **25 documents were cut short** (a chunk reached its 32,768-token cap); one document of 29
+  or 30 pages ran as two chunks.
+- Overall and Formula CDM are not scored, as on OmniDocBench (below).
+
 ### What the smaller packs cost
 
 Points lost against the same model's full-size (bf16) weights, on Fox's 600–1300-token pages
@@ -565,21 +594,6 @@ The first tests every fetching and scoring rule on made-up samples, the second t
 rules (the `--authors-eval` settings and the total-length stop among them), and the third
 checks that the app's default output is byte-identical to the committed fixtures.
 
-## Credits
-
-- Fox: Liu et al., *Focus Anywhere for Fine-grained Multi-page Document Understanding*,
-  [github.com/ucaslcl/Fox](https://github.com/ucaslcl/Fox); data CC BY-NC-SA 4.0.
-- *Alice's Adventures in Wonderland* (Lewis Carroll, Macmillan, 1866): the scan is in the
-  public domain; the transcription is by Wikisource contributors, CC BY-SA 4.0,
-  [Index:Lewis Carroll - Alice's Adventures in Wonderland.djvu](https://en.wikisource.org/wiki/Index:Lewis_Carroll_-_Alice%27s_Adventures_in_Wonderland.djvu).
-- OmniDocBench: Ouyang et al., *OmniDocBench: Benchmarking Diverse PDF Document Parsing
-  with Comprehensive Annotations*, [arXiv 2412.07626](https://arxiv.org/abs/2412.07626);
-  [github.com/opendatalab/OmniDocBench](https://github.com/opendatalab/OmniDocBench). The
-  data is for research purposes only and not for commercial use; the toolkit is Apache-2.0.
-- Published scores: Wei et al., *DeepSeek-OCR: Contexts Optical Compression*,
-  [arXiv 2510.18234](https://arxiv.org/abs/2510.18234), Tables 2 and 3; Yin et al.,
-  *Unlimited OCR Works*, [arXiv 2606.23050](https://arxiv.org/abs/2606.23050), Table 1.
-
 ### Run MPDocBench-Parse
 
 Use Python 3.10 for the isolated evaluator environment. Cache the model pack in the Hugging
@@ -617,5 +631,26 @@ Older run directories still work with the scorer.
 
 The JSON result in `bench/results/` reports seven columns on the evaluator's native scale.
 Formula CDM requires a separate environment, so Formula CDM and the Overall score that
-includes it are omitted. The published Unlimited-OCR row used a 433-document set and an
-unspecified prompt and page handling, so its numbers are for context only.
+includes it are omitted. The published rows do not state their document set, prompt or page
+handling, so they are context, not a parity check.
+
+## Credits
+
+- Fox: Liu et al., *Focus Anywhere for Fine-grained Multi-page Document Understanding*,
+  [github.com/ucaslcl/Fox](https://github.com/ucaslcl/Fox); data CC BY-NC-SA 4.0.
+- *Alice's Adventures in Wonderland* (Lewis Carroll, Macmillan, 1866): the scan is in the
+  public domain; the transcription is by Wikisource contributors, CC BY-SA 4.0,
+  [Index:Lewis Carroll - Alice's Adventures in Wonderland.djvu](https://en.wikisource.org/wiki/Index:Lewis_Carroll_-_Alice%27s_Adventures_in_Wonderland.djvu).
+- OmniDocBench: Ouyang et al., *OmniDocBench: Benchmarking Diverse PDF Document Parsing
+  with Comprehensive Annotations*, [arXiv 2412.07626](https://arxiv.org/abs/2412.07626);
+  [github.com/opendatalab/OmniDocBench](https://github.com/opendatalab/OmniDocBench). The
+  data is for research purposes only and not for commercial use; the toolkit is Apache-2.0.
+- Published scores: Wei et al., *DeepSeek-OCR: Contexts Optical Compression*,
+  [arXiv 2510.18234](https://arxiv.org/abs/2510.18234), Tables 2 and 3; Yin et al.,
+  *Unlimited OCR Works*, [arXiv 2606.23050](https://arxiv.org/abs/2606.23050), Table 1.
+- MPDocBench-Parse: Tongyi-Zhiwen,
+  [github.com/Tongyi-Zhiwen/Qwen-Doc](https://github.com/Tongyi-Zhiwen/Qwen-Doc) (evaluator pinned at
+  `4e5aee3`); data from ModelScope, with 11 documents from SlideVQA (NTT, gated on Hugging
+  Face).
+- Published MPDocBench scores: *Unlimited-OCR 2*, [arXiv 2610.39308](https://arxiv.org/abs/2610.39308),
+  Table 1.

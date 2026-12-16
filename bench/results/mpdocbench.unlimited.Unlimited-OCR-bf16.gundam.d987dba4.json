@@ -1,0 +1,42 @@
+{
+  "benchmark": "mpdocbench",
+  "model": "unlimited",
+  "pack": "mlx-community/Unlimited-OCR-bf16",
+  "pack_revision": "6d9f675e3fa73dd49cd03f630868b1941c72803f",
+  "mode": "gundam",
+  "ocrduet_commit": "82d4f4aaeb84b2d08dc334e881a817902f9e6010",
+  "engine_commit": "2821e9972b08cfd6e216ae3a7891c141fe70efe4",
+  "executable_sha256": "d987dba470b017f478f12e925a206b42442cfcc86d55d40d20c715c76363a10a",
+  "settings": {
+    "generation": "fused",
+    "chunk_pages": 28,
+    "token_cap": 32768,
+    "temperature": 0,
+    "crop_mode": "base",
+    "prompt": "Multi page parsing.",
+    "ngram_size": 35,
+    "ngram_window": 1024,
+    "ngram_exempt_token_ids": []
+  },
+  "toolkit_commit": "4e5aee32280febb7b0844237ba087f837e3c8905",
+  "zip_sha256": "f9a4c05d586b11a749e60ce13565090fdfbf8f4387fd35e5511a4a1a3d682d22",
+  "slidevqa_revision": "e780ea258d734958befbfaed19fa059584642ca8",
+  "slidevqa_present": false,
+  "documents_scored": 409,
+  "documents_total": 420,
+  "cut_short_documents": 25,
+  "two_chunk_documents": 1,
+  "unsupported": [
+    "Truncated Table TEDS",
+    "Truncated Text Edit"
+  ],
+  "scores": {
+    "Text Edit": 0.1755780670093289,
+    "Truncated Text Edit": 0.3892351539995313,
+    "Table TEDS": 0.7537487748065881,
+    "Truncated Table TEDS": 0.6005803777316929,
+    "Figure F1": 0.49325296450428224,
+    "Read Order": 0.19864610409230588,
+    "Heading TEDS": 0.1540725219965224
+  }
+}
