@@ -600,6 +600,8 @@ preserves table HTML, and preserves block order on each independently generated 
 | DeepSeek-OCR-2 | v1.5 | 0.048 | 87.75 | 0.057 | 0.0505 text edit, 87.69 TEDS, 0.0592 reading order |
 | Unlimited-OCR-2 | v1.6 | 0.038 | 89.60 | 0.128 | Pending |
 
+The English-first Unlimited-OCR-2 run scored all 755 OmniDocBench v1.6 pages whose ground truth labels the page language as English. Swift scored 0.0294 text edit distance, 83.43 table TEDS, 87.98 structure-only TEDS, and 0.0943 reading-order edit distance. The full run reuses these outputs from the same bf16 pack and inference settings. [English subset result](../bench/results/omnidocbench-v1.6.unlimited-ocr-2.Unlimited-OCR-2-bf16.gundam.english.json)
+
 Both bf16 packs completed the one-page smoke on `PPT_1001115_eng_page_003.png`.
 The pack revisions are `9946f9ac306378a3e6a86cad7d7f8be8e536f092` (DeepSeek-OCR-2)
 and `850d1e483f5a82a0597f0a45aac31b07ba840df2` (Unlimited-OCR-2).

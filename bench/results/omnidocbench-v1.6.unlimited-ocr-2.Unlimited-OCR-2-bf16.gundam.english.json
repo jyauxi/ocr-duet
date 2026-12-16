@@ -1,0 +1,109 @@
+{
+  "benchmark": "omnidocbench",
+  "model": "unlimited-ocr-2",
+  "pack": "mlx-community/Unlimited-OCR-2-bf16",
+  "pack_revision": "850d1e483f5a82a0597f0a45aac31b07ba840df2",
+  "mode": "gundam",
+  "ocrduet_commit": "12b16174e70a0917980866717c914e4484dd110a",
+  "engine_commit": "56d3e8ad2a873072d0722f3762534e108f977fda",
+  "version": "v1.6",
+  "settings": {
+    "prompt": "Multi page parsing.",
+    "ngramSize": 35,
+    "windowSize": 128,
+    "exemptTokenIDs": [],
+    "totalLength": 20000,
+    "tileCap": 16,
+    "generatedOnly": true
+  },
+  "toolkit_commit": "ae0617a6d15daadc7f80ccb26dfee7f25503bca3",
+  "ground_truth_revision": "aa1ee96d106dbe53d0ae59474d75c6e6d9b53fec",
+  "ground_truth_sha256": "a45cd84b04ad8b793e775089640e6b681209abea33ead54c1828ddca35fae496",
+  "image_manifest_sha256": "bd2c5e8aa7e8b1ed847c58de35935b952ab030c42c1fbfd0d774a27054b5b9cb",
+  "page_count": 755,
+  "timeout_fallback_counts": {
+    "quick_match_timeout": 1,
+    "page_timeout": 0,
+    "teds_timeout_cases": 0
+  },
+  "scores": {
+    "text_block": 0.029386719025917534,
+    "display_formula": 0.09158525336139255,
+    "table": 0.14582304923539557,
+    "reading_order": 0.09431164924229728,
+    "TEDS": 83.42587416301853,
+    "TEDS_structure_only": 87.98227942662393
+  },
+  "groups": {
+    "text_block": {
+      "Edit_dist": {
+        "data_source: PPT2PDF": 0.006831555278619813,
+        "data_source: academic_literature": 0.032964912352443206,
+        "data_source: book": 0.03554207150392185,
+        "data_source: colorful_textbook": 0.05152735688008798,
+        "data_source: exam_paper": 0.019421112138267537,
+        "data_source: magazine": 0.0211494520357792,
+        "data_source: newspaper": 0.04923454889102368,
+        "language: english": 0.029386719025917534
+      }
+    },
+    "display_formula": {
+      "Edit_dist": {
+        "data_source: PPT2PDF": 0.10139644406503903,
+        "data_source: academic_literature": 0.12900212016480447,
+        "data_source: book": 0.11099589997797386,
+        "data_source: colorful_textbook": 0.06968006732359587,
+        "data_source: exam_paper": 0.034905587502826387,
+        "language: english": 0.09158525336139255
+      }
+    },
+    "table": {
+      "Edit_dist": {
+        "data_source: PPT2PDF": 0.2757523321581496,
+        "data_source: academic_literature": 0.14616957303161016,
+        "data_source: book": 0.11223960066394642,
+        "data_source: colorful_textbook": 0.05632675139954421,
+        "data_source: exam_paper": 0.11177788764101608,
+        "data_source: magazine": 0.09861903728089545,
+        "data_source: newspaper": 0.21695454008248222,
+        "data_source: research_report": 0.0744290950098675,
+        "language: english": 0.14582304923539557
+      },
+      "TEDS": {
+        "data_source: PPT2PDF": 0.6769045210030377,
+        "data_source: academic_literature": 0.8301153618037668,
+        "data_source: book": 0.885319045577057,
+        "data_source: colorful_textbook": 0.9641156965970666,
+        "data_source: exam_paper": 0.8300960613460613,
+        "data_source: magazine": 0.86907925944887,
+        "data_source: newspaper": 0.7676823041687956,
+        "data_source: research_report": 0.9236735076397105,
+        "language: english": 0.8342587416301853
+      },
+      "TEDS_structure_only": {
+        "data_source: PPT2PDF": 0.7375541125541125,
+        "data_source: academic_literature": 0.8805545307721431,
+        "data_source: book": 0.9206896551724137,
+        "data_source: colorful_textbook": 0.9840136054421769,
+        "data_source: exam_paper": 0.8541666666666666,
+        "data_source: magazine": 0.8806623828194331,
+        "data_source: newspaper": 0.8267886062771624,
+        "data_source: research_report": 0.9304174950298211,
+        "language: english": 0.8798227942662393
+      }
+    },
+    "reading_order": {
+      "Edit_dist": {
+        "data_source: PPT2PDF": 0.054047619047619046,
+        "data_source: academic_literature": 0.15518588631034233,
+        "data_source: book": 0.0749053177108359,
+        "data_source: colorful_textbook": 0.1049634337210248,
+        "data_source: exam_paper": 0.05787105262810509,
+        "data_source: magazine": 0.04939818409881435,
+        "data_source: newspaper": 0.09843790612456318,
+        "data_source: research_report": 1.0,
+        "language: english": 0.09431164924229728
+      }
+    }
+  }
+}
