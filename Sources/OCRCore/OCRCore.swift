@@ -475,11 +475,12 @@ public struct OCRPipeline: Sendable {
         mode: OCRMode = .gundam,
         prompt: String? = nil,
         maxTokens: Int = 8192,
-        authorsEval: OCRAuthorsEval? = nil
+        authorsEval: OCRAuthorsEval? = nil,
+        stats: OCRGenerationStats? = nil
     ) -> AsyncThrowingStream<String, Error> {
         Self.flattenPages(transcribePages(
             documentAt: url, pageIndex: pageIndex, mode: mode, prompt: prompt,
-            maxTokens: maxTokens, authorsEval: authorsEval))
+            maxTokens: maxTokens, authorsEval: authorsEval, stats: stats))
     }
 
     /// Streams page boundaries and text with zero-based document indices.
@@ -492,6 +493,7 @@ public struct OCRPipeline: Sendable {
         maxTokens: Int = 8192,
         outputDirectory: URL? = nil,
         authorsEval: OCRAuthorsEval? = nil,
+        stats: OCRGenerationStats? = nil,
         onSkip: @escaping @Sendable (String) -> Void = { _ in }
     ) -> AsyncThrowingStream<OCRPageEvent, Error> {
         let kind = kind
@@ -513,7 +515,8 @@ public struct OCRPipeline: Sendable {
                 components: authorsEval?.components ?? .init(),
                 processing: .init(),
                 additionalContext: context)
-            return session.streamResponse(to: prompt, images: [page])
+            return Self.streamResponse(session, prompt: prompt, images: [page],
+                                       maxTokens: maxTokens, stats: stats)
         }
     }
 
@@ -588,7 +591,8 @@ public struct OCRPipeline: Sendable {
         documentAt url: URL,
         prompt: String = OCRPipeline.fusedPrompt,
         maxTokens: Int = 32768,
-        chunkPages: Int = OCRPipeline.fusedChunkPages
+        chunkPages: Int = OCRPipeline.fusedChunkPages,
+        stats: OCRGenerationStats? = nil
     ) -> AsyncThrowingStream<String, Error> {
         let container = container
         return AsyncThrowingStream { continuation in
@@ -618,9 +622,8 @@ public struct OCRPipeline: Sendable {
                                 }),
                             processing: .init(),
                             additionalContext: DeepseekOCRProcessor.modeContext(.base))
-                        let stream = session.streamResponse(
-                            to: prompt,
-                            images: chunk)
+                        let stream = Self.streamResponse(
+                            session, prompt: prompt, images: chunk, maxTokens: maxTokens, stats: stats)
                         for try await piece in stream {
                             try Task.checkCancellation()
                             continuation.yield(piece)
@@ -634,4 +637,31 @@ public struct OCRPipeline: Sendable {
             continuation.onTermination = { _ in task.cancel() }
         }
     }
+    private static func streamResponse(
+        _ session: ChatSession, prompt: String, images: [UserInput.Image],
+        maxTokens: Int, stats: OCRGenerationStats?
+    ) -> AsyncThrowingStream<String, Error> {
+        guard let stats else { return session.streamResponse(to: prompt, images: images) }
+        let generations = session.streamDetails(to: prompt, images: images)
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    for try await generation in generations {
+                        try Task.checkCancellation()
+                        if let info = generation.info {
+                            stats.record(generatedTokens: info.generationTokenCount, tokenCap: maxTokens)
+                        }
+                        if let chunk = generation.chunk {
+                            continuation.yield(chunk)
+                        }
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
 }

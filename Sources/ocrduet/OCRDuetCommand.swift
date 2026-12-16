@@ -82,7 +82,7 @@ struct OCRDuetCommand: AsyncParsableCommand {
     @Option(help: "Generation cap (default: 8192 per page, 32768 per fused chunk).")
     var maxTokens: Int?
 
-    @Option(help: "Fused only: pages per fused generation (default 32; see docs/fused-long-doc-findings.md).")
+    @Option(help: "Fused only: pages per fused generation (default 28; see docs/fused-long-doc-findings.md).")
     var chunkPages: Int?
 
     @Option(
@@ -100,7 +100,14 @@ struct OCRDuetCommand: AsyncParsableCommand {
         modelPath.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
     }
 
+    @Option(help: "Write generated token counts and caps as JSON after OCR succeeds.")
+    var statsFile: String?
+
     func validate() throws {
+        if statsFile != nil && (outDir != nil || textFile != nil || !countTokens.isEmpty
+                                || (check && model == nil && !fused)) {
+            throw ValidationError("--stats-file needs a single OCR run without --out-dir.")
+        }
         if authorsEval && maxTokens != nil {
             throw ValidationError("--authors-eval sets the length limit and cannot be combined with --max-tokens.")
         }
@@ -238,6 +245,7 @@ struct OCRDuetCommand: AsyncParsableCommand {
         if let eval {
             try reportAuthorsEval(eval.settings, outputDirectory: outputDirectory)
         }
+        let stats = statsFile.map { _ in OCRGenerationStats() }
         let stream: AsyncThrowingStream<String, Error>
         if let outputDirectory {
             let pages = pipeline.transcribePages(
@@ -250,11 +258,11 @@ struct OCRDuetCommand: AsyncParsableCommand {
         } else if fused {
             stream = pipeline.transcribeFused(
                 documentAt: pdfURL, prompt: effectivePrompt, maxTokens: maxTokens ?? 32768,
-                chunkPages: chunkPages ?? OCRPipeline.fusedChunkPages)
+                chunkPages: chunkPages ?? OCRPipeline.fusedChunkPages, stats: stats)
         } else {
             stream = pipeline.transcribe(
                 documentAt: pdfURL, mode: mode, prompt: effectivePrompt,
-                maxTokens: maxTokens ?? 8192, authorsEval: eval)
+                maxTokens: maxTokens ?? 8192, authorsEval: eval, stats: stats)
         }
         for try await chunk in stream {
             output += chunk
@@ -279,6 +287,9 @@ struct OCRDuetCommand: AsyncParsableCommand {
         }
         if check {
             try runCheck(model: kind, output: output, pdfURL: pdfURL)
+        }
+        if let statsFile, let stats {
+            try stats.json().write(to: URL(fileURLWithPath: statsFile), options: .atomic)
         }
     }
 

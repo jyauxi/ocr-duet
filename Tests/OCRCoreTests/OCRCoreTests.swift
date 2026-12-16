@@ -350,3 +350,16 @@ private func scratchDirectory() throws -> URL {
         #expect(TotalLengthStop.shouldForceEOS(promptTokens: limit + 1, generatedTokens: 0, limit: limit))
     }
 }
+
+@Test func statsRecordSumsGenerationChunks() throws {
+    let stats = OCRGenerationStats()
+    stats.record(generatedTokens: 12, tokenCap: 16)
+    stats.record(generatedTokens: 16, tokenCap: 16)
+    let record = try #require(JSONSerialization.jsonObject(with: stats.json()) as? [String: Any])
+    #expect(record["generated_tokens"] as? Int == 28)
+    #expect(record["token_cap"] as? Int == 32)
+    #expect(record["chunks"] as? [[String: Int]] == [
+        ["generated_tokens": 12, "token_cap": 16],
+        ["generated_tokens": 16, "token_cap": 16],
+    ])
+}
