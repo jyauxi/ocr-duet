@@ -105,7 +105,7 @@ class MPDocBenchTests(unittest.TestCase):
             })
             metadata = {key: "sample" for key in score.OMNIDOC_FIELDS}
             metadata.update(executable_sha256="a" * 64, pack_revision="revision",
-                            settings={"generation": "fused", "chunk_pages": 28}, image_sha256={
+                            settings={"generation": "fused", "chunk_pages": 28, "token_cap": 32}, image_sha256={
                                 "fake/page_1.jpg": fetch.sha256(image),
                             })
             with patch.object(score, "run_mpdoc_toolkit", return_value=result), \
@@ -123,7 +123,7 @@ class MPDocBenchTests(unittest.TestCase):
             self.assertNotIn("Overall", report["scores"])
             self.assertNotIn("fake", str(report))
 
-    def _scored(self, base, annotated, recorded, on_disk, probe=None):
+    def _scored(self, base, annotated, recorded, on_disk, probe=None, cap=32, probe_docs=None):
         root, run = base / "data", base / "run"
         source = fetch.mpdoc_source(root, fetch.read_json(fetch.MPDOC_PIN))
         source.mkdir(parents=True)
@@ -140,7 +140,7 @@ class MPDocBenchTests(unittest.TestCase):
         for name in recorded:
             (run / f"{name}.md").write_text("Sample")
             fetch.write_json(run / f"{name}.stats.json", {"chunks": [
-                {"generated_tokens": 1, "token_cap": 32, "output_bytes": 6}]})
+                {"generated_tokens": 1, "token_cap": cap, "output_bytes": 6}]})
         if probe is not None:
             fetch.write_json(run / "mpdocbench-probe.json", {"unsupported": probe})
         result = base / "toolkit-result"
@@ -148,12 +148,14 @@ class MPDocBenchTests(unittest.TestCase):
             "figure": {"all": {"FigureF1": {"all": 0.25}}}})
         metadata = {key: "sample" for key in score.OMNIDOC_FIELDS}
         metadata.update(executable_sha256="a" * 64, pack_revision="revision",
-                        settings={"generation": "fused", "chunk_pages": 28},
+                        settings={"generation": "fused", "chunk_pages": 28, "token_cap": 32},
                         image_sha256={f"{name}/page_1.jpg": hashes.get(f"{name}/page_1.jpg", "0" * 64)
                                       for name in recorded})
         with patch.object(score, "run_mpdoc_toolkit", return_value=result), \
                 patch.object(score, "BENCH", base), patch("builtins.print"):
-            score.score_mpdocbench(root, run, metadata)
+            score.score_mpdocbench(root, run, metadata, probe_docs)
+        if probe_docs is not None:
+            return fetch.read_json(run / "mpdocbench-probe.json")
         return fetch.read_json(base / "results/run.json")
 
     def test_scores_only_the_documents_the_run_recorded(self):
@@ -163,8 +165,20 @@ class MPDocBenchTests(unittest.TestCase):
 
     def test_a_recorded_page_missing_from_the_cache_fails(self):
         with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaisesRegex(ValueError, "no longer holds"):
+            with self.assertRaisesRegex(ValueError, "no longer holds 1 page.*gone/page_1.jpg"):
                 self._scored(Path(directory), ["kept", "gone"], ["kept", "gone"], ["kept"])
+
+    def test_a_document_made_under_another_token_cap_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, "token cap"):
+                self._scored(Path(directory), ["kept"], ["kept"], ["kept"], cap=64)
+
+    def test_a_probe_ignores_missing_pages_of_other_documents(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(score, "mpdoc_probe_matches", return_value={}):
+                report = self._scored(Path(directory), ["kept", "gone"], ["kept", "gone"], ["kept"],
+                                      probe_docs=["kept"])
+            self.assertEqual(report["documents_probed"], 1)
 
     def test_probe_zero_matches_stay_apart_from_unsupported(self):
         with tempfile.TemporaryDirectory() as directory:

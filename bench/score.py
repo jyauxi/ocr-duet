@@ -10,7 +10,7 @@ from html import unescape
 import json
 from math import isfinite
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 from shutil import copytree, ignore_patterns
 from statistics import mean
@@ -726,26 +726,29 @@ with open(config, "w", encoding="utf-8") as output:
     return local / "result" / predictions.name
 
 
-def mpdoc_recorded_documents(root, source, recorded):
-    """Return the documents whose pages the run recorded; fail if any recorded page is gone."""
-    documents = {name: (sample, pages) for name, (sample, pages) in mpdoc_documents(root, source).items()
-                 if all(str(page.relative_to(root / "images")) in recorded for page in pages)}
-    found = {str(page.relative_to(root / "images")) for _, pages in documents.values() for page in pages}
-    missing = sorted(set(recorded) - found)
+def mpdoc_recorded_documents(root, source, recorded, names=None):
+    """Return the documents whose pages the run recorded; fail if any recorded page is gone.
+
+    ``names`` limits the check and the result to those documents (a probe)."""
+    wanted = [key for key in recorded if names is None or PurePosixPath(key).parts[0] in names]
+    missing = sorted(key for key in wanted if not (root / "images" / key).is_file())
     if missing:
         raise ValueError(f"The MPDocBench cache no longer holds {len(missing)} page(s) this run "
                          f"recorded, first {missing[0]}. Restore them, or start a new run.")
-    return documents
+    return {name: (sample, pages) for name, (sample, pages) in mpdoc_documents(root, source).items()
+            if (names is None or name in names)
+            and all(str(page.relative_to(root / "images")) in recorded for page in pages)}
 
 
 def score_mpdocbench(root, run, metadata, probe_docs=None):
     pin = read_json(MPDOC_PIN)
     source = mpdoc_source(root, pin)
-    documents = mpdoc_recorded_documents(root, source, metadata["image_sha256"])
-    if probe_docs is not None:
-        if not probe_docs:
-            raise ValueError("MPDocBench probe needs document stems")
-        documents = {name: documents[name] for name in dict.fromkeys(probe_docs)}
+    if probe_docs is not None and not probe_docs:
+        raise ValueError("MPDocBench probe needs document stems")
+    names = None if probe_docs is None else set(probe_docs)
+    documents = mpdoc_recorded_documents(root, source, metadata["image_sha256"], names)
+    if names is not None and names - documents.keys():
+        raise ValueError(f"MPDocBench probe documents not in this run: {sorted(names - documents.keys())}")
     if not documents:
         raise ValueError("MPDocBench has no complete documents to score")
     run = run.resolve()
@@ -762,6 +765,9 @@ def score_mpdocbench(root, run, metadata, probe_docs=None):
             verify_sha256(page, metadata["image_sha256"][key], f"MPDocBench image {key}")
         if fused:
             stats = read_json(run / f"{name}.stats.json")
+            if any(chunk["token_cap"] != metadata["settings"]["token_cap"] for chunk in stats["chunks"]):
+                raise ValueError(f"{name} was generated under another token cap than the run's "
+                                 f"{metadata['settings']['token_cap']}")
             text = mpdoc_fused_document(read_text(run / f"{name}.md"), stats,
                                          metadata["settings"]["chunk_pages"])
             cut_short += mpdoc_cut_short(stats)
