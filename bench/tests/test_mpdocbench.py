@@ -81,7 +81,7 @@ class MPDocBenchTests(unittest.TestCase):
             }}])
             (run / "fake.md").write_text("Sample")
             fetch.write_json(run / "fake.stats.json", {"chunks": [
-                {"generated_tokens": 32, "token_cap": 32},
+                {"generated_tokens": 32, "token_cap": 32, "output_bytes": 6},
             ]})
             result = base / "toolkit-result"
             fetch.write_json(result / "metric_result.json", {
@@ -89,7 +89,7 @@ class MPDocBenchTests(unittest.TestCase):
             })
             metadata = {key: "sample" for key in score.OMNIDOC_FIELDS}
             metadata.update(executable_sha256="a" * 64, pack_revision="revision",
-                            settings={"generation": "fused"}, image_sha256={
+                            settings={"generation": "fused", "chunk_pages": 28}, image_sha256={
                                 "fake/page_1.jpg": fetch.sha256(image),
                             })
             with patch.object(score, "run_mpdoc_toolkit", return_value=result), \
@@ -106,3 +106,10 @@ class MPDocBenchTests(unittest.TestCase):
             self.assertEqual(len(report["scores"]), 7)
             self.assertNotIn("Overall", report["scores"])
             self.assertNotIn("fake", str(report))
+
+    def test_fused_figure_page_numbers_restart_at_chunk_boundary(self):
+        first = "<PAGE>Café"
+        second = "<PAGE><|det|>image [1,2,3,4]<|/det|>"
+        stats = {"chunks": [{"output_bytes": len(part.encode())} for part in (first, second)]}
+        self.assertEqual(score.mpdoc_fused_document(first + "<PAGE>" + second + "\n", stats, 28),
+                         "Café\n\n![](page29_1_2_3_4.jpg)")

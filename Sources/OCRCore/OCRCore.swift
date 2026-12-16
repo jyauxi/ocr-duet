@@ -646,14 +646,21 @@ public struct OCRPipeline: Sendable {
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
+                    var generatedTokens: Int?
+                    var outputBytes = 0
                     for try await generation in generations {
                         try Task.checkCancellation()
                         if let info = generation.info {
-                            stats.record(generatedTokens: info.generationTokenCount, tokenCap: maxTokens)
+                            generatedTokens = info.generationTokenCount
                         }
                         if let chunk = generation.chunk {
+                            outputBytes += chunk.utf8.count
                             continuation.yield(chunk)
                         }
+                    }
+                    if let generatedTokens {
+                        stats.record(generatedTokens: generatedTokens, tokenCap: maxTokens,
+                                     outputBytes: outputBytes)
                     }
                     continuation.finish()
                 } catch {
@@ -663,5 +670,4 @@ public struct OCRPipeline: Sendable {
             continuation.onTermination = { _ in task.cancel() }
         }
     }
-
 }

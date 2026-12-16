@@ -353,13 +353,13 @@ private func scratchDirectory() throws -> URL {
 
 @Test func statsRecordSumsGenerationChunks() throws {
     let stats = OCRGenerationStats()
-    stats.record(generatedTokens: 12, tokenCap: 16)
-    stats.record(generatedTokens: 16, tokenCap: 16)
+    stats.record(generatedTokens: 12, tokenCap: 16, outputBytes: 20)
+    stats.record(generatedTokens: 16, tokenCap: 16, outputBytes: 30)
     let record = try #require(JSONSerialization.jsonObject(with: stats.json()) as? [String: Any])
     #expect(record["generated_tokens"] as? Int == 28)
     #expect(record["token_cap"] as? Int == 32)
     #expect(record["chunks"] as? [[String: Int]] == [
-        ["generated_tokens": 12, "token_cap": 16],
-        ["generated_tokens": 16, "token_cap": 16],
+        ["generated_tokens": 12, "token_cap": 16, "output_bytes": 20],
+        ["generated_tokens": 16, "token_cap": 16, "output_bytes": 30],
     ])
 }

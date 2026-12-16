@@ -591,13 +591,11 @@ def mpdoc_join_pages(pages):
     return "\n\n".join(cleaned)
 
 
-def mpdoc_unlimited(text):
-    # The model starts with <PAGE>. At a fused chunk boundary the CLI can
-    # insert its own marker immediately before the model's leading marker.
-    text = re.sub(r"(?:<PAGE>\s*){2,}", "<PAGE>", text.lstrip())
-    text = re.sub(r"^<PAGE>\s*", "", text)
+def mpdoc_unlimited(text, first_page=1):
+    # An initial marker announces the first page of the model's chunk.
+    text = re.sub(r"^<PAGE>\s*", "", text.lstrip())
     tokens = list(MPDOC_FUSED_TOKEN.finditer(text))
-    page = 1
+    page = first_page
     blocks = []
     current = text[:tokens[0].start()].strip() if tokens else text.strip()
     figures = []
@@ -639,6 +637,26 @@ def mpdoc_unlimited(text):
         boundary = False
     blocks.extend([current, *figures])
     return "\n\n".join(filter(None, blocks))
+
+
+def mpdoc_fused_document(text, stats, chunk_pages):
+    # A capped chunk may omit page markers. Start the next chunk at its actual input page.
+    output = text.encode("utf-8")
+    marker = b"<PAGE>"
+    converted = []
+    for index, chunk in enumerate(stats["chunks"]):
+        if index:
+            if not output.startswith(marker):
+                raise ValueError("Fused output is missing its chunk separator")
+            output = output[len(marker):]
+        size = chunk["output_bytes"]
+        if type(size) is not int or not 0 <= size <= len(output):
+            raise ValueError("Invalid fused chunk output byte count")
+        converted.append(mpdoc_unlimited(output[:size].decode("utf-8"), index * chunk_pages + 1))
+        output = output[size:]
+    if output.strip():
+        raise ValueError("Fused chunk stats do not cover the published output")
+    return "\n\n".join(filter(None, converted))
 
 
 def mpdoc_cut_short(stats):
@@ -728,8 +746,9 @@ def score_mpdocbench(root, run, metadata, probe_docs=None):
             key = str(page.relative_to(root / "images"))
             verify_sha256(page, metadata["image_sha256"][key], f"MPDocBench image {key}")
         if fused:
-            text = mpdoc_unlimited(read_text(run / f"{name}.md"))
             stats = read_json(run / f"{name}.stats.json")
+            text = mpdoc_fused_document(read_text(run / f"{name}.md"), stats,
+                                         metadata["settings"]["chunk_pages"])
             cut_short += mpdoc_cut_short(stats)
             two_chunks += len(stats["chunks"]) == 2
         else:

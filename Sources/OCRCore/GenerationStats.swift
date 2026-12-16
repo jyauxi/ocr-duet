@@ -6,6 +6,7 @@ public final class OCRGenerationStats: Sendable {
     private struct Chunk: Codable {
         let generatedTokens: Int
         let tokenCap: Int
+        let outputBytes: Int
     }
 
     private struct Record: Encodable {
@@ -18,8 +19,10 @@ public final class OCRGenerationStats: Sendable {
 
     public init() {}
 
-    func record(generatedTokens: Int, tokenCap: Int) {
-        chunks.withLock { $0.append(Chunk(generatedTokens: generatedTokens, tokenCap: tokenCap)) }
+    func record(generatedTokens: Int, tokenCap: Int, outputBytes: Int) {
+        chunks.withLock {
+            $0.append(Chunk(generatedTokens: generatedTokens, tokenCap: tokenCap, outputBytes: outputBytes))
+        }
     }
 
     public func json() throws -> Data {
