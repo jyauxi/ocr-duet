@@ -1,8 +1,10 @@
 import hashlib
+from io import StringIO
 from pathlib import Path
 import tempfile
+from types import ModuleType
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from bench import fetch, score
 
@@ -21,8 +23,22 @@ class MPDocBenchTests(unittest.TestCase):
                 request.assert_not_called()
 
     def test_slidevqa_without_credentials(self):
-        with patch.dict("sys.modules", {"huggingface_hub": None}):
+        hub = ModuleType("huggingface_hub")
+        hub.get_token = lambda: None
+        hub.hf_hub_download = Mock()
+        errors = ModuleType("huggingface_hub.errors")
+        errors.HfHubHTTPError = RuntimeError
+        arrow = ModuleType("pyarrow")
+        arrow.parquet = ModuleType("pyarrow.parquet")
+        pillow = ModuleType("PIL")
+        pillow.Image = Mock()
+        modules = {"huggingface_hub": hub, "huggingface_hub.errors": errors,
+                   "pyarrow": arrow, "pyarrow.parquet": arrow.parquet, "PIL": pillow}
+        with patch.dict("sys.modules", modules), patch("sys.stderr", new_callable=StringIO) as log:
             self.assertFalse(fetch.fetch_slidevqa(Path("."), {}))
+            self.assertIn("skipping 11 documents", log.getvalue())
+            self.assertIn("sign in to Hugging Face", log.getvalue())
+        hub.hf_hub_download.assert_not_called()
 
     def test_fused_keeps_merges_and_figure_coordinates(self):
         text = ("<|det|>text [0,0,9,9]<|/det|>Hello<MERGE><PAGE>world\n"
