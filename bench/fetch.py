@@ -2,6 +2,7 @@
 """Fetch benchmarks into a cache outside the checkout."""
 
 import argparse
+import ast
 from contextlib import contextmanager
 import fcntl
 import hashlib
@@ -11,6 +12,7 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import stat
+import sys
 import subprocess
 import tarfile
 import tempfile
@@ -21,6 +23,7 @@ from zipfile import BadZipFile, ZipFile
 
 BENCH = Path(__file__).resolve().parent
 ALICE_PIN = BENCH / "alice-scan.json"
+MPDOC_PIN = BENCH / "mpdocbench.json"
 OMNIDOC_PIN = BENCH / "omnidocbench.json"
 OMNIDOC_REPO = "opendatalab/OmniDocBench"
 OMNIDOC_DATA = f"https://huggingface.co/datasets/{OMNIDOC_REPO}"
@@ -270,28 +273,34 @@ def fetch_omnidoc_images(dataset, version, revision, names):
 
 
 def extract_omnidoc_toolkit(archive, target, commit):
-    archive_root = f"OmniDocBench-{commit}"
+    extract_toolkit(archive, target, PurePosixPath(f"OmniDocBench-{commit}"))
+
+
+def extract_toolkit(archive, target, prefix):
     with tarfile.open(archive, "r:gz") as tar:
         members = tar.getmembers()
         for member in members:
             name = PurePosixPath(member.name)
             if (name.is_absolute() or ".." in name.parts or not name.parts
-                    or "\\" in member.name or name.parts[0] != archive_root
+                    or "\\" in member.name or name.parts[0] != prefix.parts[0]
                     or not (member.isdir() or member.isreg())):
                 raise ValueError(f"Unsafe OmniDocBench toolkit tar member: {member.name}")
         # Only create directories and plain files in a fresh staging directory.
         with tempfile.TemporaryDirectory(dir=target.parent) as staging:
             for member in members:
-                path = Path(staging) / member.name
+                name = PurePosixPath(member.name)
+                if not name.is_relative_to(prefix):
+                    continue
+                path = Path(staging) / name.relative_to(prefix)
                 if member.isdir():
                     path.mkdir(parents=True, exist_ok=True)
                 else:
                     path.parent.mkdir(parents=True, exist_ok=True)
                     with tar.extractfile(member) as source, path.open("xb") as output:
                         shutil.copyfileobj(source, output)
-            extracted = Path(staging) / archive_root
+            extracted = Path(staging)
             if not (extracted / "pdf_validation.py").is_file():
-                raise ValueError("OmniDocBench toolkit is missing pdf_validation.py")
+                raise ValueError("Toolkit is missing pdf_validation.py")
             extracted.rename(target)
 
 
@@ -338,15 +347,163 @@ def fetch_omnidocbench(root, pins):
         fetch_omnidoc_toolkit(root / "toolkit" / version, version, pin)
 
 
+def fetch_mpdoc_zip(path, pin):
+    if path.exists():
+        verify_sha256(path, pin["sha256"], "MPDocBench ZIP")
+        if path.stat().st_size != pin["size"]:
+            raise ValueError("MPDocBench ZIP size mismatch")
+        return
+    with request(pin["url"]) as source, atomic_output(path) as output:
+        size = shutil.copyfileobj(source, output)
+        if output.tell() != pin["size"]:
+            raise ValueError("MPDocBench ZIP size mismatch")
+        output.flush()
+        verify_sha256(Path(output.name), pin["sha256"], "MPDocBench ZIP")
+
+
+def mpdoc_source(root, pin):
+    return root / "toolkit" / pin["toolkit_commit"] / "source"
+
+
+def mpdoc_page_number(path):
+    match = re.fullmatch(r"page_([1-9][0-9]*)\.jpg", path.name)
+    if not match:
+        raise ValueError(f"Invalid MPDocBench page name: {path.name}")
+    return int(match[1])
+
+
+def mpdoc_documents(root, source):
+    """Return the official annotations and the complete documents' ordered page paths."""
+    documents = {}
+    for sample in read_json(source / "MPDocBench.json"):
+        info = sample["page_info"]
+        pdf = PurePosixPath(info["image_path"])
+        if pdf.name != str(pdf) or pdf.suffix != ".pdf":
+            raise ValueError(f"Invalid MPDocBench PDF name: {pdf}")
+        pages = [root / "images" / pdf.stem / PurePosixPath(name).name
+                 for name in info["images_list"]]
+        pages.sort(key=mpdoc_page_number)
+        if pages and all(page.is_file() for page in pages):
+            documents[pdf.stem] = (sample, pages)
+    return documents
+
+
+def fetch_slidevqa(root, pin, source=None):
+    def skip(reason):
+        print(f"SlideVQA: skipping 11 documents ({reason}).", file=sys.stderr)
+        return False
+
+    try:
+        from huggingface_hub import get_token, hf_hub_download
+        from huggingface_hub.errors import HfHubHTTPError
+        import pyarrow.parquet as parquet
+        from PIL import Image
+    except ImportError:
+        return skip("huggingface_hub, pyarrow or Pillow unavailable")
+    if not get_token():
+        return skip("sign in to Hugging Face and accept the dataset terms")
+    files = []
+    for name, size in pin["sizes"].items():
+        try:
+            path = Path(hf_hub_download(pin["repo"], name, repo_type="dataset",
+                                        revision=pin["revision"], token=True))
+        except HfHubHTTPError as error:
+            if error.response is not None and error.response.status_code in (401, 403):
+                return skip("the signed-in account has no dataset access")
+            raise
+        if path.stat().st_size != size:
+            raise ValueError(f"SlideVQA size mismatch: {name}")
+        files.append(path)
+
+    # Read the release's mapping without importing its downloader.
+    import io
+    tree = ast.parse((source / "tools/download_data_from_slidevqa.py").read_text())
+    decks = {url: name for name, url in ast.literal_eval(tree.body[0].value).items()}
+    counts = {Path(info["image_path"]).stem: len(info["images_list"])
+              for sample in read_json(source / "MPDocBench.json") for info in [sample["page_info"]]}
+    seen = set()
+    for path in files:
+        reader = parquet.ParquetFile(path)
+        columns = ["deck_url"] + [name for name in reader.schema_arrow.names
+                                  if re.fullmatch(r"page_[0-9]+", name)]
+        for batch in reader.iter_batches(columns=columns, batch_size=1):
+            row = batch.to_pylist()[0]
+            name = decks.get(row["deck_url"])
+            if name is None:
+                continue
+            for index in range(1, counts[name] + 1):
+                field = f"page_{index}"
+                data = row.get(field)
+                if not data or not data.get("bytes"):
+                    raise ValueError(f"SlideVQA page is missing: {name}/{field}")
+                with Image.open(io.BytesIO(data["bytes"])) as image:
+                    with atomic_output(root / "images" / name / f"{field}.jpg") as output:
+                        image.convert("RGB").save(output, format="JPEG")
+            seen.add(name)
+    if seen != set(decks.values()):
+        raise ValueError("SlideVQA is missing expected decks")
+    return True
+
+
+def fetch_mpdocbench(root, pin):
+    source = mpdoc_source(root, pin)
+    toolkit = source.parent
+    toolkit.mkdir(parents=True, exist_ok=True)
+    with (root / ".install.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not source.is_dir():
+            commit = pin["toolkit_commit"]
+            archive = toolkit / "source.tar.gz"
+            if not archive.is_file():
+                download(f"https://github.com/Tongyi-Zhiwen/Qwen-Doc/archive/{commit}.tar.gz", archive)
+            extract_toolkit(archive, source, PurePosixPath(f"Qwen-Doc-{commit}/MPDocBench"))
+
+        zip_pin = pin["zip"]
+        archive = root / "download" / "MPDocBench_data.zip"
+        fetch_mpdoc_zip(archive, zip_pin)
+        marker = root / "download" / "extracted.json"
+        if not (marker.is_file() and read_json(marker) == zip_pin and (root / "images").is_dir()):
+            with ZipFile(archive) as zipped:
+                for member in zipped.infolist():
+                    name = PurePosixPath(member.filename)
+                    if (name.is_absolute() or ".." in name.parts or "\\" in member.filename
+                            or stat.S_ISLNK(member.external_attr >> 16)):
+                        raise ValueError(f"Unsafe MPDocBench ZIP member: {member.filename}")
+                    if not member.is_dir():
+                        with zipped.open(member) as data, atomic_output(root / "images" / name) as output:
+                            shutil.copyfileobj(data, output)
+            write_json(marker, zip_pin)
+
+        requirements = BENCH / "mpdocbench-requirements.txt"
+        venv = toolkit / "venv"
+        python = venv / "bin/python"
+        installed = venv / "requirements.json"
+        digest = sha256(requirements)
+        if not (python.is_file() and installed.is_file() and read_json(installed) == digest):
+            subprocess.run(["python3.10", "-m", "venv", str(venv)], check=True)
+            subprocess.run([str(python), "-m", "pip", "install", "-r", str(requirements)], check=True)
+            write_json(installed, digest)
+        slides = root / "download" / "slidevqa.json"
+        if not (slides.is_file() and read_json(slides) == pin["slidevqa"]):
+            subprocess.run([str(python), "-c",
+                            "from bench.fetch import *; root = data_root() / 'mpdocbench'; "
+                            "pin = read_json(MPDOC_PIN); "
+                            "fetch_slidevqa(root, pin['slidevqa'], mpdoc_source(root, pin)) "
+                            "and write_json(root / 'download/slidevqa.json', pin['slidevqa'])"],
+                           cwd=BENCH.parent, check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("fox", "alice-scan", "pin-alice", "omnidocbench"))
+    parser.add_argument("command", choices=("fox", "alice-scan", "pin-alice", "omnidocbench", "mpdocbench"))
     args = parser.parse_args()
     try:
         if args.command == "pin-alice":
             pin_alice(ALICE_PIN)
         elif args.command == "fox":
             fetch_fox(data_root() / "fox")
+        elif args.command == "mpdocbench":
+            fetch_mpdocbench(data_root() / "mpdocbench", read_json(MPDOC_PIN))
         elif args.command == "omnidocbench":
             fetch_omnidocbench(data_root() / "omnidocbench", read_json(OMNIDOC_PIN))
         else:
