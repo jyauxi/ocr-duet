@@ -129,3 +129,16 @@ class MPDocBenchTests(unittest.TestCase):
         stats = {"chunks": [{"output_bytes": len(part.encode())} for part in (first, second)]}
         self.assertEqual(score.mpdoc_fused_document(first + "<PAGE>" + second + "\n", stats, 28),
                          "Café\n\n![](page29_1_2_3_4.jpg)")
+
+
+class MPDocBenchRequirementsTests(unittest.TestCase):
+    # The release at the pinned commit imports these at module load (pdf_validation.py ->
+    # dataset/utils/metrics), so the evaluator exits before scoring without them.
+    EAGER = {"evaluate": "evaluate", "skimage": "scikit-image", "Levenshtein": "python-levenshtein"}
+
+    def test_requirements_cover_the_release_eager_imports(self):
+        names = {line.split("==")[0].strip().lower()
+                 for line in (fetch.BENCH / "mpdocbench-requirements.txt").read_text().splitlines()
+                 if line.strip() and not line.startswith("#")}
+        for module, distribution in self.EAGER.items():
+            self.assertIn(distribution, names, f"{module} is imported eagerly by the evaluator")
