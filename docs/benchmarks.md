@@ -595,10 +595,12 @@ Unlimited-OCR-2 uses [OmniDocBench v1.6](https://arxiv.org/abs/2610.39308) and
 from the published serving recipe. The scorer reads the `<PAGE>` and `<BLOCK>` grammar,
 preserves table HTML, and preserves block order on each independently generated page.
 
-| Model | Dataset | Authors' text edit ↓ | Authors' table TEDS ↑ | Authors' reading order ↓ | Swift result |
-| --- | --- | ---: | ---: | ---: | --- |
-| DeepSeek-OCR-2 | v1.5 | 0.048 | 87.75 | 0.057 | 0.0505 text edit, 87.69 TEDS, 0.0592 reading order |
-| Unlimited-OCR-2 | v1.6 | 0.038 | 89.60 | 0.128 | Pending |
+Each result pairs the Swift score with the paper score.
+
+| Model | Dataset | Pages | Text edit ↓ | Table TEDS ↑ | TEDS-S ↑ | Reading order ↓ |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| DeepSeek-OCR-2 | v1.5 | 1,355 | 0.051 / 0.048 | 87.69 / 87.75 | 92.00 / 92.06 | 0.059 / 0.057 |
+| Unlimited-OCR-2 | v1.6 | 1,651 | 0.040 / 0.038 | 89.67 / 89.60 | 92.77 / 92.70 | 0.128 / 0.128 |
 
 The English-first Unlimited-OCR-2 run scored all 755 OmniDocBench v1.6 pages whose ground truth labels the page language as English. Swift scored 0.0294 text edit distance, 83.43 table TEDS, 87.98 structure-only TEDS, and 0.0943 reading-order edit distance. The full run reuses these outputs from the same bf16 pack and inference settings. [English subset result](../bench/results/omnidocbench-v1.6.unlimited-ocr-2.Unlimited-OCR-2-bf16.gundam.english.json)
 
@@ -622,6 +624,29 @@ The local toolkit records table TEDS and edit-distance metrics. The papers repor
 CDM in their overall scores, which this evaluation setup omits.
 
 ```sh
-bench/run.sh omnidocbench-v1.5 deepseek-ocr-2 mlx-community/DeepSeek-OCR-2-bf16 gundam
-bench/run.sh omnidocbench unlimited-ocr-2 mlx-community/Unlimited-OCR-2-bf16 gundam
+HF_HUB_OFFLINE=1 taskpolicy -a bench/run.sh omnidocbench-v1.5 deepseek-ocr-2 mlx-community/DeepSeek-OCR-2-bf16 gundam
+HF_HUB_OFFLINE=1 taskpolicy -a bench/run.sh omnidocbench unlimited-ocr-2 mlx-community/Unlimited-OCR-2-bf16 gundam
 ```
+
+- DeepSeek-OCR-2 v1.5: display formula edit distance 0.194, table edit distance 0.101, structure-only TEDS 92.00. [Result record](../bench/results/omnidocbench-v1.5.deepseek-ocr-2.DeepSeek-OCR-2-bf16.gundam.json)
+
+- Unlimited-OCR-2 v1.6: display formula edit distance 0.109, table edit distance 0.093, structure-only TEDS 92.77. [Result record](../bench/results/omnidocbench-v1.6.unlimited-ocr-2.Unlimited-OCR-2-bf16.gundam.json)
+
+The runs record engine `56d3e8ad`. The app pins `072dc776` for the refreshed fixture gate. The intervening engine commit corrects the expected value in the DASH router-scale test.
+The benchmark kept the verified Xcode 27.2 release executable after the host’s Xcode 27.3 update. Its SHA-256 is `66c07915b25544ee4b38e0799481d4ace45732eb7b0fcd6f9540b5c9ec56993e`.
+
+The benchmark commands above use the datasets and outputs under `OCRDUET_BENCH_DIR`.
+Scoring runs `taskpolicy -a python3 bench/score.py omnidocbench <run-dir>` on each
+completed run. For resumptions, the generation runner verified the executable checksum
+and the checked-out app source and dependency tree IDs before reusing the executable.
+
+| Run record | Value |
+| --- | --- |
+| Toolchain | macOS 27.2.1 (26B131), release compiler Xcode 27.2 (27B52) and Swift 6.4.2. The host updated to Xcode 27.3 (27C47) during the run. |
+| Dependencies | mlx-swift 0.33.1 at `4838dd67987ffb10bfa75005cdf5f8766171d3e8`, MLX at `cfc675e9e59cb6ee29a647cf8fe87ef844eff879`. Each result contains the app and engine commit. |
+| Input | The scorer verifies the pinned ground-truth SHA-256 and the runner verifies every page image. Each result includes the image-manifest digest. Prompt token counts and token hashes were not recorded for the sweeps. |
+| Decoding | Temperature 0 with the default greedy sampler and default prefill schedule. Page caps, prompts, tile caps and repetition settings are in the result JSON. |
+| Runtime | One page per generation. Command-buffer counts and wired-memory usage were not recorded. |
+| Run order | DeepSeek-OCR-2 v1.5, then Unlimited-OCR-2 v1.6 with the English subset scored first. Each full dataset was scored once. |
+| Power | AC power. The Unlimited full-run start recorded no thermal or performance warning. Thermal samples for each page were not recorded. |
+| Evidence | The score JSON records the completed page count, pinned scorer, settings, scores and any scorer time-out fallbacks. |
