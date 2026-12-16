@@ -19,11 +19,13 @@ from tempfile import mkdtemp
 
 if __package__:
     from .fetch import (
-        BENCH, FOX_DIR, OMNIDOC_PIN, data_root, page_stem, read_json, verify_sha256, write_json,
+        BENCH, FOX_DIR, MPDOC_PIN, OMNIDOC_PIN, data_root, mpdoc_documents, mpdoc_source,
+        page_stem, read_json, verify_sha256, write_json,
     )
 else:
     from fetch import (
-        BENCH, FOX_DIR, OMNIDOC_PIN, data_root, page_stem, read_json, verify_sha256, write_json,
+        BENCH, FOX_DIR, MPDOC_PIN, OMNIDOC_PIN, data_root, mpdoc_documents, mpdoc_source,
+        page_stem, read_json, verify_sha256, write_json,
     )
 
 FOX_COUNTS = "counts.tsv"
@@ -553,13 +555,233 @@ def score_omnidocbench(root, run_dir, metadata):
         print(json.dumps(report, indent=2))
 
 
+MPDOC_FIELDS = {
+    "Text Edit": ("text_block", "Edit_dist", "ALL_page_avg"),
+    "Truncated Text Edit": ("merged_text_block", "Edit_dist", "ALL_page_avg"),
+    "Table TEDS": ("table", "TEDS", "all"),
+    "Truncated Table TEDS": ("merged_table", "TEDS", "all"),
+    "Figure F1": ("figure", "FigureF1", "all"),
+    "Read Order": ("reading_order", "Edit_dist", "ALL_page_avg"),
+    "Heading TEDS": ("head", "HeadTEDS", "all"),
+}
+MPDOC_REF = re.compile(r"<\|ref\|>(.*?)<\|/ref\|>\s*<\|det\|>(.*?)<\|/det\|>", re.DOTALL)
+MPDOC_FUSED_TOKEN = re.compile(
+    r"(<\|det\|>\s*([\w-]+)\s*(\[.*?\])?\s*<\|/det\|>|<PAGE>|</?MERGE>)", re.DOTALL
+)
+MPDOC_BOX = re.compile(r"\[\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\]")
+
+
+def mpdoc_figure(box, page):
+    coordinates = MPDOC_BOX.search(box or "")
+    if coordinates:
+        return f"![](page{page}_{'_'.join(coordinates.groups())}.jpg)"
+    return ""
+
+
+def mpdoc_join_pages(pages):
+    cleaned = []
+    for page, text in enumerate(pages, 1):
+        def replace(ref):
+            if ref[1].strip() == "image":
+                return "\n\n" + mpdoc_figure(ref[2], page) + "\n\n"
+            return ""
+
+        text = MPDOC_REF.sub(replace, text).replace(r"\coloneqq", ":=").replace(r"\eqqcolon", "=:")
+        cleaned.append(re.sub(r"\n{3,}", "\n\n", text).strip())
+    return "\n\n".join(cleaned)
+
+
+def mpdoc_unlimited(text):
+    # The model starts with <PAGE>. At a fused chunk boundary the CLI can
+    # insert its own marker immediately before the model's leading marker.
+    text = re.sub(r"(?:<PAGE>\s*){2,}", "<PAGE>", text.lstrip())
+    text = re.sub(r"^<PAGE>\s*", "", text)
+    tokens = list(MPDOC_FUSED_TOKEN.finditer(text))
+    page = 1
+    blocks = []
+    current = text[:tokens[0].start()].strip() if tokens else text.strip()
+    figures = []
+    merging = False
+    boundary = False
+
+    for index, token in enumerate(tokens):
+        marker, label, box = token.groups()
+        end = tokens[index + 1].start() if index + 1 < len(tokens) else len(text)
+        content = text[token.end():end].strip()
+        if marker == "<PAGE>":
+            page += 1
+            boundary = True
+        elif marker == "<MERGE>":
+            merging = True
+        elif marker == "</MERGE>":
+            merging = False
+        elif label == "image":
+            figure = mpdoc_figure(box, page)
+            if figure:
+                figures.append(figure)
+            if not merging and not boundary:
+                blocks.extend([current, *figures])
+                current, figures = "", []
+
+        if not content:
+            continue
+        if merging:
+            # Some continuations repeat the surrounding HTML table tags.
+            if re.search(r"</table>\s*$", current, re.I) and re.match(r"<table\b", content, re.I):
+                current = re.sub(r"(?:</tbody>\s*)?</table>\s*$", "", current, flags=re.I)
+                content = re.sub(r"^<table\b[^>]*>\s*(?:<tbody>\s*)?", "", content, flags=re.I)
+            separator = "" if current.endswith(">") and content.startswith("<") else " "
+            current = separator.join(filter(None, (current, content)))
+            merging = False
+        else:
+            blocks.extend([current, *figures])
+            current, figures = content, []
+        boundary = False
+    blocks.extend([current, *figures])
+    return "\n\n".join(filter(None, blocks))
+
+
+def mpdoc_cut_short(stats):
+    return any(chunk["generated_tokens"] >= chunk["token_cap"] for chunk in stats["chunks"])
+
+
+def mpdoc_scores(raw):
+    return {label: metric_number(raw.get(category, {}).get("all", {}).get(metric, {}).get(key))
+            for label, (category, metric, key) in MPDOC_FIELDS.items()}
+
+
+def mpdoc_probe_matches(result):
+    return {
+        label: sum(row.get(key, 0) for row in read_json(result / f"{category}_result.json"))
+        for label, category, key in (
+            ("Truncated Text Edit", "text_relation", "cross_page_tp"),
+            ("Truncated Table TEDS", "table_relation", "cross_page_tp"),
+            ("Figure F1", "figure", "matched_count"),
+        )
+    }
+
+
+def run_mpdoc_toolkit(source, scoring, ground_truth, predictions, probe):
+    python = source.parent / "venv/bin/python"
+    local = copytree(source, scoring / "source", ignore=ignore_patterns("result", "__pycache__"))
+    # The pin eagerly imports optional BLEU/METEOR and CDM code. Move those
+    # imports into their callers so this environment needs neither datasets nor CDM.
+    metrics_file = local / "metrics/cal_metric.py"
+    metrics = read_text(metrics_file).replace("import evaluate\n", "").replace("from .cdm_metric import CDM\n", "")
+    for call in ("bleu = evaluate.load", "meteor = evaluate.load"):
+        metrics = metrics.replace(f"            {call}", f"            import evaluate\n            {call}")
+    metrics = metrics.replace("    cal_cdm = CDM(", "    from .cdm_metric import CDM\n    cal_cdm = CDM(")
+    metrics_file.write_text(metrics, encoding="utf-8")
+
+    # Edit the actual pinned config with its own YAML loader, then use the official CLI.
+    config = scoring / "end2end.yaml"
+    prepare = """
+import sys
+import yaml
+
+config, ground_truth, predictions, probe = sys.argv[1:]
+with open("configs/end2end.yaml", encoding="utf-8") as source:
+    settings = yaml.safe_load(source)
+task = settings["end2end_eval"]
+task["metrics"].pop("display_formula")
+if probe == "True":
+    for category in ("text_relation", "table_relation"):
+        task["metrics"][category] = {"metric": ["Relation_F1"]}
+task["dataset"]["ground_truth"]["data_path"] = ground_truth
+task["dataset"]["prediction"]["data_path"] = predictions
+with open(config, "w", encoding="utf-8") as output:
+    yaml.safe_dump(settings, output, sort_keys=False)
+"""
+    log = scoring / "toolkit.log"
+    env = {**os.environ, "HF_HUB_OFFLINE": "1", "MPLBACKEND": "Agg",
+           "MPLCONFIGDIR": str(scoring / "matplotlib")}
+    with log.open("wb") as output:
+        for args in (["-c", prepare, str(config), str(ground_truth), str(predictions), str(probe)],
+                     ["pdf_validation.py", "--config", str(config)]):
+            completed = subprocess.run([str(python), *args], cwd=local, env=env,
+                                       stdout=output, stderr=subprocess.STDOUT)
+            if completed.returncode:
+                raise ValueError(f"MPDocBench toolkit exited {completed.returncode}. See {log}")
+    return local / "result" / predictions.name
+
+
+def score_mpdocbench(root, run, metadata, probe_docs=None):
+    pin = read_json(MPDOC_PIN)
+    source = mpdoc_source(root, pin)
+    documents = mpdoc_documents(root, source)
+    if probe_docs is not None:
+        if not probe_docs:
+            raise ValueError("MPDocBench probe needs document stems")
+        documents = {name: documents[name] for name in dict.fromkeys(probe_docs)}
+    if not documents:
+        raise ValueError("MPDocBench has no complete documents to score")
+    run = run.resolve()
+    scoring = Path(mkdtemp(prefix="score-mpdocbench-", dir=run))
+    predictions = scoring / "predictions"
+    predictions.mkdir()
+    fused = metadata["settings"]["generation"] == "fused"
+    ground_truth = scoring / "ground-truth.json"
+    cut_short = 0
+    two_chunks = 0
+    for name, (sample, pages) in documents.items():
+        for page in pages:
+            key = str(page.relative_to(root / "images"))
+            verify_sha256(page, metadata["image_sha256"][key], f"MPDocBench image {key}")
+        if fused:
+            text = mpdoc_unlimited(read_text(run / f"{name}.md"))
+            stats = read_json(run / f"{name}.stats.json")
+            cut_short += mpdoc_cut_short(stats)
+            two_chunks += len(stats["chunks"]) == 2
+        else:
+            text = mpdoc_join_pages(read_text(run / name / f"{page.stem}.md") for page in pages)
+        (predictions / f"{name}.md").write_text(text, encoding="utf-8")
+    write_json(ground_truth, [sample for sample, _ in documents.values()])
+    result = run_mpdoc_toolkit(source, scoring, ground_truth, predictions, probe_docs is not None)
+
+    probe_path = run / "mpdocbench-probe.json"
+    if probe_docs is not None:
+        matches = mpdoc_probe_matches(result)
+        report = {"model": metadata["model"], "documents_probed": len(documents),
+                  "matches": matches, "unsupported": [name for name, count in matches.items() if not count]}
+        write_json(probe_path, report)
+    else:
+        scores = mpdoc_scores(read_json(result / "metric_result.json"))
+        unsupported = {key for key, value in scores.items() if value is None}
+        if probe_path.is_file():
+            unsupported.update(read_json(probe_path)["unsupported"])
+        report = {
+            **{key: metadata[key] for key in (*OMNIDOC_FIELDS, "pack_revision", "executable_sha256", "settings")},
+            "toolkit_commit": pin["toolkit_commit"],
+            "zip_sha256": pin["zip"]["sha256"],
+            "slidevqa_revision": pin["slidevqa"]["revision"],
+            "slidevqa_present": any(name.startswith("pptSlides_eng_") for name in documents),
+            "documents_scored": len(documents),
+            "documents_total": 420,
+            "cut_short_documents": cut_short if fused else None,
+            "two_chunk_documents": two_chunks if fused else None,
+            "unsupported": sorted(unsupported),
+            "scores": scores,
+        }
+        write_json(BENCH / "results" / f"{run.name}.json", report)
+    print(json.dumps(report, indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("benchmark", choices=("fox", "alice-scan", "omnidocbench"))
+    parser.add_argument("benchmark", choices=("fox", "alice-scan", "omnidocbench", "mpdocbench", "mpdocbench-probe"))
     parser.add_argument("run_dir", type=Path)
+    parser.add_argument("documents", nargs="*", help="Document stems for mpdocbench-probe")
     args = parser.parse_args()
+    if args.documents and args.benchmark != "mpdocbench-probe":
+        parser.error("document stems are only accepted by mpdocbench-probe")
     try:
         metadata = read_json(args.run_dir / "run.json")
+        if args.benchmark in ("mpdocbench", "mpdocbench-probe"):
+            if metadata["benchmark"] != "mpdocbench":
+                raise ValueError("Benchmark does not match run.json")
+            probe = args.documents if args.benchmark == "mpdocbench-probe" else None
+            score_mpdocbench(data_root() / "mpdocbench", args.run_dir, metadata, probe)
+            return
         root = data_root() / args.benchmark
         if args.benchmark == "omnidocbench":
             if metadata["benchmark"] not in OMNIDOC_VERSIONS:

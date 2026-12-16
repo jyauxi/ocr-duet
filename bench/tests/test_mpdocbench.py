@@ -1,0 +1,108 @@
+import hashlib
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from bench import fetch, score
+
+
+class MPDocBenchTests(unittest.TestCase):
+    def test_zip_reuses_pinned_bytes_and_refuses_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "pages.zip"
+            path.write_bytes(b"good")
+            pin = {"url": "unused", "size": 4, "sha256": hashlib.sha256(b"good").hexdigest()}
+            with patch.object(fetch, "request") as request:
+                fetch.fetch_mpdoc_zip(path, pin)
+                path.write_bytes(b"evil")
+                with self.assertRaisesRegex(ValueError, "SHA-256"):
+                    fetch.fetch_mpdoc_zip(path, pin)
+                request.assert_not_called()
+
+    def test_slidevqa_without_credentials(self):
+        with patch.dict("sys.modules", {"huggingface_hub": None}):
+            self.assertFalse(fetch.fetch_slidevqa(Path("."), {}))
+
+    def test_fused_keeps_merges_and_figure_coordinates(self):
+        text = ("<|det|>text [0,0,9,9]<|/det|>Hello<MERGE><PAGE>world\n"
+                "<|det|>table [0,0,9,9]<|/det|><table><tr><td>A</td></tr>"
+                "<MERGE><PAGE><tr><td>B</td></tr></table>\n"
+                "<|det|>image [1,2,3,4]<|/det|>")
+        self.assertEqual(score.mpdoc_unlimited(text), "Hello world\n\n"
+                         "<table><tr><td>A</td></tr><tr><td>B</td></tr></table>\n\n"
+                         "![](page3_1_2_3_4.jpg)")
+
+    def test_page_join_keeps_merged_blocks_and_grounded_figures(self):
+        pages = ["one\n\n<table><tr><td>A</td></tr><tr><td>B</td></tr></table>",
+                 "<|ref|>image<|/ref|><|det|>[[1,2,3,4]]<|/det|>\n"
+                 "<|ref|>text<|/ref|><|det|>[[1,2,3,4]]<|/det|>two"]
+        self.assertEqual(score.mpdoc_join_pages(pages), pages[0] + "\n\n![](page2_1_2_3_4.jpg)\n\ntwo")
+
+    def test_report_includes_seven_columns_and_counts_chunk_caps(self):
+        self.assertTrue(score.mpdoc_cut_short({"chunks": [
+            {"generated_tokens": 6, "token_cap": 6}, {"generated_tokens": 1, "token_cap": 6}]}))
+        self.assertFalse(score.mpdoc_cut_short({"chunks": [{"generated_tokens": 5, "token_cap": 6}]}))
+        raw = {"figure": {"all": {"FigureF1": {"all": 0.25}}}}
+        self.assertEqual(len(score.mpdoc_scores(raw)), 7)
+        self.assertEqual(score.mpdoc_scores(raw)["Figure F1"], 0.25)
+        self.assertIsNone(score.mpdoc_scores(raw)["Text Edit"])
+
+    def test_probe_requires_cross_page_and_figure_matches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = Path(directory)
+            fetch.write_json(result / "text_relation_result.json", [{"cross_page_tp": 1}])
+            fetch.write_json(result / "table_relation_result.json", [{"tp": 3, "cross_page_tp": 0}])
+            fetch.write_json(result / "figure_result.json", [{"matched_count": 2}])
+            self.assertEqual(score.mpdoc_probe_matches(result), {
+                "Truncated Text Edit": 1, "Truncated Table TEDS": 0, "Figure F1": 2,
+            })
+
+    def test_fused_leading_marker_and_next_page_detection(self):
+        text = ("<PAGE><|det|>text [0,0,9,9]<|/det|>the first part\n"
+                "<PAGE><MERGE><|det|>text [0,0,9,9]<|/det|> of the sentence\n"
+                "<|det|>image [1,2,3,4]<|/det|>")
+        self.assertEqual(score.mpdoc_unlimited(text),
+                         "the first part of the sentence\n\n![](page2_1_2_3_4.jpg)")
+
+    def test_result_records_provenance_and_document_totals(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            pin = fetch.read_json(fetch.MPDOC_PIN)
+            root, run = base / "data", base / "run"
+            source = fetch.mpdoc_source(root, pin)
+            source.mkdir(parents=True)
+            run.mkdir()
+            image = root / "images/fake/page_1.jpg"
+            image.parent.mkdir(parents=True)
+            image.write_bytes(b"sample")
+            fetch.write_json(source / "MPDocBench.json", [{"page_info": {
+                "image_path": "fake.pdf", "images_list": ["images/fake/page_1.jpg"],
+            }}])
+            (run / "fake.md").write_text("Sample")
+            fetch.write_json(run / "fake.stats.json", {"chunks": [
+                {"generated_tokens": 32, "token_cap": 32},
+            ]})
+            result = base / "toolkit-result"
+            fetch.write_json(result / "metric_result.json", {
+                "figure": {"all": {"FigureF1": {"all": 0.25}}},
+            })
+            metadata = {key: "sample" for key in score.OMNIDOC_FIELDS}
+            metadata.update(executable_sha256="a" * 64, pack_revision="revision",
+                            settings={"generation": "fused"}, image_sha256={
+                                "fake/page_1.jpg": fetch.sha256(image),
+                            })
+            with patch.object(score, "run_mpdoc_toolkit", return_value=result), \
+                    patch.object(score, "BENCH", base), patch("builtins.print"):
+                score.score_mpdocbench(root, run, metadata)
+            report = fetch.read_json(base / "results/run.json")
+            self.assertEqual((report["documents_scored"], report["documents_total"]), (1, 420))
+            self.assertEqual(report["cut_short_documents"], 1)
+            self.assertEqual(report["executable_sha256"], "a" * 64)
+            self.assertEqual(report["toolkit_commit"], pin["toolkit_commit"])
+            self.assertEqual(report["zip_sha256"], pin["zip"]["sha256"])
+            self.assertEqual(report["slidevqa_revision"], pin["slidevqa"]["revision"])
+            self.assertFalse(report["slidevqa_present"])
+            self.assertEqual(len(report["scores"]), 7)
+            self.assertNotIn("Overall", report["scores"])
+            self.assertNotIn("fake", str(report))
