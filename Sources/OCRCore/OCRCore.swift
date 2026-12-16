@@ -524,11 +524,12 @@ public struct OCRPipeline: Sendable {
         mode: OCRMode = .gundam,
         prompt: String? = nil,
         maxTokens: Int = 8192,
-        authorsEval: OCRAuthorsEval? = nil
+        authorsEval: OCRAuthorsEval? = nil,
+        stats: OCRGenerationStats? = nil
     ) -> AsyncThrowingStream<String, Error> {
         Self.flattenPages(transcribePages(
             documentAt: url, pageIndex: pageIndex, mode: mode, prompt: prompt,
-            maxTokens: maxTokens, authorsEval: authorsEval))
+            maxTokens: maxTokens, authorsEval: authorsEval, stats: stats))
     }
 
     /// Streams page boundaries and text with zero-based document indices.
@@ -541,6 +542,7 @@ public struct OCRPipeline: Sendable {
         maxTokens: Int = 8192,
         outputDirectory: URL? = nil,
         authorsEval: OCRAuthorsEval? = nil,
+        stats: OCRGenerationStats? = nil,
         onSkip: @escaping @Sendable (String) -> Void = { _ in }
     ) -> AsyncThrowingStream<OCRPageEvent, Error> {
         let kind = kind
@@ -562,14 +564,15 @@ public struct OCRPipeline: Sendable {
                 components: authorsEval?.components ?? .init(),
                 processing: .init(),
                 additionalContext: context)
-            return session.streamResponse(to: prompt, images: [page])
+            return Self.streamResponse(session, prompt: prompt, images: [page],
+                                       maxTokens: maxTokens, stats: stats)
         }
     }
 
     /// Sends both user turns through one session, with optional verification of turn 2's cache.
     public func transcribeFollowUp(
         _ followUp: OCRFollowUp, mode: OCRMode, prompt: String, maxTokens: Int,
-        requireCacheReuse: Bool
+        requireCacheReuse: Bool, stats: OCRGenerationStats? = nil
     ) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
@@ -586,14 +589,22 @@ public struct OCRPipeline: Sendable {
                         }
                         let image = try turn.document.pageInput(at: 0)
                         var cachedPromptTokens: Int?
+                        var generatedTokens: Int?
+                        var outputBytes = 0
                         for try await generation in session.streamDetails(to: turn.prompt, images: [image]) {
                             try Task.checkCancellation()
                             if let chunk = generation.chunk {
+                                outputBytes += chunk.utf8.count
                                 continuation.yield(chunk)
                             }
                             if let info = generation.info {
                                 cachedPromptTokens = info.cachedPromptTokenCount
+                                generatedTokens = info.generationTokenCount
                             }
+                        }
+                        if let stats, let generatedTokens {
+                            stats.record(generatedTokens: generatedTokens, tokenCap: maxTokens,
+                                         outputBytes: outputBytes)
                         }
                         if index == 1 && requireCacheReuse {
                             try OCRFollowUp.requireCacheReuse(cachedPromptTokens: cachedPromptTokens)
@@ -670,7 +681,8 @@ public struct OCRPipeline: Sendable {
         documentAt url: URL,
         prompt: String? = nil,
         maxTokens: Int? = nil,
-        chunkPages: Int? = nil
+        chunkPages: Int? = nil,
+        stats: OCRGenerationStats? = nil
     ) -> AsyncThrowingStream<String, Error> {
         let container = container
         return AsyncThrowingStream { continuation in
@@ -694,6 +706,7 @@ public struct OCRPipeline: Sendable {
                     let pageCount = document.pageCount
                     guard pageCount > 0 else { throw OCRError.notAPDF(url) }
                     let chunkSize = settings.chunkPages.map { max(chunkPages ?? $0, 1) } ?? pageCount
+                    let tokenCap = maxTokens ?? settings.maxTokens
                     for start in stride(from: 0, to: pageCount, by: chunkSize) {
                         try Task.checkCancellation()
                         if start > 0 {
@@ -705,18 +718,51 @@ public struct OCRPipeline: Sendable {
                         let session = ChatSession(
                             container,
                             generateParameters: GenerateParameters(
-                                maxTokens: maxTokens ?? settings.maxTokens,
+                                maxTokens: tokenCap,
                                 temperature: settings.temperature),
                             components: components,
                             processing: .init(),
                             additionalContext: kind.additionalContext(mode: settings.mode))
-                        let stream = session.streamResponse(
-                            to: prompt ?? settings.prompt,
-                            images: chunk)
+                        let stream = Self.streamResponse(
+                            session, prompt: prompt ?? settings.prompt, images: chunk,
+                            maxTokens: tokenCap, stats: stats)
                         for try await piece in stream {
                             try Task.checkCancellation()
                             continuation.yield(piece)
                         }
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+    private static func streamResponse(
+        _ session: ChatSession, prompt: String, images: [UserInput.Image],
+        maxTokens: Int, stats: OCRGenerationStats?
+    ) -> AsyncThrowingStream<String, Error> {
+        guard let stats else { return session.streamResponse(to: prompt, images: images) }
+        let generations = session.streamDetails(to: prompt, images: images)
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    var generatedTokens: Int?
+                    var outputBytes = 0
+                    for try await generation in generations {
+                        try Task.checkCancellation()
+                        if let info = generation.info {
+                            generatedTokens = info.generationTokenCount
+                        }
+                        if let chunk = generation.chunk {
+                            outputBytes += chunk.utf8.count
+                            continuation.yield(chunk)
+                        }
+                    }
+                    if let generatedTokens {
+                        stats.record(generatedTokens: generatedTokens, tokenCap: maxTokens,
+                                     outputBytes: outputBytes)
                     }
                     continuation.finish()
                 } catch {

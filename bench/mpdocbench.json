@@ -1,0 +1,26 @@
+{
+  "toolkit_commit": "4e5aee32280febb7b0844237ba087f837e3c8905",
+  "zip": {
+    "url": "https://www.modelscope.cn/datasets/zhoubb/MPDocBench/resolve/48428421ee985717fbda3a6521165aaedfc42077/MPDocBench_data.zip",
+    "size": 600152009,
+    "sha256": "f9a4c05d586b11a749e60ce13565090fdfbf8f4387fd35e5511a4a1a3d682d22"
+  },
+  "slidevqa": {
+    "repo": "NTT-hil-insight/SlideVQA",
+    "revision": "e780ea258d734958befbfaed19fa059584642ca8",
+    "sizes": {
+      "data/test-00000-of-00012.parquet": 99745883,
+      "data/test-00001-of-00012.parquet": 103188042,
+      "data/test-00002-of-00012.parquet": 109984948,
+      "data/test-00003-of-00012.parquet": 110068100,
+      "data/test-00004-of-00012.parquet": 98343708,
+      "data/test-00005-of-00012.parquet": 111857605,
+      "data/test-00006-of-00012.parquet": 98091203,
+      "data/test-00007-of-00012.parquet": 90509062,
+      "data/test-00008-of-00012.parquet": 108305379,
+      "data/test-00009-of-00012.parquet": 61222079,
+      "data/test-00010-of-00012.parquet": 52798346,
+      "data/test-00011-of-00012.parquet": 349825244
+    }
+  }
+}

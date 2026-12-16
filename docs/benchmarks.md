@@ -544,7 +544,7 @@ python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench-v1
 ```
 
 `bench/run.sh <benchmark> <model> <org/pack> <mode> --sample 5` runs only the first five
-pages, into a separate `.sample5` folder, to check the whole chain in minutes; its results
+pages, into a separate `.sample5.<executable-checksum>` folder, to check the whole chain in minutes; its results
 are not committed.
 
 #### Checks
@@ -565,6 +565,46 @@ The first tests every fetching and scoring rule on made-up samples, the second t
 rules (the `--authors-eval` settings and the total-length stop among them), and the third
 checks that the app's default output is byte-identical to the committed fixtures.
 
+### Run MPDocBench-Parse
+
+Use Python 3.10 for the isolated evaluator environment. Cache the model pack in the Hugging
+Face Hub cache before starting.
+
+```sh
+python3 bench/fetch.py mpdocbench
+bench/run.sh mpdocbench unlimited mlx-community/Unlimited-OCR-bf16 gundam
+bench/run.sh mpdocbench deepseek mlx-community/DeepSeek-OCR-bf16 gundam
+python3 bench/score.py mpdocbench-probe "$RUN_DIR" <document-stem> <document-stem> <document-stem>
+python3 bench/score.py mpdocbench "$RUN_DIR"
+```
+
+Use the run path printed by `bench/run.sh` for `RUN_DIR`. The probe takes the PDF stems of
+three completed documents with cross-page text and table merges and figures. It reports
+which features the evaluator matched and flags any with zero matches.
+
+The download, images and pinned evaluator live in `$OCRDUET_BENCH_DIR/mpdocbench`. The
+ModelScope archive supplies 409 of the 420 documents. For the 11 SlideVQA documents, sign in
+to Hugging Face with an account that has accepted the dataset terms before fetching.
+The scorer uses only documents with all their input pages present and reports the coverage.
+
+Unlimited-OCR uses its shipping fused settings, including base views, 28-page chunks,
+32,768 tokens per chunk and a 35-token no-repeat guard over a 1,024-token window. Documents
+with 29 or 30 pages use two chunks. A document counts as cut short if any chunk reaches
+its cap. DeepSeek-OCR runs each page with the grounding prompt and joins the saved pages
+for scoring. The cut-short count is collected for fused runs.
+
+Run directories under `$OCRDUET_BENCH_DIR/runs` end in the first eight hex digits of the
+executable's SHA-256. Re-run the same command to resume with matching inputs. To reuse
+a saved binary, append `--executable <path> --executable-sha256 <hex> --engine-commit <full-sha>`.
+The engine commit can also come from a JSON file adjacent to the executable, named
+`<executable-name>.json`, with matching `executable_sha256` and `engine_commit` fields.
+Older run directories still work with the scorer.
+
+The JSON result in `bench/results/` reports seven columns on the evaluator's native scale.
+Formula CDM requires a separate environment, so Formula CDM and the Overall score that
+includes it are omitted. The published Unlimited-OCR row used a 433-document set and an
+unspecified prompt and page handling, so its numbers are for context only.
+
 ## Credits
 
 - Fox: Liu et al., *Focus Anywhere for Fine-grained Multi-page Document Understanding*,
@@ -579,7 +619,6 @@ checks that the app's default output is byte-identical to the committed fixtures
 - Published scores: Wei et al., *DeepSeek-OCR: Contexts Optical Compression*,
   [arXiv 2510.18234](https://arxiv.org/abs/2510.18234), Tables 2 and 3; Yin et al.,
   *Unlimited OCR Works*, [arXiv 2606.23050](https://arxiv.org/abs/2606.23050), Table 1.
-
 
 ## OCR-2 bf16 on OmniDocBench
 
