@@ -77,6 +77,16 @@ That transcribes the page with DeepSeek-OCR. To run the fused path instead:
 swift run -c release ocrduet Fixtures/multipage.pdf --fused
 ```
 
+Use `--follow-up` to send a second image through the same chat session with the
+same prompt. The first input can be an image or a one-page PDF. The CLI prints
+both responses with a `----- follow-up -----` separator. With `--check` and the
+expected transcript, the run also requires turn 2 to report cached prompt tokens.
+
+```bash
+swift run -c release ocrduet Fixtures/gold/invoice-acme.png --model deepseek-ocr-2 \
+    --follow-up Fixtures/gold/table-quarterly.png
+```
+
 Run the app:
 
 ```bash

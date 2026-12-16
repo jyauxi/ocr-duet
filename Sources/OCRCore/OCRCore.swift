@@ -251,6 +251,9 @@ public enum OCRError: LocalizedError {
     case tokenizerSnapshotMissing(String)
     case authorsEvalMissingToken(String)
     case fusedUnsupported(OCRModelKind)
+    case followUpNeedsSinglePage
+    case followUpNeedsImage
+    case followUpCacheNotReused
     case authorsEvalMissingEOS
 
     public var errorDescription: String? {
@@ -268,6 +271,12 @@ public enum OCRError: LocalizedError {
         case .authorsEvalMissingToken(let token):
             "The pack's tokenizer lacks the token '\(token)' required by --authors-eval."
         case .fusedUnsupported(let kind): "\(kind.displayName) has no fused mode."
+        case .followUpNeedsSinglePage:
+            "--follow-up requires a single page (an image or a one-page PDF) as the document."
+        case .followUpNeedsImage:
+            "--follow-up requires an image file for turn 2."
+        case .followUpCacheNotReused:
+            "--follow-up check failed: turn 2 did not report any cached prompt tokens."
         case .authorsEvalMissingEOS:
             "The pack has no end-of-sequence token for --authors-eval."
         }
@@ -554,6 +563,48 @@ public struct OCRPipeline: Sendable {
                 processing: .init(),
                 additionalContext: context)
             return session.streamResponse(to: prompt, images: [page])
+        }
+    }
+
+    /// Sends both user turns through one session, with optional verification of turn 2's cache.
+    public func transcribeFollowUp(
+        _ followUp: OCRFollowUp, mode: OCRMode, prompt: String, maxTokens: Int,
+        requireCacheReuse: Bool
+    ) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    let session = ChatSession(
+                        container,
+                        generateParameters: GenerateParameters(maxTokens: maxTokens, temperature: 0),
+                        processing: .init(),
+                        additionalContext: kind.additionalContext(mode: mode))
+                    for (index, turn) in followUp.turns(prompt: prompt).enumerated() {
+                        try Task.checkCancellation()
+                        if index == 1 {
+                            continuation.yield(OCRFollowUp.separator)
+                        }
+                        let image = try turn.document.pageInput(at: 0)
+                        var cachedPromptTokens: Int?
+                        for try await generation in session.streamDetails(to: turn.prompt, images: [image]) {
+                            try Task.checkCancellation()
+                            if let chunk = generation.chunk {
+                                continuation.yield(chunk)
+                            }
+                            if let info = generation.info {
+                                cachedPromptTokens = info.cachedPromptTokenCount
+                            }
+                        }
+                        if index == 1 && requireCacheReuse {
+                            try OCRFollowUp.requireCacheReuse(cachedPromptTokens: cachedPromptTokens)
+                        }
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
         }
     }
 

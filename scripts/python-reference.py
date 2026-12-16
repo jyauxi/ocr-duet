@@ -35,6 +35,8 @@ produces those files with mlx-vlm's standard path and nothing else:
 - Greedy (temperature 0); max tokens 8192 per page, 32768 per Unlimited-OCR fused
   chunk and 16384 for Unlimited-OCR-2 fused; mlx-vlm's default chunked prefill (2048-token chunks, then the last prompt
   token alone).
+- Follow-up rows generate the first answer, then render the full chat with both
+  images and generate turn 2 with a fresh cache.
 - PDF rows run on the bitmaps the Swift CLI renders. Dump them first, one directory per
   PDF stem, and pass the parent with --pages-root:
 
@@ -86,6 +88,7 @@ FUSED_PROMPT = "Multi page parsing."
 FUSED_CHUNK_PAGES = 28
 FUSED_MAX_TOKENS = {"unlimited": 32768, "unlimited-ocr-2": 16384}
 PAGE_MARKER = "<PAGE>"
+FOLLOW_UP_SEPARATOR = "\n\n----- follow-up -----\n\n"
 NGRAM_SIZE, NGRAM_WINDOW = 35, 1024
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
 
@@ -243,7 +246,22 @@ class Runner:
             f"generated={n_gen}")
         return text, info
 
-    def run(self, kind, spec, pages, prompt_text, fused, max_tokens=None):
+    def run(self, kind, spec, pages, prompt_text, fused, max_tokens=None, *, follow_up=None):
+        if follow_up is not None:
+            if fused or len(pages) != 1 or self.ids_only:
+                raise ValueError("A follow-up needs one first page and generation on both turns.")
+            max_tokens = max_tokens or 8192
+            first, first_info = self.one(kind, spec, pages, prompt_text, max_tokens, False)
+            # Explicit image parts tell mlx-vlm 0.8.0 to place one image on each
+            # user message. The images themselves are passed in transcript order.
+            user = {"role": "user", "content": [
+                {"type": "image"}, {"type": "text", "text": prompt_text}
+            ]}
+            history = [user, {"role": "assistant", "content": first}, user]
+            second, second_info = self.one(
+                kind, spec, [*pages, follow_up], history, max_tokens, False)
+            return first + FOLLOW_UP_SEPARATOR + second, [first_info, second_info]
+
         runs = []
         if fused:
             max_tokens = max_tokens or FUSED_MAX_TOKENS[kind]
@@ -303,8 +321,12 @@ def main():
     ap.add_argument("--prompt")
     ap.add_argument("--fused", action="store_true")
     ap.add_argument("--max-tokens", type=int)
+    ap.add_argument("--follow-up", help="ad hoc: image for the second chat turn")
     ap.add_argument("--out", help="ad hoc: output text file")
     args = ap.parse_args()
+
+    if args.follow_up and not args.input:
+        ap.error("--follow-up requires --input")
 
     runner = Runner(ids_only=args.ids_only)
     if args.input:
@@ -312,11 +334,14 @@ def main():
         prompt = args.prompt or (FUSED_PROMPT if args.fused else REGISTERED_PROMPT[kind])
         pages = pages_for(args.input, args.pages_root)
         t0 = time.time()
-        text, runs = runner.run(kind, PACKS[kind], pages, prompt, args.fused, args.max_tokens)
+        text, runs = runner.run(kind, PACKS[kind], pages, prompt, args.fused, args.max_tokens,
+                                follow_up=args.follow_up)
         log(f"done in {time.time() - t0:.1f}s, {len(text.encode())} bytes")
         if args.out and not args.ids_only:
             Path(args.out).write_text(text, encoding="utf-8")
             meta = meta_for(kind, PACKS[kind], pages, prompt, args.fused, args.max_tokens, runs)
+            if args.follow_up:
+                meta["follow_up"] = args.follow_up
             Path(args.out.removesuffix(".txt") + ".meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
         return
 
@@ -335,13 +360,17 @@ def main():
         pages = pages_for(row["input"], args.pages_root)
         log(f"== {row['name']} -> {target}")
         t0 = time.time()
-        text, runs = runner.run(kind, spec, pages, prompt, fused, args.max_tokens)
+        follow_up = row.get("follow_up")
+        text, runs = runner.run(kind, spec, pages, prompt, fused, args.max_tokens,
+                                follow_up=follow_up)
         log(f"== {row['name']} done in {time.time() - t0:.1f}s, {len(text.encode())} bytes")
         if args.ids_only:
             continue
         Path(target).write_text(text, encoding="utf-8")
         meta = meta_for(kind, spec, pages, prompt, fused, args.max_tokens, runs)
         meta["input"] = row["input"]
+        if follow_up:
+            meta["follow_up"] = follow_up
         Path(target.removesuffix(".txt") + ".meta.json").write_text(
             json.dumps(meta, indent=2) + "\n", encoding="utf-8")
 

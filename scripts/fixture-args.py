@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Print one fixture per line from Fixtures/MANIFEST.json as tab-separated fields:
-name, input, model, fused(0/1), require_detections(0/1), expected, python, prompt, pack_path.
+name, expected, python, pack_path, then one field per ocrduet argument.
+A row's optional "follow_up" image becomes --follow-up <path>.
 pack_path is empty unless the row names a "pack" ("org/name@revision"): then it is that
 revision's snapshot in the Hugging Face cache ($HF_HOME/hub, default ~/.cache/huggingface),
 or "MISSING:<pack>" when the snapshot is not there, so the gate can name what to download.
@@ -34,6 +35,16 @@ for f in m["fixtures"]:
         continue
     if not arg and f.get("skip"):
         continue
-    print("\t".join([f["name"], f["input"], f["model"], "1" if f["fused"] else "0",
-                     "1" if f["require_detections"] else "0", f["expected"], f["python"] or "",
-                     f["prompt"] or "", pack_path(f.get("pack"))]))
+    pack = pack_path(f.get("pack"))
+    args = [f["input"], "--model", f["model"]]
+    if f["fused"]:
+        args.append("--fused")
+    if f["require_detections"]:
+        args.append("--require-detections")
+    if f["prompt"]:
+        args.extend(["--prompt", f["prompt"]])
+    if pack and not pack.startswith("MISSING:"):
+        args.extend(["--model-path", pack])
+    if f.get("follow_up"):
+        args.extend(["--follow-up", f["follow_up"]])
+    print("\t".join([f["name"], f["expected"], f["python"] or "", pack, *args]))

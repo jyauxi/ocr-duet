@@ -404,3 +404,22 @@ private func scratchDirectory() throws -> URL {
     #expect(OCRModelKind.deepseek.fusedSettings == nil)
     #expect(OCRModelKind.deepseek2.fusedSettings == nil)
 }
+
+@Test func followUpBuildsTwoUserTurnsWithTheSamePrompt() throws {
+    let first = fixtures.appending(path: "gold/invoice-acme.png")
+    let second = fixtures.appending(path: "gold/table-quarterly.png")
+    let followUp = try OCRFollowUp(documentAt: first, imageAt: second)
+    let turns = followUp.turns(prompt: "Free OCR.")
+    #expect(turns.map(\.prompt) == ["Free OCR.", "Free OCR."])
+    #expect(turns.map(\.document) == [.image(first), .image(second)])
+}
+
+@Test func followUpCheckRequiresCachedPromptTokens() throws {
+    #expect(throws: OCRError.self) {
+        try OCRFollowUp.requireCacheReuse(cachedPromptTokens: 0)
+    }
+    #expect(throws: OCRError.self) {
+        try OCRFollowUp.requireCacheReuse(cachedPromptTokens: nil)
+    }
+    try OCRFollowUp.requireCacheReuse(cachedPromptTokens: 1)
+}

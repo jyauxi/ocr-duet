@@ -23,3 +23,22 @@ class FusedReference(unittest.TestCase):
                                     fused=True), ("output", [{}]))
         runner.one.assert_called_once_with(kind, reference.PACKS[kind], pages, "Multi page parsing.",
                                            16384, True)
+
+
+class FollowUpReference(unittest.TestCase):
+    def test_second_generation_replays_the_first_exchange_with_both_images(self):
+        runner = reference.Runner()
+        runner.one = Mock(side_effect=[("first answer", {}), ("second answer", {})])
+        kind = "deepseek-ocr-2"
+        pack = reference.PACKS[kind]
+        text, runs = runner.run(kind, pack, ["first.png"], "Free OCR.", fused=False,
+                                follow_up="second.png")
+        self.assertEqual(text, "first answer\n\n----- follow-up -----\n\nsecond answer")
+        self.assertEqual(len(runs), 2)
+        first, second = runner.one.call_args_list
+        self.assertEqual(first.args, (kind, pack, ["first.png"], "Free OCR.", 8192, False))
+        self.assertEqual(second.args[:3], (kind, pack, ["first.png", "second.png"]))
+        user = {"role": "user", "content": [
+            {"type": "image"}, {"type": "text", "text": "Free OCR."}
+        ]}
+        self.assertEqual(second.args[3], [user, {"role": "assistant", "content": "first answer"}, user])

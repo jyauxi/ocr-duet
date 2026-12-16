@@ -8,14 +8,11 @@ cd "$(dirname "$0")/.."
 row="$(/usr/bin/python3 scripts/fixture-args.py "$1")"
 [ -n "$row" ] || { echo "no fixture named $1 in Fixtures/MANIFEST.json" >&2; exit 65; }
 # Read on 0x1F: tab is IFS whitespace, so empty fields between tabs would collapse.
-IFS=$'\037' read -r name input model fused detect expected python prompt pack <<< "$(printf '%s' "$row" | tr '\t' '\037')"
+IFS=$'\037' read -r -a fields <<< "$(printf '%s' "$row" | tr '\t' '\037')"
+expected="${fields[1]}" pack="${fields[3]}"
 case "$pack" in MISSING:*) echo "[bless] pack ${pack#MISSING:} is not in the Hub cache" >&2; exit 66 ;; esac
 swift build -c release || exit 70
-args=("$input" --model "$model")
-[ "$fused" = 1 ] && args+=(--fused)
-[ "$detect" = 1 ] && args+=(--require-detections)
-[ -n "$prompt" ] && args+=(--prompt "$prompt")
-[ -n "$pack" ] && args+=(--model-path "$pack")
+args=("${fields[@]:4}")
 out="$(mktemp)"
 .build/release/ocrduet "${args[@]}" > "$out" || { echo "[bless] run failed; nothing written" >&2; exit 1; }
 {

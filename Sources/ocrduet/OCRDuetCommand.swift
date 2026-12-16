@@ -60,6 +60,9 @@ struct OCRDuetCommand: AsyncParsableCommand {
     )
     var fused = false
 
+    @Option(help: "Send this image as turn 2 in the same chat. With --check, require cache reuse.")
+    var followUp: String?
+
     @Flag(
         help: "Diff full output against Fixtures/expected/<stem>.<model>.txt; exit 0 on match."
     )
@@ -102,6 +105,12 @@ struct OCRDuetCommand: AsyncParsableCommand {
     }
 
     func validate() throws {
+        if followUp != nil,
+            fused || authorsEval || outDir != nil || textFile != nil || !countTokens.isEmpty
+        {
+            throw ValidationError(
+                "--follow-up cannot be combined with --fused, --authors-eval, --out-dir, --text-file, or --count-tokens.")
+        }
         if authorsEval && maxTokens != nil {
             throw ValidationError("--authors-eval sets the length limit and cannot be combined with --max-tokens.")
         }
@@ -151,6 +160,9 @@ struct OCRDuetCommand: AsyncParsableCommand {
             throw ValidationError("Provide a document or use --count-tokens <file>.")
         }
         let pdfURL = URL(fileURLWithPath: document)
+        let followUp = try self.followUp.map {
+            try OCRFollowUp(documentAt: pdfURL, imageAt: URL(fileURLWithPath: $0))
+        }
 
         if let dumpPages {
             let written = try OCRDocument(url: pdfURL).dumpPages(to: URL(fileURLWithPath: dumpPages))
@@ -170,7 +182,7 @@ struct OCRDuetCommand: AsyncParsableCommand {
         // packs, and only both matching their expected outputs exits 0.
         let kinds: [OCRModelKind] = model.map { [$0] } ?? (check ? OCRModelKind.demoModels : [.deepseek])
         for kind in kinds {
-            try await runOne(kind, pdfURL: pdfURL)
+            try await runOne(kind, pdfURL: pdfURL, followUp: followUp)
         }
     }
 
@@ -219,7 +231,9 @@ struct OCRDuetCommand: AsyncParsableCommand {
         FileHandle.standardOutput.write(Data("\n".utf8))
     }
 
-    private func runOne(_ kind: OCRModelKind, pdfURL: URL) async throws {
+    private func runOne(
+        _ kind: OCRModelKind, pdfURL: URL, followUp: OCRFollowUp? = nil
+    ) async throws {
         let stderr = FileHandle.standardError
 
         let loadStart = Date()
@@ -245,7 +259,11 @@ struct OCRDuetCommand: AsyncParsableCommand {
             try reportAuthorsEval(eval.settings, outputDirectory: outputDirectory)
         }
         let stream: AsyncThrowingStream<String, Error>
-        if let outputDirectory {
+        if let followUp {
+            stream = pipeline.transcribeFollowUp(
+                followUp, mode: mode, prompt: effectivePrompt, maxTokens: maxTokens ?? 8192,
+                requireCacheReuse: check)
+        } else if let outputDirectory {
             let pages = pipeline.transcribePages(
                 documentAt: pdfURL, mode: mode, prompt: effectivePrompt,
                 maxTokens: maxTokens ?? 8192, outputDirectory: outputDirectory, authorsEval: eval

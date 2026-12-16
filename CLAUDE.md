@@ -54,6 +54,7 @@ maintainer pushes.
   detection parser asserted, fused multipage), each diffed byte-for-byte against
   `Fixtures/expected/`, with the line distance to the mlx-vlm reference printed and never
   gated; exit 0, with SKIP rows allowed. Run it after every dependency change; it is this repo's reason to exist.
+  A follow-up row also requires turn 2 to report a positive cached prompt token count.
   Re-bless with `scripts/bless.sh <name>` only for a cause you name in the commit. The
   commit records each row's parity before and after. The port runs mlx-vlm 0.8.0's own
   prefill (2048-token chunks, then the last prompt token alone) and its bf16 MoE gate, so a
