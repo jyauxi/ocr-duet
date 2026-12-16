@@ -56,7 +56,7 @@ struct OCRDuetCommand: AsyncParsableCommand {
     var authorsEval = false
 
     @Flag(
-        help: "Fused multipage: ONE generation over all pages (Unlimited only; Python infer_multi)."
+        help: "Fused multipage: Unlimited-OCR uses chunks; Unlimited-OCR-2 sends every page in one request."
     )
     var fused = false
 
@@ -80,10 +80,10 @@ struct OCRDuetCommand: AsyncParsableCommand {
     @Option(help: "Expected-output file for --check (overrides the default location).")
     var expected: String?
 
-    @Option(help: "Generation cap (default: 8192 per page, 32768 per fused chunk).")
+    @Option(help: "Generation cap (default: 8192 per page, 32768 per Unlimited-OCR fused chunk, 16384 fused for Unlimited-OCR-2).")
     var maxTokens: Int?
 
-    @Option(help: "Fused only: pages per fused generation (default 32; see docs/fused-long-doc-findings.md).")
+    @Option(help: "Unlimited-OCR fused only: pages per generation (default 28; see docs/fused-long-doc-findings.md).")
     var chunkPages: Int?
 
     @Option(
@@ -127,8 +127,13 @@ struct OCRDuetCommand: AsyncParsableCommand {
         if modelPath != nil && fromHub {
             throw ValidationError("--model-path and --from-hub are mutually exclusive.")
         }
-        if fused, model == .deepseek || model == .deepseek2 {
-            throw ValidationError("--fused is Unlimited-only; DeepSeek-OCR has no fused mode.")
+        if fused {
+            guard let settings = (model ?? .unlimited).fusedSettings else {
+                throw ValidationError("--fused requires Unlimited-OCR or Unlimited-OCR-2.")
+            }
+            if chunkPages != nil && settings.chunkPages == nil {
+                throw ValidationError("--chunk-pages is only available for Unlimited-OCR fused runs.")
+            }
         }
     }
 
@@ -233,7 +238,7 @@ struct OCRDuetCommand: AsyncParsableCommand {
         // model's registered default, depending on the selected mode.
         let eval = authorsEval ? try await pipeline.authorsEval(mode: mode, prompt: prompt) : nil
         let effectivePrompt = eval?.settings.prompt ?? prompt
-            ?? (fused ? OCRPipeline.fusedPrompt : kind.registeredDefaultPrompt)
+            ?? (fused ? kind.fusedSettings?.prompt : nil) ?? kind.registeredDefaultPrompt
         stderr.write(Data("[ocrduet] prompt \"\(effectivePrompt)\"\n".utf8))
         let outputDirectory = outDir.map { URL(fileURLWithPath: $0) }
         if let eval {
@@ -250,8 +255,8 @@ struct OCRDuetCommand: AsyncParsableCommand {
             stream = OCRPipeline.flattenPages(pages)
         } else if fused {
             stream = pipeline.transcribeFused(
-                documentAt: pdfURL, prompt: effectivePrompt, maxTokens: maxTokens ?? 32768,
-                chunkPages: chunkPages ?? OCRPipeline.fusedChunkPages)
+                documentAt: pdfURL, prompt: effectivePrompt, maxTokens: maxTokens,
+                chunkPages: chunkPages)
         } else {
             stream = pipeline.transcribe(
                 documentAt: pdfURL, mode: mode, prompt: effectivePrompt,

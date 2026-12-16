@@ -183,6 +183,11 @@ reports it as ignored rather than throwing.
   On 2026-11-18 both gave byte-identical output on every Unlimited row, Swift and mlx-vlm
   0.8.0 alike.
 
+## Unlimited-OCR-2
+
+Fused runs use `Multi page parsing.`, 1024² base views with page markers, temperature 0,
+and a 16,384-token generation cap. All pages go in one request with no repetition guard.
+
 ## Shared quirks
 
 - **The BOS token is not in the chat template.** Python prepends it by hand inside

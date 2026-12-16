@@ -163,6 +163,31 @@ public enum OCRModelKind: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
+    public struct FusedSettings: Sendable {
+        public let chunkPages: Int?
+        public let maxTokens: Int
+        public let repetitionGuard: (ngramSize: Int, windowSize: Int)?
+        public let prompt = OCRPipeline.fusedPrompt
+        public let mode = OCRMode.base
+        public let temperature: Float = 0
+    }
+
+    public var fusedSettings: FusedSettings? {
+        switch self {
+        case .deepseek, .deepseek2:
+            nil
+        case .unlimited:
+            FusedSettings(
+                chunkPages: OCRPipeline.fusedChunkPages, maxTokens: 32768,
+                repetitionGuard: (
+                    SlidingWindowNoRepeatNGramProcessor.unlimitedOCRNgramSize,
+                    SlidingWindowNoRepeatNGramProcessor.unlimitedOCRMultiPageWindow
+                ))
+        case .unlimited2:
+            FusedSettings(chunkPages: nil, maxTokens: 16384, repetitionGuard: nil)
+        }
+    }
+
     /// Processor context: the crop mode. Each pack's processor owns its gundam tile cap
     /// (9 DeepSeek, 32 Unlimited), so no cap is passed here.
     func additionalContext(mode: OCRMode) -> [String: any Sendable] {
@@ -225,6 +250,7 @@ public enum OCRError: LocalizedError {
     case invalidHubID(String)
     case tokenizerSnapshotMissing(String)
     case authorsEvalMissingToken(String)
+    case fusedUnsupported(OCRModelKind)
     case authorsEvalMissingEOS
 
     public var errorDescription: String? {
@@ -241,6 +267,7 @@ public enum OCRError: LocalizedError {
             "No cached tokenizer snapshot for \(id). Use --model-path to point to a local pack."
         case .authorsEvalMissingToken(let token):
             "The pack's tokenizer lacks the token '\(token)' required by --authors-eval."
+        case .fusedUnsupported(let kind): "\(kind.displayName) has no fused mode."
         case .authorsEvalMissingEOS:
             "The pack has no end-of-sequence token for --authors-eval."
         }
@@ -575,23 +602,14 @@ public struct OCRPipeline: Sendable {
     /// verified clean end to end).
     public static let fusedChunkPages = 28
 
-    /// OCRs the whole document with the Unlimited fused-multipage path (Python
-    /// `infer_multi`): every page at 1024² base (no gundam tiles), prompt
-    /// ``fusedPrompt``, the multipage n-gram repetition guard, and the
-    /// constant-size R-SWA ring decode cache. The stream emits ``pageMarker``
-    /// between pages. DeepSeek-OCR has no such mode; gate callers on `.unlimited`.
-    ///
-    /// Documents longer than `chunkPages` run as sequential fused generations of
-    /// at most that many pages, with one synthesized ``pageMarker`` between
-    /// chunks so page tracking stays uniform. Chunks don't share context — the
-    /// same trade per-page mode makes on every page — because a single fused
-    /// generation demonstrably derails past ~36 dense pages (see
-    /// docs/fused-long-doc-findings.md). `maxTokens` is a per-chunk budget.
+    /// OCRs a document in base mode using the model's fused settings.
+    /// Unlimited-OCR chunks long inputs and emits a page marker between chunks.
+    /// Unlimited-OCR-2 sends the entire document in one request.
     public func transcribeFused(
         pdfAt url: URL,
-        prompt: String = OCRPipeline.fusedPrompt,
-        maxTokens: Int = 32768,
-        chunkPages: Int = OCRPipeline.fusedChunkPages
+        prompt: String? = nil,
+        maxTokens: Int? = nil,
+        chunkPages: Int? = nil
     ) -> AsyncThrowingStream<String, Error> {
         transcribeFused(documentAt: url, prompt: prompt, maxTokens: maxTokens, chunkPages: chunkPages)
     }
@@ -599,20 +617,32 @@ public struct OCRPipeline: Sendable {
     /// ``transcribeFused(pdfAt:prompt:maxTokens:chunkPages:)`` for any ``OCRDocument``.
     public func transcribeFused(
         documentAt url: URL,
-        prompt: String = OCRPipeline.fusedPrompt,
-        maxTokens: Int = 32768,
-        chunkPages: Int = OCRPipeline.fusedChunkPages
+        prompt: String? = nil,
+        maxTokens: Int? = nil,
+        chunkPages: Int? = nil
     ) -> AsyncThrowingStream<String, Error> {
         let container = container
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
+                    guard let settings = kind.fusedSettings else {
+                        throw OCRError.fusedUnsupported(kind)
+                    }
+                    let components: GenerationComponents
+                    if let repetition = settings.repetitionGuard {
+                        components = GenerationComponents(logitProcessorFactory: {
+                            SlidingWindowNoRepeatNGramProcessor(
+                                ngramSize: repetition.ngramSize, windowSize: repetition.windowSize)
+                        })
+                    } else {
+                        components = .init()
+                    }
                     // Pages render lazily per chunk: a 92-page book at 2× is
                     // ~700 MB of CGImages if rendered up front.
                     let document = try OCRDocument(url: url)
                     let pageCount = document.pageCount
                     guard pageCount > 0 else { throw OCRError.notAPDF(url) }
-                    let chunkSize = max(chunkPages, 1)
+                    let chunkSize = settings.chunkPages.map { max(chunkPages ?? $0, 1) } ?? pageCount
                     for start in stride(from: 0, to: pageCount, by: chunkSize) {
                         try Task.checkCancellation()
                         if start > 0 {
@@ -624,15 +654,13 @@ public struct OCRPipeline: Sendable {
                         let session = ChatSession(
                             container,
                             generateParameters: GenerateParameters(
-                                maxTokens: maxTokens, temperature: 0),
-                            components: GenerationComponents(
-                                logitProcessorFactory: {
-                                    SlidingWindowNoRepeatNGramProcessor.unlimitedOCRMultiPage()
-                                }),
+                                maxTokens: maxTokens ?? settings.maxTokens,
+                                temperature: settings.temperature),
+                            components: components,
                             processing: .init(),
-                            additionalContext: DeepseekOCRProcessor.modeContext(.base))
+                            additionalContext: kind.additionalContext(mode: settings.mode))
                         let stream = session.streamResponse(
-                            to: prompt,
+                            to: prompt ?? settings.prompt,
                             images: chunk)
                         for try await piece in stream {
                             try Task.checkCancellation()

@@ -21,15 +21,19 @@ produces those files with mlx-vlm's standard path and nothing else:
 - Unlimited-OCR (mlx-community/Unlimited-OCR-6bit): the pack ships `model_type:
   unlimited-ocr`, so `mlx_vlm.load()` takes it as it is. Per-page rows run gundam with
   Unlimited's tile cap 32 (mlx-vlm default for that processor).
-- Fused rows (Unlimited "Multi page parsing."): all pages of a chunk in one generation,
+- Unlimited-OCR fused rows ("Multi page parsing."): all pages of a chunk in one generation,
   base mode (`cropping=False, image_size=1024`), chunks of 28 pages joined by `<PAGE>`,
   and the no-repeat n-gram guard the Swift fused path runs (n=35 over the last 1024
   prompt+generated tokens, SlidingWindowNoRepeatNGramProcessor.unlimitedOCRMultiPage).
   mlx-vlm has no such processor, so it is passed as a `logits_processors` entry.
+- Unlimited-OCR-2 fused uses the pack card's recipe: `Multi page parsing.`, all
+  pages in one request at 1024² base with page markers, temperature 0, 16384 max
+  tokens, and no repetition guard. See:
+  https://huggingface.co/mlx-community/Unlimited-OCR-2-8bit
 - OCR-2 rows use their manifest's exact pack revision. DeepSeek-OCR-2 builds the v2
   processor with its pack tokenizer; Unlimited-OCR-2 uses the page layout from the pack.
-- Greedy (temperature 0); max tokens 8192 per page, 32768 per fused chunk (the CLI
-  defaults); mlx-vlm's default chunked prefill (2048-token chunks, then the last prompt
+- Greedy (temperature 0); max tokens 8192 per page, 32768 per Unlimited-OCR fused
+  chunk and 16384 for Unlimited-OCR-2 fused; mlx-vlm's default chunked prefill (2048-token chunks, then the last prompt
   token alone).
 - PDF rows run on the bitmaps the Swift CLI renders. Dump them first, one directory per
   PDF stem, and pass the parent with --pages-root:
@@ -80,6 +84,7 @@ MODEL_TYPES = {
 TILE_CAP = {"deepseek": 9, "unlimited": 32, "deepseek-ocr-2": 6, "unlimited-ocr-2": 16}
 FUSED_PROMPT = "Multi page parsing."
 FUSED_CHUNK_PAGES = 28
+FUSED_MAX_TOKENS = {"unlimited": 32768, "unlimited-ocr-2": 16384}
 PAGE_MARKER = "<PAGE>"
 NGRAM_SIZE, NGRAM_WINDOW = 35, 1024
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
@@ -225,7 +230,7 @@ class Runner:
             else:
                 result = generate(model=model, processor=processor, image=images, prompt=prompt,
                                   max_tokens=max_tokens, temperature=0.0, verbose=False,
-                                  logits_processors=[NoRepeatNGram()] if fused else None, **kwargs)
+                                  logits_processors=[NoRepeatNGram()] if fused and kind == "unlimited" else None, **kwargs)
                 text, n_gen = result.text, getattr(result, "generation_tokens", None)
         finally:
             processor.process_one = original
@@ -241,10 +246,12 @@ class Runner:
     def run(self, kind, spec, pages, prompt_text, fused, max_tokens=None):
         runs = []
         if fused:
-            max_tokens = max_tokens or 32768
+            max_tokens = max_tokens or FUSED_MAX_TOKENS[kind]
+            chunk_pages = FUSED_CHUNK_PAGES if kind == "unlimited" else len(pages)
             parts = []
-            for start in range(0, len(pages), FUSED_CHUNK_PAGES):
-                text, info = self.one(kind, spec, pages[start:start + FUSED_CHUNK_PAGES], prompt_text, max_tokens, True)
+            for start in range(0, len(pages), chunk_pages):
+                text, info = self.one(kind, spec, pages[start:start + chunk_pages],
+                                      prompt_text, max_tokens, True)
                 parts.append(text)
                 runs.append(info)
             return PAGE_MARKER.join(parts), runs
@@ -275,10 +282,11 @@ def meta_for(kind, spec, pages, prompt_text, fused, max_tokens, runs):
         "prompt": prompt_text,
         "mode": "base (cropping=False, image_size=1024)" if fused
         else f"gundam (tile cap {TILE_CAP[kind]})",
-        "fused_chunk_pages": FUSED_CHUNK_PAGES if fused else None,
-        "no_repeat_ngram": {"n": NGRAM_SIZE, "window": NGRAM_WINDOW} if fused else None,
+        "fused_chunk_pages": FUSED_CHUNK_PAGES if fused and kind == "unlimited" else None,
+        "no_repeat_ngram": {"n": NGRAM_SIZE, "window": NGRAM_WINDOW}
+        if fused and kind == "unlimited" else None,
         "temperature": 0.0,
-        "max_tokens": max_tokens or (32768 if fused else 8192),
+        "max_tokens": max_tokens or (FUSED_MAX_TOKENS[kind] if fused else 8192),
         "pages": [Path(p).name for p in pages],
         "generations": [{k: v for k, v in r.items() if k != "rendered_prompt"} for r in runs],
     }

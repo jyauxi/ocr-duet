@@ -381,3 +381,26 @@ private func scratchDirectory() throws -> URL {
         #expect(TotalLengthStop.shouldForceEOS(promptTokens: limit + 1, generatedTokens: 0, limit: limit))
     }
 }
+
+@Test func unlimitedFusedSettingsKeepTheOriginalRecipe() throws {
+    let settings = try #require(OCRModelKind.unlimited.fusedSettings)
+    #expect(settings.chunkPages == 28)
+    #expect(settings.maxTokens == 32768)
+    #expect(settings.repetitionGuard?.ngramSize == 35)
+    #expect(settings.repetitionGuard?.windowSize == 1024)
+    #expect(settings.prompt == "Multi page parsing.")
+    #expect(settings.mode == .base)
+    #expect(settings.temperature == 0)
+}
+
+@Test func unlimited2FusedSettingsFollowThePackCard() throws {
+    let settings = try #require(OCRModelKind.unlimited2.fusedSettings)
+    #expect(settings.chunkPages == nil)
+    #expect(settings.maxTokens == 16384)
+    #expect(settings.repetitionGuard == nil)
+    #expect(settings.prompt == "Multi page parsing.")
+    #expect(settings.mode == .base)
+    #expect(settings.temperature == 0)
+    #expect(OCRModelKind.deepseek.fusedSettings == nil)
+    #expect(OCRModelKind.deepseek2.fusedSettings == nil)
+}

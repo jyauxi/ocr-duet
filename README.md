@@ -269,7 +269,7 @@ The other *Alice* in this repository is the **scanned-book test** under
 scored against a human-proofread transcription. That one measures accuracy on real paper,
 is run by hand, and gates nothing.
 
-## Fused runs are chunked at 28 pages
+## Unlimited-OCR fused runs are chunked at 28 pages
 
 `transcribeFused` splits a document into chunks of at most 28 pages
 (`OCRPipeline.fusedChunkPages`). This is not arbitrary. A fused prefill of 30–32 pages
@@ -277,6 +277,9 @@ is run by hand, and gates nothing.
 single generations drift late in the decode above ~36 pages. The band was traced to the
 model's own numerics, not to the port: Python mlx-vlm on the same MLX core derails on
 identical input, and every port component was individually exonerated by experiment.
+
+Unlimited-OCR-2 sends all pages in one fused request with a 16,384-token cap and
+no repetition guard. Select it with `--model unlimited-ocr-2 --fused`.
 
 Full elimination table and repro commands:
 [docs/fused-long-doc-findings.md](docs/fused-long-doc-findings.md).
