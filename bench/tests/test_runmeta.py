@@ -104,3 +104,9 @@ class RunMetadataTests(unittest.TestCase):
         previous = {**self.previous, "executable_sha256": "a" * 64}
         self.assertFalse(same_run_inputs(previous, {**previous, "executable_sha256": "b" * 64}))
         self.assertTrue(run_name(previous).endswith(".aaaaaaaa"))
+
+    def test_same_omnidoc_executable_can_resume_from_a_saved_binary(self):
+        previous = {**self.previous, "benchmark": "omnidocbench",
+                    "executable_sha256": "a" * 64, "engine_commit": "engine", "code_tree": "tree"}
+        supplied = {key: value for key, value in previous.items() if key != "code_tree"}
+        self.assertTrue(same_run_inputs(previous, supplied))

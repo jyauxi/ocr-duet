@@ -18,7 +18,7 @@ def same_run_inputs(previous, expected):
     # The CLI compares settings.json after resolving settings from the model.
     if "settings" in expected and previous.get("settings") != expected["settings"]:
         return False
-    if expected["benchmark"] in OMNIDOCBENCH_NAMES:
+    if expected["benchmark"] in OMNIDOCBENCH_NAMES and "executable_sha256" not in expected:
         # The decoder is the engine plus this repository's Swift code: a resume needs both
         # the same engine commit and the same Sources/ and Package files (run.sh refuses
         # uncommitted changes there, so their git tree ids name what is built).

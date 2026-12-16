@@ -354,7 +354,7 @@ def fetch_mpdoc_zip(path, pin):
             raise ValueError("MPDocBench ZIP size mismatch")
         return
     with request(pin["url"]) as source, atomic_output(path) as output:
-        size = shutil.copyfileobj(source, output)
+        shutil.copyfileobj(source, output)
         if output.tell() != pin["size"]:
             raise ValueError("MPDocBench ZIP size mismatch")
         output.flush()
@@ -486,7 +486,9 @@ def fetch_mpdocbench(root, pin):
         slides = root / "download" / "slidevqa.json"
         if not (slides.is_file() and read_json(slides) == pin["slidevqa"]):
             subprocess.run([str(python), "-c",
-                            "from bench.fetch import *; root = data_root() / 'mpdocbench'; "
+                            "from bench.fetch import (MPDOC_PIN, data_root, fetch_slidevqa, "
+                            "mpdoc_source, read_json, write_json); "
+                            "root = data_root() / 'mpdocbench'; "
                             "pin = read_json(MPDOC_PIN); "
                             "fetch_slidevqa(root, pin['slidevqa'], mpdoc_source(root, pin)) "
                             "and write_json(root / 'download/slidevqa.json', pin['slidevqa'])"],

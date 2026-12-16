@@ -118,7 +118,7 @@ try:
         provenance = read_json(sidecar) if sidecar.is_file() else {}
         if provenance.get("executable_sha256") == checksum.lower():
             engine = provenance.get("engine_commit", "")
-    if not re.fullmatch(r"[0-9a-f]{40}", engine):
+    if not isinstance(engine, str) or not re.fullmatch(r"[0-9a-f]{40}", engine):
         raise ValueError("Supply --engine-commit or a checksum-matched executable provenance JSON.")
 except (OSError, ValueError) as error:
     sys.exit(str(error))
@@ -170,8 +170,6 @@ if omnidoc and not external:
         ["git", "rev-parse", "HEAD:Sources", "HEAD:Package.swift", "HEAD:Package.resolved"],
         text=True,
     ).split())
-elif omnidoc:
-    code_tree = checksum
 if omnidoc:
     version = "v1.0" if benchmark == "omnidocbench-v1.0" else "v1.6"
     dataset = root / "omnidocbench" / version
@@ -215,7 +213,9 @@ expected = {
     "engine_commit": engine_commit,
 }
 if omnidoc:
-    expected.update(code_tree=code_tree, authors_eval=True)
+    expected["authors_eval"] = True
+    if not external:
+        expected["code_tree"] = code_tree
 elif benchmark == "mpdocbench":
     expected["settings"] = settings_for(model, mode)
 if sample is not None:

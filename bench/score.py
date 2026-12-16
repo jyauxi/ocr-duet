@@ -549,6 +549,9 @@ def score_omnidocbench(root, run_dir, metadata):
             "scores": scores, "groups": groups,
         }
         name = f"omnidocbench-{version}.{fields['model']}.{pack_name}.{fields['mode']}"
+        if "executable_sha256" in metadata:
+            report["executable_sha256"] = metadata["executable_sha256"]
+            name += f'.{metadata["executable_sha256"][:8]}'
         result = (scoring / f"{name}.sample.json" if sample is not None
                   else BENCH / "results" / f"{name}.json")
         write_json(result, report)
