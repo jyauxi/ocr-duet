@@ -1,0 +1,13 @@
+<PAGE><BLOCK>title<LEVEL2>[114, 65, 599, 98]<FORK>Fused Demo — Page One
+<BLOCK>text[112, 130, 597, 153]<FORK>This is the first page of a three page document.
+<BLOCK>text[114, 160, 720, 184]<FORK>The fused pipeline reads every page in a single generation.
+<BLOCK>text[113, 222, 525, 243]<FORK>Marker check: alpha bravo charlie delta.
+<PAGE><BLOCK>title<LEVEL2>[114, 65, 597, 98]<FORK>Fused Demo — Page Two
+<BLOCK>text[112, 131, 667, 152]<FORK>The second page carries different words than the first.
+<BLOCK>text[112, 160, 721, 184]<FORK>A ring shaped cache keeps memory flat while output grows.
+<BLOCK>text[113, 222, 495, 243]<FORK>Marker check: echo foxtrot golf hotel.
+<PAGE><BLOCK>title<LEVEL2>[114, 64, 628, 98]<FORK>Fused Demo — Page Three
+<BLOCK>text[113, 130, 584, 152]<FORK>The third and final page closes the document.
+<BLOCK>text[113, 160, 663, 183]<FORK>Transcription should continue without a fresh session.
+<BLOCK>text[113, 221, 473, 243]<FORK>Marker check: india juliett kilo lima.
+<BLOCK>text[114, 251, 426, 273]<FORK>End of fused demo document.

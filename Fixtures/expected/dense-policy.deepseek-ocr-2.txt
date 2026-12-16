@@ -1,0 +1,25 @@
+#| Command: swift run -c release ocrduet Fixtures/gold/dense-policy.png --model deepseek-ocr-2 --model-path ~/.cache/huggingface/hub/models--mlx-community--DeepSeek-OCR-2-8bit/snapshots/17e005594620469a9aca994d21834f9886cc0b69
+#| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
+#| before the byte-exact diff; everything below this header is verbatim model output.
+#| Engine: b6f8aec7fb85765809a0732f3d5d29b1ede11bc6
+# DATA RETENTION POLICY
+
+Document ID: POL-DR-2024-07  ·  Classification: CONFIDENTIAL
+
+1. Purpose. This policy defines how the Organization retains, archives, and securely disposes of records containing personally identifiable information (PII) and other regulated data classes.
+
+2. Scope. Applies to all employees, contractors, and systems that create or process business records, including email, databases, scanned paper, and cloud object storage.
+
+3. Retention Periods. Financial ledgers and tax records are retained for seven (7) years from the close of the fiscal year in which they were created, unless a longer period is required by applicable law.
+
+4. Access Control. Only personnel with a documented business need may access archived PII. Access is logged, reviewed quarterly, and revoked upon role change or termination.
+
+5. Disposal. When retention expires, records are destroyed using methods that render reconstruction infeasible (cross-cut shredding for paper; cryptographic erase or physical destruction for media).
+
+6. Exceptions. Legal holds suspend destruction until counsel releases the hold in writing. Temporary exceptions require VP-level approval and an expiration date.
+
+7. Review. This policy is reviewed annually by Legal and Information Security. Material changes are communicated company-wide within ten (10) business days.
+
+---
+
+**CONFIDENTIAL — Internal use only**

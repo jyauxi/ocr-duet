@@ -1,0 +1,31 @@
+<PAGE><BLOCK>header[71, 40, 372, 74]<FORK>ACME CORP
+<BLOCK>header[73, 85, 418, 104]<FORK>123 Industrial Way, Springfield, ST 00000
+<BLOCK>title<LEVEL1>[73, 155, 226, 183]<FORK>INVOICE
+<BLOCK>text[72, 209, 331, 229]<FORK>Invoice #INV-2026-0042
+<BLOCK>text[73, 246, 248, 265]<FORK>Bill To: Jane Doe
+<BLOCK>text[73, 282, 236, 299]<FORK>Date: 2026-07-15
+<BLOCK>table[68, 344, 932, 511]<FORK><table><tr><td>Description</td><td>Qty</td><td>Unit</td><td>Amount</td></tr><tr><td>Consulting services - Phase 2</td><td>8</td><td>150.00</td><td>1,200.00</td></tr><tr><td>Document scanning kit</td><td>1</td><td>85.00</td><td>85.00</td></tr><tr><td>Rush delivery</td><td>1</td><td>40.00</td><td>40.00</td></tr></table>
+<BLOCK>text[586, 536, 882, 560]<FORK>Total Due $1,325.00
+<BLOCK>footer[67, 890, 496, 906]<FORK>Payment due within 30 days. Thank you for your business.
+<PAGE><BLOCK>title<LEVEL1>[55, 33, 671, 61]<FORK>GREEN VALLEY MARKET
+<BLOCK>text[55, 75, 294, 94]<FORK>14 Orchard Lane
+<BLOCK>text[55, 102, 322, 124]<FORK>Tel: (555) 010-2211
+<BLOCK>title<LEVEL2>[55, 153, 245, 178]<FORK>RECEIPT
+<BLOCK>text[54, 196, 337, 216]<FORK>Order #GV-88421
+<BLOCK>text[55, 228, 355, 248]<FORK>2026-07-18 14:32
+<BLOCK>text[54, 293, 845, 316]<FORK>Organic Apples 1lb 3.49
+<BLOCK>text[55, 330, 844, 351]<FORK>Whole Milk Gallon 4.29
+<BLOCK>text[55, 366, 844, 388]<FORK>Sourdough Loaf 5.50
+<BLOCK>text[55, 403, 844, 424]<FORK>Cheddar Block 8oz 3.99
+<BLOCK>text[54, 472, 860, 493]<FORK>SUBTOTAL 17.27
+<BLOCK>text[55, 510, 844, 530]<FORK>TAX 1.38
+<BLOCK>text[54, 560, 839, 587]<FORK>TOTAL 18.65
+<BLOCK>text[53, 847, 385, 870]<FORK>Thank you for shopping
+<MERGE>
+<BLOCK>text[55, 886, 411, 907]<FORK>with Green Valley Market!
+<PAGE><BLOCK>title<LEVEL1>[51, 48, 410, 93]<FORK>Quarterly Sales Summary
+<BLOCK>title<LEVEL2>[52, 109, 168, 141]<FORK>FY2026 Q2
+<BLOCK>text[51, 159, 424, 187]<FORK>Prepared for Regional Ops. Units: USD thousands.
+<BLOCK>table[48, 242, 587, 589]<FORK><table><tr><td>Region</td><td>Q1</td><td>Q2</td><td>Delta</td><td>YoY</td></tr><tr><td>North</td><td>412</td><td>458</td><td>+46</td><td>11.2%</td></tr><tr><td>South</td><td>298</td><td>275</td><td>-23</td><td>-4.1%</td></tr><tr><td>East</td><td>501</td><td>533</td><td>+32</td><td>8.0%</td></tr><tr><td>West</td><td>360</td><td>401</td><td>+41</td><td>14.5%</td></tr><tr><td>Total</td><td>1571</td><td>1667</td><td>+96</td><td>7.8%</td></tr></table>
+<BLOCK>text[50, 650, 597, 678]<FORK>Key takeaway: East and West outpaced plan; South remains under review.
+<BLOCK>text[51, 713, 327, 743]<FORK>Table reference: QS-FY2026-Q2

@@ -1,0 +1,17 @@
+#| Command: swift run -c release ocrduet Fixtures/multipage.pdf --model unlimited-ocr-2 --fused --model-path ~/.cache/huggingface/hub/models--mlx-community--Unlimited-OCR-2-8bit/snapshots/455c2df42a9df93fe4fbd945784d635d74b6261c
+#| Blessed output for `--check`. Lines starting with "#|" are notes and are stripped
+#| before the byte-exact diff; everything below this header is verbatim model output.
+#| Engine: b6f8aec7fb85765809a0732f3d5d29b1ede11bc6
+<PAGE><BLOCK>title<LEVEL2>[114, 65, 599, 98]<FORK>Fused Demo — Page One
+<BLOCK>text[112, 130, 597, 153]<FORK>This is the first page of a three page document.
+<BLOCK>text[114, 160, 720, 184]<FORK>The fused pipeline reads every page in a single generation.
+<BLOCK>text[113, 222, 525, 243]<FORK>Marker check: alpha bravo charlie delta.
+<PAGE><BLOCK>title<LEVEL2>[114, 65, 597, 98]<FORK>Fused Demo — Page Two
+<BLOCK>text[112, 131, 667, 152]<FORK>The second page carries different words than the first.
+<BLOCK>text[112, 160, 721, 184]<FORK>A ring shaped cache keeps memory flat while output grows.
+<BLOCK>text[113, 222, 495, 243]<FORK>Marker check: echo foxtrot golf hotel.
+<PAGE><BLOCK>title<LEVEL2>[114, 64, 628, 98]<FORK>Fused Demo — Page Three
+<BLOCK>text[113, 130, 584, 152]<FORK>The third and final page closes the document.
+<BLOCK>text[113, 160, 663, 183]<FORK>Transcription should continue without a fresh session.
+<BLOCK>text[113, 221, 473, 243]<FORK>Marker check: india juliett kilo lima.
+<BLOCK>text[114, 251, 426, 273]<FORK>End of fused demo document.
