@@ -638,7 +638,7 @@ HF_HUB_OFFLINE=1 taskpolicy -a bench/run.sh omnidocbench unlimited-ocr-2 mlx-com
 The toolkit also scored the Unlimited-OCR-2 outputs on the byte-identical v1.5 image subset.
 [Unlimited-OCR-2 v1.5 result](../bench/results/omnidocbench-v1.5.unlimited-ocr-2.Unlimited-OCR-2-bf16.gundam.json)
 
-The runs record engine `56d3e8ad`. The app pins `072dc776` for the refreshed fixture gate. The intervening engine commit corrects the expected value in the DASH router-scale test.
+The runs record engine `56d3e8ad`. The app pins `b6f8aec7` for the current 14-row fixture gate.
 The benchmark kept the verified Xcode 27.2 release executable after the host’s Xcode 27.3 update. Its SHA-256 is `66c07915b25544ee4b38e0799481d4ace45732eb7b0fcd6f9540b5c9ec56993e`.
 
 The benchmark commands above use the datasets and outputs under `OCRDUET_BENCH_DIR`.

@@ -10,7 +10,7 @@
   The repo's job is to let a PR-473 reviewer clone it and check the branch, so every
   document here is written for a stranger, not for this machine.
 
-- **Pin on `ocr2-rows`:** stacked Unlimited-OCR-2 engine `072dc77606a50036fccf429f794f0c9480ce5370`
+- **Pin on `ocr2-rows`:** stacked Unlimited-OCR-2 engine `b6f8aec7fb85765809a0732f3d5d29b1ede11bc6`
   on PR 473's round-2 `2821e99`. The public `main` branch pins `2821e99`.
   Advance the OCR-2 pin with `scripts/use-dependency.sh` and run the gate.
 
@@ -53,8 +53,7 @@
   and a DeepSeek-OCR-2 invoice grounding row select exact 8-bit snapshots. The four
   rows match mlx-vlm 0.8.0 words. Maximum box differences are 1 on the Unlimited
   sample, 0 on the table, and 2 on the invoice (0–1000 grid). The original ten
-  fixture outputs come from `main`. The final gate at `072dc776` passed all 14 fixtures on Xcode
-  27.3 with zero skips. The app also passed all 33 Swift unit tests. For a v2 benchmark, select
+  fixture outputs come from `main`. The gate at `b6f8aec7` passed all 14 fixtures with zero skips. For a v2 benchmark, select
   `deepseek-ocr-2` or `unlimited-ocr-2` and pass the bf16 pack to `bench/run.sh`.
 
 ## Next

@@ -6,8 +6,8 @@ Run **DeepSeek-OCR** and **Unlimited-OCR** on a Mac, in Swift, through
 
 Both models run on a pending change:
 [ml-explore/mlx-swift-lm#473](https://github.com/ml-explore/mlx-swift-lm/pull/473), which ports
-them to mlx-swift-lm. Until it merges, this repository builds against that pull request's
-branch, pinned to one commit (see [The dependency pin](#the-dependency-pin)). The repository
+them to mlx-swift-lm. The `ocr2-rows` branch builds against the stacked DeepSeek-OCR-2 and
+Unlimited-OCR-2 contributions (see [The dependency pin](#the-dependency-pin)). The repository
 is also how that change is checked: a real document app, a benchmark against the model
 authors' published scores, and a gate that diffs live output against committed expected
 files. When the port breaks, the gate goes red.
@@ -212,8 +212,8 @@ mlx-vlm does not, so Python's output carries long counting runs the guard suppre
 The gate needs both packs, so a first run downloads them (≈5.7 GB — see above). After that it
 is fast: about 40 s of generation across the nine runs on an M4 Max.
 
-Every row runs. The pinned engine `2821e99` reproduces every expected file byte for byte.
-Nine rows were re-blessed there (2026-12-14), when the processor moved from Core Image to
+All 14 rows run on the pinned engine `b6f8aec7` and reproduce their expected files byte for byte.
+Nine of the original rows were re-blessed at `2821e99` (2026-12-14), when the processor moved from Core Image to
 Pillow's pixels: it reads each image's RGB bytes and resizes them with Pillow's bicubic, as
 mlx-vlm does. Line distance to the mlx-vlm 0.8.0 reference, before → now:
 `sample.deepseek` 0 → 0, `receipt-green-valley.deepseek` 12 → 0,
@@ -283,19 +283,17 @@ Full elimination table and repro commands:
 
 ## The dependency pin
 
-`Package.swift` pins mlx-swift-lm to one exact commit on the PR-473 branch
-`feature/deepseek-unlimited-ocr`:
+`Package.swift` pins the stacked OCR-2 engine to one commit on
+`jyauxi/staging/unlimited-ocr2`:
 
 ```swift
 .package(
     url: "https://github.com/jyauxi/mlx-swift-lm",
-    revision: "2821e9972b08cfd6e216ae3a7891c141fe70efe4"),
+    revision: "b6f8aec7fb85765809a0732f3d5d29b1ede11bc6"),
 ```
 
-That pin is the point. Neither model exists in mlx-swift-lm `main` yet, so this app can
-only run against the branch under review. Garbage output here is a signal about the
-branch, not a demo bug to paper over — it caught a BOS regression once. When the PR merges
-upstream, the pin moves to `https://github.com/ml-explore/mlx-swift-lm`.
+The pin ties the fixture gate to the exact engine under review. The app's `main` branch
+tracks the earlier PR 473 contribution.
 
 It is a `revision:` rather than a `branch:` while the PR is under review, so that
 `swift package update` cannot re-resolve to a later branch head and quietly change which
