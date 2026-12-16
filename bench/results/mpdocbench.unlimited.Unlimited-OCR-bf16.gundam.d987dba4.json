@@ -26,17 +26,18 @@
   "documents_total": 420,
   "cut_short_documents": 25,
   "two_chunk_documents": 1,
-  "unsupported": [
+  "unsupported": [],
+  "probe_zero_matches": [
     "Truncated Table TEDS",
     "Truncated Text Edit"
   ],
   "scores": {
-    "Text Edit": 0.1755780670093289,
+    "Text Edit": 0.17672225239212766,
     "Truncated Text Edit": 0.3892351539995313,
     "Table TEDS": 0.7537487748065881,
     "Truncated Table TEDS": 0.6005803777316929,
     "Figure F1": 0.49325296450428224,
-    "Read Order": 0.19864610409230588,
+    "Read Order": 0.19923917365089266,
     "Heading TEDS": 0.1540725219965224
   }
 }

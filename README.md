@@ -106,7 +106,7 @@ revisions, and copy-paste commands to repeat each run are in
 | OmniDocBench v1.5 (1,355 pages), `gundam`, `--authors-eval`: text edit / table TEDS / TEDS-S / reading order | not run (Unlimited only) | 0.040 / 90.79 / 94.52 / 0.043 | Unlimited: 0.038 / 90.93 / 94.07 / 0.045 (Unlimited-OCR paper, Table 1) |
 | OmniDocBench v1.6 (1,651 pages), the same | not run (Unlimited only) | 0.040 / 89.85 / 93.30 / 0.128 | Unlimited: 0.042 / 90.16 / 93.32 / 0.129 (Table 1) |
 | OmniDocBench v1.0 (981 pages), overall edit distance, English / Chinese, `--authors-eval` | `gundam` 0.134 / 0.186 (mlx-vlm 0.8.0: 0.133 / 0.190); `base` 0.221 / 0.268 | not run (DeepSeek only) | DeepSeek: Gundam 0.127 / 0.181, Small 0.221 / 0.284 (DeepSeek-OCR paper, Table 3) |
-| MPDocBench-Parse (409 of 420 multi-page documents), fused: text edit / table TEDS / figure F1 / reading order / heading TEDS | not run | 0.176 / 75.37 / 49.33 / 0.199 / 15.41 | Unlimited: 0.167 / 73.51 / 53.19 / 0.204 / 31.58 (*Unlimited-OCR 2* paper, Table 1; document set not stated) |
+| MPDocBench-Parse (409 of 420 multi-page documents), fused: text edit / table TEDS / figure F1 / reading order / heading TEDS | not run | 0.177 / 75.37 / 49.33 / 0.199 / 15.41 | Unlimited: 0.167 / 73.51 / 53.19 / 0.204 / 31.58 (*Unlimited-OCR 2* paper, Table 1; document set not stated) |
 
 Full-size (bf16) weights. The packs this app downloads score within a point of these, except
 DeepSeek's 4-bit pack in `base` mode, about 2.5 points lower. On Fox the port scores a few

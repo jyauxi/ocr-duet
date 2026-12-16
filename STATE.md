@@ -53,7 +53,7 @@
   **MPDocBench-Parse (2026-12-17):** `bench/run.sh mpdocbench` reads each document whole
   (Unlimited: fused chunks; DeepSeek: page by page) and `bench/score.py mpdocbench` runs the
   pinned Qwen-Doc evaluator. Unlimited-OCR bf16 at `2821e99`, 409 of 420 documents: text edit
-  0.176, table TEDS 75.37, figure F1 49.33, reading order 0.199, heading TEDS 15.41 (published
+  0.177, table TEDS 75.37, figure F1 49.33, reading order 0.199, heading TEDS 15.41 (published
   0.167 / 73.51 / 53.19 / 0.204 / 31.58); the two cross-page columns are unsupported (the model
   writes no `<MERGE>` marker); 25 documents cut short.
 

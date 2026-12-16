@@ -256,7 +256,7 @@ published row is the Unlimited-OCR line of the *Unlimited-OCR 2* paper's Table 1
 | | Documents | Text edit | Trunc. text edit | Table TEDS | Trunc. table TEDS | Figure F1 | Read order | Heading TEDS |
 |---|---|---|---|---|---|---|---|---|
 | Published | not stated | 0.167 | 0.605 | 73.51 | 60.76 | 53.19 | 0.204 | 31.58 |
-| This port, bf16 | 409 of 420 | 0.176 | not supported | 75.37 | not supported | 49.33 | 0.199 | 15.41 |
+| This port, bf16 | 409 of 420 | 0.177 | not supported | 75.37 | not supported | 49.33 | 0.199 | 15.41 |
 
 Text, tables and reading order land within 0.01 edit or 2 TEDS points of the published row;
 figures are 3.9 F1 points under and headings 16 TEDS points under. No cause is claimed for
@@ -271,6 +271,9 @@ the heading gap: the published row does not state its document set, prompt or pa
 - **25 documents were cut short** (a chunk reached its 32,768-token cap); one document of 29
   or 30 pages ran as two chunks.
 - Overall and Formula CDM are not scored, as on OmniDocBench (below).
+- **The evaluator is not fully repeatable**: scoring the same outputs twice moved text edit
+  from 0.1756 to 0.1767 and reading order from 0.1986 to 0.1992; the other columns did not move.
+  Differences under 0.002 in those two columns are noise.
 
 ### What the smaller packs cost
 
