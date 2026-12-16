@@ -28,7 +28,8 @@
   Unlimited rows run `mlx-community/Unlimited-OCR-6bit`, the engine's registered pack.
 
 - **Tests and merging (2026-11-17).** `swift test` runs `Tests/OCRCoreTests` (non-tensor
-  rules: model resolution, prompts, documents, the `--check` comparison);
+  rules: model resolution, prompts, documents, the `--check` comparison) and
+  `Tests/OCRDuetCommandTests` (the CLI's flag rules);
   `scripts/tests/` covers the gate's Python helpers. `scripts/merge.sh <branch>` is the only
   way `main` moves (`merge-gate.toml`): docs run nothing, code runs `unit` and `duet-gate`,
   a `Package.swift` or `Package.resolved` change adds the book scan, as does `--release-lanes`.
@@ -76,9 +77,17 @@
 
 - `scripts/merge.sh` needs the maintainer's merge engine (`merge-gate`), which is not part of
   this repository; the app, CLI and gate do not need it. (2026-11-17)
-- MPDocBench-Parse scores 409 of 420 documents: the 11 SlideVQA ones are gated on Hugging Face
-  and need an account that accepted the dataset's terms. Sign in, run `bench/fetch.py
-  mpdocbench` and rescore the MPDocBench runs. (2026-12-17)
+- MPDocBench-Parse scores 409 of 420 documents: the 11 SlideVQA ones (84 pages) are gated on
+  Hugging Face and need an account that accepted the dataset's terms. Sign in, run
+  `bench/fetch.py mpdocbench`, then start each MPDocBench run anew (a run scores only the pages it
+  recorded). Their parquet files are pinned by dataset revision and size only (checksums are
+  hidden from anonymous callers), and their pages are re-encoded as JPEG by Pillow, so the bytes
+  can differ between Pillow versions; each run records the bytes it read. (2026-12-17)
+- Benchmark provenance edges (2026-12-17 review): `executable_sha256` covers the `ocrduet` binary,
+  not the resource bundles beside it (MLX's metallib); a build under `swift package edit` records
+  the engine commit from `Package.resolved`, not the edited engine; MPDocBench page images are
+  checked against the run's own record, not a pinned per-page digest (the ZIP is pinned).
+  (2026-12-17)
 - `ocrduet --count-tokens` escapes literal CR/LF characters inside the tokenizer's Split
   regexes before loading, because swift-transformers drops them (Fox token counts were off
   until it did). The model's own tokenizer is not patched; whether any prompt here contains

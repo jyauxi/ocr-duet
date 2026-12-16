@@ -42,14 +42,17 @@ def run_documents(run, documents, binary, model, pack_dir, mode):
                     staged = f"page_{mpdoc_page_number(page):08d}.jpg" if fused else page.name
                     (images / staged).symlink_to(page)
                 command = [binary, str(images), "--model", model, "--model-path", pack_dir,
-                           "--mode", mode]
+                           "--mode", mode, "--max-tokens", str(settings["token_cap"])]
                 if fused:
                     draft = temporary / "output.md"
                     draft_stats = temporary / "stats.json"
                     with draft.open("wb") as stream:
-                        subprocess.run([*command, "--fused", "--stats-file", str(draft_stats)],
+                        subprocess.run([*command, "--fused", "--chunk-pages", str(settings["chunk_pages"]),
+                                        "--stats-file", str(draft_stats)],
                                        stdout=stream, check=True)
                     chunks = read_json(draft_stats)["chunks"]
+                    if any(chunk["token_cap"] != settings["token_cap"] for chunk in chunks):
+                        raise ValueError(f"{name}: a chunk's token cap differs from {settings['token_cap']}")
                     expected_chunks = (len(pages) + settings["chunk_pages"] - 1) // settings["chunk_pages"]
                     if len(chunks) != expected_chunks:
                         raise ValueError(f"Expected {expected_chunks} generation chunks for {name}")

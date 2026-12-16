@@ -69,8 +69,9 @@ maintainer pushes.
   words or more, and a difflib word-sequence match no more than 0.03 below the last blessed
   book's (0.999 at the current one: lowercased words, `<|det|>` spans and `<PAGE>` removed,
   curly quotes made straight, `SequenceMatcher(autojunk=False)`).
-- Unit: `swift test` runs `Tests/OCRCoreTests`, the non-tensor rules in OCRCore; a rule
-  that needs no model is tested there, not through the gate. `python3 -m unittest discover
+- Unit: `swift test` runs `Tests/OCRCoreTests`, the non-tensor rules in OCRCore, and
+  `Tests/OCRDuetCommandTests`, the CLI's flag rules; a rule that needs no model is tested
+  there, not through the gate. `python3 -m unittest discover
   scripts/tests` covers the gate's helpers.
 - Benchmarks (`bench/`, docs/benchmarks.md) are run by hand, never a gate: hours of
   generation. `python3 -m unittest discover -s bench/tests -t .` tests their rules on

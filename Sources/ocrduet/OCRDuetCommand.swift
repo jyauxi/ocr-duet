@@ -108,6 +108,10 @@ struct OCRDuetCommand: AsyncParsableCommand {
                                 || (check && model == nil && !fused)) {
             throw ValidationError("--stats-file needs a single OCR run without --out-dir.")
         }
+        if authorsEval && statsFile != nil {
+            // The stats would record the total-length budget, not the page's generation cap.
+            throw ValidationError("--authors-eval cannot be combined with --stats-file.")
+        }
         if authorsEval && maxTokens != nil {
             throw ValidationError("--authors-eval sets the length limit and cannot be combined with --max-tokens.")
         }

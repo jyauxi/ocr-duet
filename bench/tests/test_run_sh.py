@@ -52,8 +52,12 @@ import os, pathlib, sys
 print(" ".join(p.read_text() for p in sorted(pathlib.Path(sys.argv[1]).iterdir())))
 if os.environ.get("FAIL_OCR"):
     sys.exit(1)
-pathlib.Path(sys.argv[sys.argv.index("--stats-file") + 1]).write_text(
-    '{"chunks": [{"generated_tokens": 1, "token_cap": 32768}]}')
+argv = sys.argv[1:]
+assert argv[argv.index("--max-tokens") + 1] == "32768", argv
+assert argv[argv.index("--chunk-pages") + 1] == "28", argv
+cap = os.environ.get("FAKE_CAP", "32768")
+pathlib.Path(argv[argv.index("--stats-file") + 1]).write_text(
+    '{"chunks": [{"generated_tokens": 1, "token_cap": %s}]}' % cap)
 """)
             executable.chmod(0o755)
             checksum = sha256(executable)
@@ -71,6 +75,10 @@ pathlib.Path(sys.argv[sys.argv.index("--stats-file") + 1]).write_text(
             dirs = list((bench / "runs").glob(f"*.{checksum[:8]}"))
             self.assertEqual(len(dirs), 1, failed.stderr)
             output = dirs[0] / "fake.md"
+            self.assertFalse(output.exists())
+            other_cap = run(FAKE_CAP="100")
+            self.assertNotEqual(other_cap.returncode, 0)
+            self.assertIn("token cap", other_cap.stderr)
             self.assertFalse(output.exists())
             complete = run()
             self.assertEqual(complete.returncode, 0, complete.stderr)

@@ -55,5 +55,10 @@ let package = Package(
             name: "OCRCoreTests",
             dependencies: ["OCRCore"]
         ),
+        // The CLI's flag rules (`validate()`), parsed without running a model.
+        .testTarget(
+            name: "OCRDuetCommandTests",
+            dependencies: ["ocrduet"]
+        ),
     ]
 )

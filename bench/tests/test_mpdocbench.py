@@ -123,6 +123,55 @@ class MPDocBenchTests(unittest.TestCase):
             self.assertNotIn("Overall", report["scores"])
             self.assertNotIn("fake", str(report))
 
+    def _scored(self, base, annotated, recorded, on_disk, probe=None):
+        root, run = base / "data", base / "run"
+        source = fetch.mpdoc_source(root, fetch.read_json(fetch.MPDOC_PIN))
+        source.mkdir(parents=True)
+        run.mkdir()
+        hashes = {}
+        for name in on_disk:
+            image = root / f"images/{name}/page_1.jpg"
+            image.parent.mkdir(parents=True)
+            image.write_bytes(name.encode())
+            hashes[f"{name}/page_1.jpg"] = fetch.sha256(image)
+        fetch.write_json(source / "MPDocBench.json", [{"page_info": {
+            "image_path": f"{name}.pdf", "images_list": [f"images/{name}/page_1.jpg"],
+        }} for name in annotated])
+        for name in recorded:
+            (run / f"{name}.md").write_text("Sample")
+            fetch.write_json(run / f"{name}.stats.json", {"chunks": [
+                {"generated_tokens": 1, "token_cap": 32, "output_bytes": 6}]})
+        if probe is not None:
+            fetch.write_json(run / "mpdocbench-probe.json", {"unsupported": probe})
+        result = base / "toolkit-result"
+        fetch.write_json(result / "metric_result.json", {
+            "figure": {"all": {"FigureF1": {"all": 0.25}}}})
+        metadata = {key: "sample" for key in score.OMNIDOC_FIELDS}
+        metadata.update(executable_sha256="a" * 64, pack_revision="revision",
+                        settings={"generation": "fused", "chunk_pages": 28},
+                        image_sha256={f"{name}/page_1.jpg": hashes.get(f"{name}/page_1.jpg", "0" * 64)
+                                      for name in recorded})
+        with patch.object(score, "run_mpdoc_toolkit", return_value=result), \
+                patch.object(score, "BENCH", base), patch("builtins.print"):
+            score.score_mpdocbench(root, run, metadata)
+        return fetch.read_json(base / "results/run.json")
+
+    def test_scores_only_the_documents_the_run_recorded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = self._scored(Path(directory), ["kept", "added"], ["kept"], ["kept", "added"])
+            self.assertEqual(report["documents_scored"], 1)
+
+    def test_a_recorded_page_missing_from_the_cache_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, "no longer holds"):
+                self._scored(Path(directory), ["kept", "gone"], ["kept", "gone"], ["kept"])
+
+    def test_probe_zero_matches_stay_apart_from_unsupported(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = self._scored(Path(directory), ["kept"], ["kept"], ["kept"], probe=["Figure F1"])
+            self.assertNotIn("Figure F1", report["unsupported"])
+            self.assertEqual(report["probe_zero_matches"], ["Figure F1"])
+
     def test_fused_figure_page_numbers_restart_at_chunk_boundary(self):
         first = "<PAGE>Café"
         second = "<PAGE><|det|>image [1,2,3,4]<|/det|>"

@@ -726,10 +726,22 @@ with open(config, "w", encoding="utf-8") as output:
     return local / "result" / predictions.name
 
 
+def mpdoc_recorded_documents(root, source, recorded):
+    """Return the documents whose pages the run recorded; fail if any recorded page is gone."""
+    documents = {name: (sample, pages) for name, (sample, pages) in mpdoc_documents(root, source).items()
+                 if all(str(page.relative_to(root / "images")) in recorded for page in pages)}
+    found = {str(page.relative_to(root / "images")) for _, pages in documents.values() for page in pages}
+    missing = sorted(set(recorded) - found)
+    if missing:
+        raise ValueError(f"The MPDocBench cache no longer holds {len(missing)} page(s) this run "
+                         f"recorded, first {missing[0]}. Restore them, or start a new run.")
+    return documents
+
+
 def score_mpdocbench(root, run, metadata, probe_docs=None):
     pin = read_json(MPDOC_PIN)
     source = mpdoc_source(root, pin)
-    documents = mpdoc_documents(root, source)
+    documents = mpdoc_recorded_documents(root, source, metadata["image_sha256"])
     if probe_docs is not None:
         if not probe_docs:
             raise ValueError("MPDocBench probe needs document stems")
@@ -769,8 +781,7 @@ def score_mpdocbench(root, run, metadata, probe_docs=None):
     else:
         scores = mpdoc_scores(read_json(result / "metric_result.json"))
         unsupported = {key for key, value in scores.items() if value is None}
-        if probe_path.is_file():
-            unsupported.update(read_json(probe_path)["unsupported"])
+        probe_zero = read_json(probe_path)["unsupported"] if probe_path.is_file() else []
         report = {
             **{key: metadata[key] for key in (*OMNIDOC_FIELDS, "pack_revision", "executable_sha256", "settings")},
             "toolkit_commit": pin["toolkit_commit"],
@@ -782,6 +793,7 @@ def score_mpdocbench(root, run, metadata, probe_docs=None):
             "cut_short_documents": cut_short if fused else None,
             "two_chunk_documents": two_chunks if fused else None,
             "unsupported": sorted(unsupported),
+            "probe_zero_matches": sorted(probe_zero),
             "scores": scores,
         }
         write_json(BENCH / "results" / f"{run.name}.json", report)

@@ -264,8 +264,8 @@ the heading gap: the published row does not state its document set, prompt or pa
 
 - **The two "truncated" columns are not supported**: they score the `<MERGE>` marker a model
   writes where text or a table continues onto the next page. Unlimited-OCR (the first model)
-  wrote none in any document checked, so the evaluator finds nothing to match and its numbers
-  there (0.389 and 60.06 TEDS) measure nothing. They are left out of the comparison.
+  wrote none in any of the 409 documents, so the evaluator finds nothing to match and its
+  numbers there (0.389 and 60.06 TEDS) measure nothing. They are left out of the comparison.
 - **409 of 420 documents.** The 11 SlideVQA documents need a Hugging Face sign-in that has
   accepted that dataset's terms; they were not fetched (see `STATE.md`, Known gaps).
 - **25 documents were cut short** (a chunk reached its 32,768-token cap); one document of 29
@@ -492,8 +492,11 @@ python3 bench/fetch.py fox
 python3 bench/fetch.py alice-scan
 bench/run.sh fox-counts
 bench/run.sh fox deepseek mlx-community/DeepSeek-OCR-bf16 base
-python3 bench/score.py fox ~/.cache/ocr-duet/bench/runs/fox.deepseek.DeepSeek-OCR-bf16.base
+python3 bench/score.py fox "$RUN_DIR"
 ```
+
+`RUN_DIR` is the run folder `bench/run.sh` printed last; its name ends in the first eight hex
+digits of the executable's SHA-256.
 
 `ocrduet --count-tokens` takes every argument up to the next option as a file, so put the files
 last: `ocrduet --model deepseek --model-path <pack> --count-tokens a.txt b.txt`.
@@ -561,16 +564,10 @@ Score each run when it finishes. An `omnidocbench` run writes both its v1.6 and 
 results; an `omnidocbench-v1.0` run writes its v1.0 results.
 
 ```bash
-python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench.unlimited.Unlimited-OCR-bf16.gundam
-python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench.unlimited.Unlimited-OCR-8bit.gundam
-python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench.unlimited.Unlimited-OCR-6bit.gundam
-python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench-v1.0.deepseek.DeepSeek-OCR-bf16.gundam
-python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench-v1.0.deepseek.DeepSeek-OCR-8bit.gundam
-python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench-v1.0.deepseek.DeepSeek-OCR-4bit.gundam
-python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench-v1.0.deepseek.DeepSeek-OCR-bf16.base
-python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench-v1.0.deepseek.DeepSeek-OCR-8bit.base
-python3 bench/score.py omnidocbench ~/.cache/ocr-duet/bench/runs/omnidocbench-v1.0.deepseek.DeepSeek-OCR-4bit.base
+python3 bench/score.py omnidocbench "$RUN_DIR"
 ```
+
+with `RUN_DIR` the run folder each `bench/run.sh` command printed.
 
 `bench/run.sh <benchmark> <model> <org/pack> <mode> --sample 5` runs only the first five
 pages, into a separate `.sample5.<executable-checksum>` folder, to check the whole chain in minutes; its results
@@ -609,18 +606,23 @@ python3 bench/score.py mpdocbench "$RUN_DIR"
 
 Use the run path printed by `bench/run.sh` for `RUN_DIR`. The probe takes the PDF stems of
 three completed documents with cross-page text and table merges and figures. It reports
-which features the evaluator matched and flags any with zero matches.
+which features the evaluator matched and flags any with zero matches; the full report lists
+those as `probe_zero_matches`, apart from `unsupported` (columns the evaluator returned no
+score for). Whether a column is unsupported by the model is a judgement made in the results
+above, from the outputs themselves.
 
 The download, images and pinned evaluator live in `$OCRDUET_BENCH_DIR/mpdocbench`. The
 ModelScope archive supplies 409 of the 420 documents. For the 11 SlideVQA documents, sign in
 to Hugging Face with an account that has accepted the dataset terms before fetching.
-The scorer uses only documents with all their input pages present and reports the coverage.
+The scorer scores exactly the documents the run recorded in `run.json` and fails if any of
+their pages is gone from the cache; to cover documents fetched later, start a new run.
 
 Unlimited-OCR uses its shipping fused settings, including base views, 28-page chunks,
 32,768 tokens per chunk and a 35-token no-repeat guard over a 1,024-token window. Documents
 with 29 or 30 pages use two chunks. A document counts as cut short if any chunk reaches
 its cap. DeepSeek-OCR runs each page with the grounding prompt and joins the saved pages
-for scoring. The cut-short count is collected for fused runs.
+for scoring. The cut-short count is collected for fused runs. The runner passes the token cap
+and chunk size to `ocrduet` explicitly and refuses a document whose recorded chunk cap differs.
 
 Run directories under `$OCRDUET_BENCH_DIR/runs` end in the first eight hex digits of the
 executable's SHA-256. Re-run the same command to resume with matching inputs. To reuse
